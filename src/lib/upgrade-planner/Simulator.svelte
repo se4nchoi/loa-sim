@@ -160,14 +160,21 @@
 		changed.observe(bar, { childList: true, subtree: true });
 		return () => (resized.disconnect(), changed.disconnect());
 	});
-	// Controls edit sim immediately; expensive score and recommendation work uses this settled snapshot.
- let calculated = $state.raw<SimState>(untrack(() => structuredClone($state.snapshot(sim))));
+	const EDIT_DELAY_MS = 250;
+	let calculated = $state.raw<SimState>(untrack(() => $state.snapshot(sim)));
+	let plannerState = $state.raw<SimState>(untrack(() => calculated));
+	let scorePending = $state(false);
+	let sliderEdit = false;
+	setContext('loa-sim:defer-slider-score', () => { sliderEdit = true; });
 	// Start over when a different character's loadout comes in.
 	$effect.pre(() => {
 		const currentLoadout = loadout, key = workspaceKey ?? characterKey ?? '', initial = initialState, fresh = restoreInitial;
 		untrack(() => {
 			sim = (fresh && initial ? structuredClone($state.snapshot(initial)) : loadAutosave(key, currentLoadout)) ?? (initial ? structuredClone($state.snapshot(initial)) : initSimState(currentLoadout));
-			calculated = structuredClone($state.snapshot(sim));
+			sliderEdit = false;
+			scorePending = false;
+			calculated = $state.snapshot(sim);
+			plannerState = calculated;
 		});
 	});
 
@@ -178,12 +185,28 @@
 		try { untrack(() => autosaveSimulation(workspaceKey ?? characterKey ?? '', loadout, state)); autosaveError = ''; }
 		catch (e) { autosaveError = (e as Error).message; }
 	});
-	$effect(() => {
+	$effect.pre(() => {
 		const next = snapshot();
-		// Only a real change: a new loadout already set both, and recalculating the same state again cost a second stall.
+		const defer = sliderEdit;
+		sliderEdit = false;
+		const changed = untrack(() => JSON.stringify(next) !== JSON.stringify(calculated));
+		scorePending = defer && changed;
+		if (!changed) return;
+		if (!defer) {
+			calculated = next;
+			return;
+		}
 		const timer = setTimeout(() => {
-			if (JSON.stringify(next) !== JSON.stringify(calculated)) calculated = next;
-		}, 250);
+			calculated = next;
+			scorePending = false;
+		}, EDIT_DELAY_MS);
+		return () => clearTimeout(timer);
+	});
+	// Let CP paint before the planner scores and prices its candidate list.
+	$effect(() => {
+		const next = calculated;
+		if (scorePending || next === untrack(() => plannerState)) return;
+		const timer = setTimeout(() => { plannerState = next; }, EDIT_DELAY_MS);
 		return () => clearTimeout(timer);
 	});
 	const baseline = $derived(simulate(loadout, base, base));
@@ -201,6 +224,8 @@
 	const current = $derived(startingScore.cp);
 	// A consistent snapshot keeps its in-game score; inconsistent gear uses its calculated baseline.
 	const simulated = $derived(current * (result.cp / baseline.cp));
+	const plannerCp = $derived(current * (simulate(loadout, plannerState, base).cp / baseline.cp));
+	const plannerPending = $derived(scorePending || plannerState !== calculated);
 	$effect(() => {
 		const c=insightCohort(loadout.classId,characterKey,loadout.itemLevel,loadout.battlePoint.isSupport);
 		planStats = { state: calculated, baselineCp: current, targetCp: simulated,
@@ -456,7 +481,7 @@
 			</button>
 			<div hidden={folded.nav}>{@render jumpChips("p-2")}</div>
 		</nav>
-		{#if wide}<UpgradePlanner class="lg:min-h-56 lg:flex-1" {loadout} {characterKey} {characterName} simState={calculated} simBase={base} currentCp={simulated} onapply={applySuggestion} pricingRequest={budgetPricing} onpricingclose={() => budgetPricing = null} />{/if}
+		{#if wide}<UpgradePlanner class="lg:min-h-56 lg:flex-1" {loadout} {characterKey} {characterName} simState={plannerState} simBase={base} currentCp={plannerCp} pending={plannerPending} onapply={applySuggestion} pricingRequest={budgetPricing} onpricingclose={() => budgetPricing = null} />{/if}
 		{@render sidebar?.()}
 		</div>
 	</div>
@@ -477,11 +502,11 @@
 	</button>
 {/if}
 <BottomDrawer bind:open={drawerOpen} label="Next Upgrades" top={drawerTop}>
-	<UpgradePlanner scroll class="min-h-0 flex-1 rounded-none shadow-none" limit={1000} {loadout} {characterKey} {characterName} simState={calculated} simBase={base} currentCp={simulated} onapply={applySuggestion} />
+	<UpgradePlanner scroll class="min-h-0 flex-1 rounded-none shadow-none" limit={1000} {loadout} {characterKey} {characterName} simState={plannerState} simBase={base} currentCp={plannerCp} pending={plannerPending} onapply={applySuggestion} />
 </BottomDrawer>
 
 {#if budgetOpen}
-	{#if !wide}<UpgradePlanner class="hidden" {loadout} {characterKey} {characterName} simState={calculated} simBase={base} currentCp={simulated} onapply={applySuggestion} pricingRequest={budgetPricing} onpricingclose={() => budgetPricing = null} />{/if}
+	{#if !wide}<UpgradePlanner class="hidden" {loadout} {characterKey} {characterName} simState={plannerState} simBase={base} currentCp={plannerCp} pending={plannerPending} onapply={applySuggestion} pricingRequest={budgetPricing} onpricingclose={() => budgetPricing = null} />{/if}
 	<SimBudget isSupport={loadout.battlePoint.isSupport} changes={budgetChanges(loadout, base, calculated)} inventoryIds={inventoryMaterials(sim.gear, !!sim.bracer)} priceUpgrades={budgetPriceUpgrades(loadout, base, calculated)} onprice={(u) => budgetPricing = u} {current} {simulated} {characterKey} {characterName} onclose={() => { budgetOpen = false; budgetPricing = null; }} />
 {/if}
 

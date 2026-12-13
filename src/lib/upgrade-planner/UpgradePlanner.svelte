@@ -33,13 +33,14 @@
 		simState,
 		simBase,
 		currentCp,
+		pending = false,
 		characterKey = '',
 		characterName,
 		class: cls = '',
 		scroll = false,
 		pricingRequest = null,
 		onpricingclose
-	}: { pricingRequest?: Upgrade | null; onpricingclose?: () => void; /** Scroll the list inside the card at every width (the phone drawer); otherwise only on desktop. */ scroll?: boolean; class?: string; characterKey?: string; characterName?: string; loadout: Loadout; limit?: number; simState?: SimState; simBase?: SimState; currentCp?: number; /** Returns false when it couldn't be applied. */ onapply?: (u: Upgrade) => boolean } = $props();
+	}: { pricingRequest?: Upgrade | null; onpricingclose?: () => void; /** Scroll the list inside the card at every width (the phone drawer); otherwise only on desktop. */ scroll?: boolean; class?: string; characterKey?: string; characterName?: string; loadout: Loadout; limit?: number; simState?: SimState; simBase?: SimState; currentCp?: number; pending?: boolean; /** Returns false when it couldn't be applied. */ onapply?: (u: Upgrade) => boolean } = $props();
 
 	/** Brief feedback on the row just applied. */
 	let flash = $state<{ key: string; ok: boolean } | null>(null);
@@ -54,6 +55,7 @@
 		return()=>observer.disconnect();
 	});
 	function apply(u: Upgrade) {
+		if (pending) return;
 		// Capture ranking before Apply changes the state; one receipt includes action and sampling outcome.
 		const observation=insightObservation('decision',()=>{const cohort=insights?.cohort();return cohort?decisionSample(cohort,u,gold.mode,upgrades,costs,auto,materialPrices):undefined;},
 			()=>insights?.skipReason()??(insights?'no-positive-gain':'no-context'));
@@ -65,7 +67,7 @@
 		flashTimer = setTimeout(() => (flash = null), 1200);
 	}
 
-	// The simulator supplies the same settled state used for its CP, avoiding a second debounce.
+	// The simulator supplies a deferred state and its matching CP.
 	const simNow = $derived(simState ? $state.snapshot(simState) : initSimState(loadout));
 	const upgrades = $derived.by(() => {
 		const list = liveUpgrades(loadout, simNow, simBase ?? initSimState(loadout), rollsFor(characterKey));
@@ -127,7 +129,7 @@
 	const unpriced = $derived(missingPriceCount(goldUpgrades, costs));
 	$effect(()=>{
 		observe(()=>{
-			if(!visible || gold.mode!=='gold' || !insights?.opportunityReady())return;
+			if(pending || !visible || gold.mode!=='gold' || !insights?.opportunityReady())return;
 			const observation=insightObservation('opportunity',()=>{const cohort=insights.cohort();return cohort?opportunitySample(cohort,upgrades,costs,auto,materialPrices):undefined;},
 				()=>insights.skipReason()??(upgrades.some(u=>Number.isFinite(u.gainPct)&&u.gainPct>0)?'no-priced-candidate':'no-positive-gain'));
 			insights.opportunity(observation.insight,observation.sampling.reason);
@@ -135,7 +137,7 @@
 	});
 </script>
 
-<div bind:this={root} class="flex min-h-0 flex-col rounded-xs bg-surface-900 shadow-sm shadow-neutral-800 {cls}">
+<div bind:this={root} aria-busy={pending} class="flex min-h-0 flex-col rounded-xs bg-surface-900 shadow-sm shadow-neutral-800 {cls}">
 	<!-- In the phone drawer this row is also a drag-to-close zone (its toggle buttons still tap). -->
 	<div class="sim-modal-header flex shrink-0 flex-row items-center gap-2 bg-surface-900 px-3 py-2 font-semibold" use:drawerDrag>
 		<div class="flex flex-row items-start">Next Upgrades</div>
@@ -244,7 +246,7 @@
 						{/if}
 					</span>
 					{#if onapply}
-						<button type="button" class="{btn} w-14 px-1.5" onclick={() => apply(u)} title="Make this change in the simulator">
+						<button type="button" class="{btn} w-14 px-1.5 disabled:cursor-not-allowed disabled:opacity-40" disabled={pending} onclick={() => apply(u)} title="Make this change in the simulator">
 							{flash?.key === u.key ? (flash.ok ? '✓' : 'Done') : 'Apply'}
 						</button>
 					{/if}
@@ -259,5 +261,5 @@
 {/if}
 
 {#if dialogOpen}
-	<UpgradeDialog {characterKey} {upgrades} {cp} isSupport={roleOf(loadout).support} skins={simNow.skins} accRolls={rollsFor(characterKey)} onaccrolls={(r) => setAccRolls(characterKey, r)} {auto} {costs} mode={gold.mode} onapply={onapply ? apply : undefined} {flash} {focusKey} onclose={() => { dialogOpen = false; focusKey = null; if (pricingRequest) onpricingclose?.(); }} />
+	<UpgradeDialog {characterKey} {upgrades} {cp} upgradesPending={pending} isSupport={roleOf(loadout).support} skins={simNow.skins} accRolls={rollsFor(characterKey)} onaccrolls={(r) => setAccRolls(characterKey, r)} {auto} {costs} mode={gold.mode} onapply={onapply ? apply : undefined} {flash} {focusKey} onclose={() => { dialogOpen = false; focusKey = null; if (pricingRequest) onpricingclose?.(); }} />
 {/if}

@@ -21,6 +21,7 @@
 		cp,
 		onclose,
 		onapply,
+		upgradesPending = false,
 		flash = null,
 		mode = 'cp',
 		focusKey = null,
@@ -36,6 +37,7 @@
 		cp: number;
 		onclose: () => void;
 		onapply?: (u: Upgrade) => void;
+		upgradesPending?: boolean;
 		/** The row just applied, for feedback. */
 		flash?: { key: string; ok: boolean } | null;
 		/** Which upgrades the top three cards show: biggest gain, or least gold per 1% CP. */
@@ -194,7 +196,7 @@
 			{@render cpAfter(u)}
 		</div>
 		{#if onapply}
-			<button type="button" class="{btn} w-14 shrink-0 px-1.5" onclick={() => onapply(u)} title="Make this change in the simulator">
+			<button type="button" class="{btn} w-14 shrink-0 px-1.5 disabled:cursor-not-allowed disabled:opacity-40" disabled={upgradesPending} onclick={() => onapply(u)} title="Make this change in the simulator">
 				{flash?.key === u.key ? (flash.ok ? '✓' : 'Done') : 'Apply'}
 			</button>
 		{/if}
@@ -213,7 +215,7 @@
 			{#if mode === 'gold'}<GoldCost {characterKey} {u} />{/if}
 		</div>
 		<div class="flex shrink-0 flex-col gap-2">
-			{#each variants as target (target.key)}<div class="flex items-center gap-2"><div class="text-right"><span class="block text-[11px] text-surface-400">{target.subject}</span><span class="text-sm font-semibold text-green-400 tabular-nums">{target.approximate ? '≈' : ''}{formatPct(target.gainPct)}%</span>{@render cpAfter(target)}</div>{#if onapply}<button type="button" class="{btn} w-14 px-1.5" onclick={() => onapply(target)} title={`Apply to ${target.subject}`}>{flash?.key === target.key ? (flash.ok ? '✓' : 'Done') : 'Apply'}</button>{/if}</div>{/each}
+			{#each variants as target (target.key)}<div class="flex items-center gap-2"><div class="text-right"><span class="block text-[11px] text-surface-400">{target.subject}</span><span class="text-sm font-semibold text-green-400 tabular-nums">{target.approximate ? '≈' : ''}{formatPct(target.gainPct)}%</span>{@render cpAfter(target)}</div>{#if onapply}<button type="button" class="{btn} w-14 px-1.5 disabled:cursor-not-allowed disabled:opacity-40" disabled={upgradesPending} onclick={() => onapply(target)} title={`Apply to ${target.subject}`}>{flash?.key === target.key ? (flash.ok ? '✓' : 'Done') : 'Apply'}</button>{/if}</div>{/each}
 		</div>
 	</div>
 {/snippet}
@@ -291,7 +293,7 @@
 									{@const current = skinParts(skins)[i]}
 									<div class="flex min-w-0 flex-col gap-1 text-xs text-surface-400">
 										<span class="text-surface-200">{piece}</span>
-										<MenuPicker value={current ?? 0} options={[0, 0.5, 1, 2].map((bonus) => ({ value: bonus, label: skinGrade(bonus), suffix: { label: `+${bonus}%`, color: skinColor(bonus) }, disabled: !adjustSkinSetup(skins, i, bonus) }))} onpick={(bonus) => adjustSkin(i, bonus)} label={`${piece} skin grade`} full>
+								<MenuPicker value={current ?? 0} options={[0, 0.5, 1, 2].map((bonus) => ({ value: bonus, label: skinGrade(bonus), suffix: { label: `+${bonus}%`, color: skinColor(bonus) }, disabled: upgradesPending || !adjustSkinSetup(skins, i, bonus) }))} onpick={(bonus) => adjustSkin(i, bonus)} label={`${piece} skin grade`} full>
 											{#snippet trigger()}<span class="text-xs text-surface-100">{skinGrade(current)}<span class="ml-1" style:color={skinColor(current)}>+{current ?? 0}%</span></span>{/snippet}
 										</MenuPicker>
 									</div>

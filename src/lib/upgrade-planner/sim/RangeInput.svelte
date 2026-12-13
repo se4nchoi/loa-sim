@@ -1,5 +1,6 @@
 <!-- Slider plus number box for values with a known range (e.g. an accessory's main stat). -->
 <script lang="ts">
+	import { getContext } from 'svelte';
 	let {
 		value = $bindable(),
 		min,
@@ -10,6 +11,12 @@
 	}: { value: number; min: number; max: number; label: string; changed?: boolean; compact?: boolean } = $props();
 	let draft = $state(value);
 	const commit = (next: number) => { draft = next; value = next; };
+	const deferScore = getContext<(() => void) | undefined>('loa-sim:defer-slider-score');
+	function commitSlider(next: number) {
+		if (next === value) return;
+		deferScore?.();
+		commit(next);
+	}
 	$effect(() => { draft = value; });
 
 	// Values from the game can sit slightly outside the published range; let the slider show them.
@@ -54,8 +61,8 @@
 		aria-label={`${label} slider`}
 		title={`${min.toLocaleString()} – ${max.toLocaleString()}`}
 		value={draft}
-		oninput={(e) => commit(Number(e.currentTarget.value))}
-		onchange={(e) => commit(Number(e.currentTarget.value))}
+		oninput={(e) => commitSlider(Number(e.currentTarget.value))}
+		onchange={(e) => commitSlider(Number(e.currentTarget.value))}
 	/>
 	{#if compact}
 		<span class="order-first w-16 shrink-0 text-xs text-surface-400">{label}</span>
