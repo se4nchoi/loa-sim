@@ -102,10 +102,37 @@ export function decodeCharacterData(body: unknown, name: string, region: string)
 
 export type LoadoutKind = 'estimated' | 'current';
 
-/** The latest raid snapshot and bible's estimated raid loadout; the estimate is simulated by default. */
+const isSnapshot = (l: Loadout) => l.type === 'ark_passive' && !!l.battlePoint && l.classification !== 'raid_merged';
+
+/** Scored by the game, for the role its battle points are for (score id 2 = support). */
+const scoredForRole = (l: Loadout) =>
+	!!l.combatPower?.score && (l.combatPower.id === undefined || (l.combatPower.id === 2) === l.battlePoint.isSupport);
+
+/**
+ * Whether the character raids as support; undefined when its raid snapshots don't say. Support classes can come with
+ * a raid snapshot per role (the scored one is the build), and with chaos dungeon snapshots or estimates for the other one.
+ * With a raid snapshot per role and neither scored, the scored estimate says which.
+ */
+function raidsAsSupport(loadouts: Loadout[]): boolean | undefined {
+	const raids = loadouts.filter((l) => isSnapshot(l) && l.classification === 'most_recent_raid');
+	const scored = raids.find(scoredForRole);
+	if (scored) return scored.battlePoint.isSupport;
+	if (raids.every((l) => l.battlePoint.isSupport === raids[0].battlePoint.isSupport)) return raids[0]?.battlePoint.isSupport;
+	const estimates = loadouts.filter((l) => l.type === 'ark_passive' && l.battlePoint && l.classification === 'raid_merged' && scoredForRole(l));
+	return estimates.every((l) => l.battlePoint.isSupport === estimates[0].battlePoint.isSupport) ? estimates[0]?.battlePoint.isSupport : undefined;
+}
+
+/** Whether an estimate is for the role of these snapshots, so a support is never simulated from a dealer estimate. */
+export function estimateFits(estimated: Loadout, snapshots: Loadout[]): boolean {
+	const support = raidsAsSupport(snapshots);
+	return support === undefined || estimated.battlePoint.isSupport === support;
+}
+
+/** The latest raid snapshot and bible's estimated raid loadout for the same role; the estimate is simulated by default. */
 export function raidLoadouts(all: Loadout[]): Pick<CharacterData, 'loadout' | 'loadouts' | 'loadoutKind'> {
 	const current = pickLoadout(all);
-	const estimated = all.find((l) => l.type === 'ark_passive' && l.battlePoint && l.classification === 'raid_merged') ?? null;
+	const estimates = all.filter((l) => l.type === 'ark_passive' && l.battlePoint && l.classification === 'raid_merged' && estimateFits(l, all));
+	const estimated = estimates.find(scoredForRole) ?? estimates[0] ?? null;
 	const loadouts: Partial<Record<LoadoutKind, Loadout>> = {};
 	if (current) loadouts.current = current;
 	if (estimated) loadouts.estimated = estimated;
@@ -117,12 +144,16 @@ export function raidLoadouts(all: Loadout[]): Pick<CharacterData, 'loadout' | 'l
  * The ark passive loadout to simulate. Support classes come with two (scored as support and as dealer); only the
  * one matching the character's build has the in-game score, so a DPS-build Bard is simulated as a dealer.
  * Bible also keeps separate raid and chaos dungeon snapshots, both scored; the raid build wins, then the newest.
+ * That holds when the raid snapshot has no score yet: a scored snapshot for the other role must not replace it.
  */
 export function pickLoadout(loadouts: Loadout[]): Loadout | null {
-	const ap = loadouts.filter((l) => l.type === 'ark_passive' && l.battlePoint && l.classification !== 'raid_merged');
-	const scored = ap.filter((l) => l.combatPower?.score);
+	const support = raidsAsSupport(loadouts);
+	const ap = loadouts.filter((l) => isSnapshot(l) && (support === undefined || l.battlePoint.isSupport === support));
+	const scored = ap.filter(scoredForRole);
+	const isRaid = (l: Loadout) => l.classification === 'most_recent_raid';
 	return (
-		scored.find((l) => l.classification === 'most_recent_raid') ??
+		scored.find(isRaid) ??
+		(support === undefined ? undefined : ap.find(isRaid)) ??
 		scored.sort((a, b) => (b.lastUpdated ?? 0) - (a.lastUpdated ?? 0))[0] ??
 		ap[0] ??
 		null

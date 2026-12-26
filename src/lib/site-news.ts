@@ -15,6 +15,15 @@ export interface SiteUpdate {
 
 export const UPDATES: SiteUpdate[] = [
 	{
+		date: '2026-12-26',
+		kind: 'fix',
+		title: 'Support CP',
+		points: [
+			'Supports no longer load with a DPS version of their gear, which gave them DPS upgrades',
+			'If yours still shows DPS upgrades, load the character again'
+		]
+	},
+	{
 		date: '2026-11-25',
 		kind: 'improved',
 		title: 'Per gold prices',

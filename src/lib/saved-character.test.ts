@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { characterKey, listSavedCharacters, saveCharacter, setLoadoutKind } from './saved-character';
+import { raidLoadouts } from './bible-data';
 import type { Loadout } from './upgrade-planner/types';
 
 // A small in-memory localStorage for the node test environment.
@@ -61,6 +62,32 @@ describe('saveCharacter keeps an estimate bible dropped', () => {
 		expect(c.loadoutKind).toBe('estimated');
 		expect(c.loadout?.combatPower?.score).toBe(3600);
 		expect(c.estimatedAt).toBe(first.estimatedAt);
+	});
+
+	it('drops a dealer estimate once the character raids as support', () => {
+		const support = { ...lo(3300), classification: 'most_recent_raid', battlePoint: { isSupport: true, parts: [{ type: 1, value: 10000 }] }, combatPower: { id: 2, score: 3300 } } as unknown as Loadout;
+		saveCharacter({ ...base, loadout: lo(4500), loadouts: { current: support, estimated: lo(4500) }, loadoutKind: 'estimated' });
+		saveCharacter({ ...base, loadout: support, loadouts: { current: support }, loadoutKind: 'current' });
+		const c = listSavedCharacters()[0];
+		expect(c.loadouts?.estimated).toBeUndefined();
+		expect(c.loadout?.battlePoint.isSupport).toBe(true);
+	});
+
+	it('repairs a support already saved with a dealer estimate, without a reload', () => {
+		const support = { ...lo(3300), classification: 'most_recent_raid', battlePoint: { isSupport: true, parts: [{ type: 1, value: 10000 }] }, combatPower: { id: 2, score: 3300 } } as unknown as Loadout;
+		store.set('loa-sim:characters', JSON.stringify([{ ...base, savedAt: 1, estimatedAt: 1, loadout: lo(4500), loadouts: { current: support, estimated: lo(4500) }, loadoutKind: 'estimated' }]));
+		const c = listSavedCharacters()[0];
+		expect(c).toMatchObject({ loadoutKind: 'current', loadout: { battlePoint: { isSupport: true } } });
+		expect(c.loadouts?.estimated).toBeUndefined();
+	});
+
+	it('keeps a support a support when neither raid view is scored', () => {
+		const view = (isSupport: boolean, classification: string, score: number | null) => ({ ...lo(1), classification,
+			battlePoint: { isSupport, parts: [{ type: 1, value: 10000 }] }, combatPower: score === null ? null : { id: 2, score } }) as unknown as Loadout;
+		saveCharacter({ ...base, ...raidLoadouts([view(false, 'most_recent_raid', null), view(true, 'most_recent_raid', null), view(true, 'raid_merged', 4100)]) });
+		const c = listSavedCharacters()[0];
+		expect(c.loadout?.combatPower?.score).toBe(4100);
+		expect(c.loadouts?.current?.battlePoint.isSupport).toBe(true);
 	});
 
 	it('drops it once the new snapshot scores at least as high', () => {
