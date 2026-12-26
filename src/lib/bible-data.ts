@@ -111,11 +111,15 @@ const scoredForRole = (l: Loadout) =>
 /**
  * Whether the character raids as support; undefined when its raid snapshots don't say. Support classes can come with
  * a raid snapshot per role (the scored one is the build), and with chaos dungeon snapshots or estimates for the other one.
+ * With a raid snapshot per role and neither scored, the scored estimate says which.
  */
 function raidsAsSupport(loadouts: Loadout[]): boolean | undefined {
 	const raids = loadouts.filter((l) => isSnapshot(l) && l.classification === 'most_recent_raid');
-	const raid = raids.find(scoredForRole) ?? (raids.every((l) => l.battlePoint.isSupport === raids[0].battlePoint.isSupport) ? raids[0] : undefined);
-	return raid?.battlePoint.isSupport;
+	const scored = raids.find(scoredForRole);
+	if (scored) return scored.battlePoint.isSupport;
+	if (raids.every((l) => l.battlePoint.isSupport === raids[0].battlePoint.isSupport)) return raids[0]?.battlePoint.isSupport;
+	const estimates = loadouts.filter((l) => l.type === 'ark_passive' && l.battlePoint && l.classification === 'raid_merged' && scoredForRole(l));
+	return estimates.every((l) => l.battlePoint.isSupport === estimates[0].battlePoint.isSupport) ? estimates[0]?.battlePoint.isSupport : undefined;
 }
 
 /** Whether an estimate is for the role of these snapshots, so a support is never simulated from a dealer estimate. */
