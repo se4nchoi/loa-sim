@@ -20,8 +20,8 @@ export const UPDATES: SiteUpdate[] = [
 		title: 'Support CP',
 		points: [
 			'Some supports loaded as DPS, with DPS upgrades; characters now load as the role of their latest raid',
-			'Play both roles? Load each build once, then switch between them in the loadout menu',
-			'If your support still shows as DPS, press ↻ on the character'
+			'Play both roles? Load each build once, then switch between them in the “Snapshot on” dropdown',
+			'If your support still shows as DPS, press ↻ next to that dropdown on the simulator page'
 		]
 	},
 	{
