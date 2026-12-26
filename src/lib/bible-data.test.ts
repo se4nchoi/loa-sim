@@ -112,7 +112,7 @@ describe('raidLoadouts', () => {
 		const support = { ...lo(true, 4008.26), classification: 'most_recent_raid', lastUpdated: 2 };
 		const dealerEstimate = { ...lo(false, 4500), classification: 'raid_merged', lastUpdated: 1 };
 		const supportEstimate = { ...lo(true, 4100), classification: 'raid_merged', lastUpdated: 1 };
-		expect(raidLoadouts([support, dealerEstimate])).toEqual({ loadout: support, loadouts: { current: support }, loadoutKind: 'current' });
+		expect(raidLoadouts([support, dealerEstimate])).toEqual({ loadout: support, loadouts: { current: support }, loadoutKind: 'current', otherRole: dealerEstimate });
 		expect(raidLoadouts([support, dealerEstimate, supportEstimate]).loadout).toBe(supportEstimate);
 		expect(raidLoadouts([raid, supportEstimate, merged]).loadout).toBe(merged);
 	});
@@ -126,7 +126,7 @@ describe('raidLoadouts', () => {
 	it('keeps the raid role when the raid snapshot has no score yet', () => {
 		const support = { ...lo(true, null), classification: 'most_recent_raid', lastUpdated: 2 };
 		const dealerEstimate = { ...lo(false, 4500), classification: 'raid_merged' };
-		expect(raidLoadouts([chaos, support, dealerEstimate])).toEqual({ loadout: support, loadouts: { current: support }, loadoutKind: 'current' });
+		expect(raidLoadouts([chaos, support, dealerEstimate])).toEqual({ loadout: support, loadouts: { current: support }, loadoutKind: 'current', otherRole: dealerEstimate });
 		const supportChaos = { ...lo(true, 3000), classification: 'most_recent_chaos_dungeon', lastUpdated: 1 };
 		expect(raidLoadouts([chaos, support, supportChaos, dealerEstimate]).loadout).toBe(support);
 	});

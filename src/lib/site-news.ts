@@ -20,6 +20,7 @@ export const UPDATES: SiteUpdate[] = [
 		title: 'Support CP',
 		points: [
 			'Supports no longer load with a DPS version of their gear, which gave them DPS upgrades',
+			'Characters always load what lostark.bible shows now, and the loadout menu keeps your latest DPS and support builds',
 			'If yours still shows DPS upgrades, load the character again'
 		]
 	},

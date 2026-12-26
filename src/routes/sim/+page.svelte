@@ -117,7 +117,7 @@
 		const data = await loadCharacter(saved.region, saved.name);
 		switched = loadSavedCharacter(key);
 		erased++; // refresh the snapshot list
-		return (['current', 'estimated'] as const).some((k) => data.loadouts?.[k] && !known.has(gearKey(data.loadouts[k]!)));
+		return [data.loadouts?.current, data.loadouts?.estimated, data.otherRole].some((l) => l && !known.has(gearKey(l)));
 	}
 
 	const subtitle = $derived(
@@ -142,7 +142,6 @@
 			cpDistribution={build ? null : saved.cpDistribution}
 			loadouts={saved.loadouts}
 			loadoutKind={saved.loadoutKind}
-			estimatedFrom={saved.estimatedAt && saved.estimatedAt < saved.savedAt ? saved.estimatedAt : undefined}
 			onloadout={build ? undefined : onloadout}
 			{older}
 			snapshotId={saved.snapshotId}
