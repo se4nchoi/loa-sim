@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://loa-sim.pages.dev/">
 <link rel="icon" href="data:,">
 <title>loa-sim</title>
 <style>
@@ -29,6 +30,9 @@ h1 a { color: oklch(80.28% 0.105 295.74); text-decoration: none; }
 // Receives a visitor's saved data from the old site (loa-sim.vercel.app; see vercel-moved/index.html; served at /migrate/), in chunks
 // carried in the URL hash. Fills only keys this browser doesn't have yet, once, then hands back to the old site so
 // it stops sending. Any failure just opens the app.
+// No referrer leaves this page: Cloudflare Web Analytics skips page views referred by the same host, so without that
+// arrivals from the old address would not count as visits.
+// Neither page is noindex: search engines have to follow old site -> here -> app to pass the old ranking on.
 (async () => {
 	const OLD = 'https://loa-sim.vercel.app';
 	const status = (t) => { const el = document.getElementById('s'); if (el) el.textContent = t; };
