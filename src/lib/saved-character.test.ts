@@ -63,6 +63,15 @@ describe('saveCharacter keeps an estimate bible dropped', () => {
 		expect(c.estimatedAt).toBe(first.estimatedAt);
 	});
 
+	it('drops a dealer estimate once the character raids as support', () => {
+		const support = { ...lo(3300), classification: 'most_recent_raid', battlePoint: { isSupport: true, parts: [{ type: 1, value: 10000 }] }, combatPower: { id: 2, score: 3300 } } as unknown as Loadout;
+		saveCharacter({ ...base, loadout: lo(4500), loadouts: { current: support, estimated: lo(4500) }, loadoutKind: 'estimated' });
+		saveCharacter({ ...base, loadout: support, loadouts: { current: support }, loadoutKind: 'current' });
+		const c = listSavedCharacters()[0];
+		expect(c.loadouts?.estimated).toBeUndefined();
+		expect(c.loadout?.battlePoint.isSupport).toBe(true);
+	});
+
 	it('drops it once the new snapshot scores at least as high', () => {
 		saveCharacter({ ...base, loadout: lo(3600), loadouts: { current: lo(3550), estimated: lo(3600) }, loadoutKind: 'estimated' });
 		saveCharacter({ ...base, loadout: lo(3650), loadouts: { current: lo(3650) }, loadoutKind: 'current' });

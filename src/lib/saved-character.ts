@@ -1,7 +1,7 @@
 // Characters a player pasted, kept in their browser so return visits open straight into the simulator.
 // Several characters can be kept; the most recently loaded comes first.
 
-import type { CharacterData, LoadoutKind } from '$lib/bible-data';
+import { estimateFits, type CharacterData, type LoadoutKind } from '$lib/bible-data';
 import { findSnapshot, forgetSnapshots, recordSnapshots, removeSnapshot } from '$lib/snapshot-history';
 import { isStoredLoadout, storedRecord } from '$lib/stored-loadout';
 
@@ -84,8 +84,8 @@ function write(list: SavedCharacter[]) {
  * nothing is lost, and the new one is shown (gear can go down too, e.g. gems swapped to another character). A snapshot
  * picked from the history afterwards stays picked on later visits, until the next load.
  * bible sometimes drops a character's estimated raid loadout (e.g. right after a new raid snapshot);
- * then the previous estimate is kept, as long as it still scores above the new snapshot (otherwise the gear has
- * moved past it).
+ * then the previous estimate is kept, as long as it's for the same role and still scores above the new snapshot
+ * (otherwise the gear has moved past it).
  */
 export function saveCharacter(data: CharacterData) {
 	const now = Date.now();
@@ -93,7 +93,7 @@ export function saveCharacter(data: CharacterData) {
 	const prev = read().find((c) => characterKey(c) === characterKey(data));
 	const oldEstimate = prev?.loadouts?.estimated;
 	if (data.loadouts?.estimated) entry.estimatedAt = now;
-	else if (oldEstimate && data.loadouts?.current && (oldEstimate.combatPower?.score ?? 0) > (data.loadouts.current.combatPower?.score ?? 0)) {
+	else if (oldEstimate && data.loadouts?.current && estimateFits(oldEstimate, data.loadouts.current) && (oldEstimate.combatPower?.score ?? 0) > (data.loadouts.current.combatPower?.score ?? 0)) {
 		entry.loadouts = { ...data.loadouts, estimated: oldEstimate };
 		entry.estimatedAt = prev.estimatedAt ?? prev.savedAt;
 		entry.loadoutKind = prev.loadoutKind ?? 'estimated';

@@ -108,6 +108,21 @@ describe('raidLoadouts', () => {
 		expect(r.loadouts).toEqual({ current: raid });
 	});
 
+	it('skips an estimate for the other role, so a support is not simulated as a dealer', () => {
+		const support = { ...lo(true, 4008.26), classification: 'most_recent_raid', lastUpdated: 2 };
+		const dealerEstimate = { ...lo(false, 4500), classification: 'raid_merged', lastUpdated: 1 };
+		const supportEstimate = { ...lo(true, 4100), classification: 'raid_merged', lastUpdated: 1 };
+		expect(raidLoadouts([support, dealerEstimate])).toEqual({ loadout: support, loadouts: { current: support }, loadoutKind: 'current' });
+		expect(raidLoadouts([support, dealerEstimate, supportEstimate]).loadout).toBe(supportEstimate);
+		expect(raidLoadouts([raid, supportEstimate, merged]).loadout).toBe(merged);
+	});
+
+	it('without a raid snapshot, takes the scored estimate whatever its role', () => {
+		const unscored = { ...lo(false, null), classification: 'raid_merged' };
+		const supportEstimate = { ...lo(true, 4100), classification: 'raid_merged' };
+		expect(raidLoadouts([chaos, unscored, supportEstimate]).loadout).toBe(supportEstimate);
+	});
+
 	it('never takes the merged estimate as the latest snapshot', () => {
 		expect(pickLoadout([merged, chaos])!.classification).toBe('most_recent_chaos_dungeon');
 	});

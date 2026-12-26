@@ -102,10 +102,19 @@ export function decodeCharacterData(body: unknown, name: string, region: string)
 
 export type LoadoutKind = 'estimated' | 'current';
 
-/** The latest raid snapshot and bible's estimated raid loadout; the estimate is simulated by default. */
+/**
+ * Whether an estimated raid loadout can stand in for the latest snapshot. Support classes can have a dealer estimate:
+ * the role of the latest raid wins, or a support would be simulated as a dealer. Other snapshots (chaos dungeon) don't
+ * say which role the character raids as.
+ */
+export const estimateFits = (estimated: Loadout, current: Loadout | null | undefined) =>
+	current?.classification !== 'most_recent_raid' || estimated.battlePoint.isSupport === current.battlePoint.isSupport;
+
+/** The latest raid snapshot and bible's estimated raid loadout for the same role; the estimate is simulated by default. */
 export function raidLoadouts(all: Loadout[]): Pick<CharacterData, 'loadout' | 'loadouts' | 'loadoutKind'> {
 	const current = pickLoadout(all);
-	const estimated = all.find((l) => l.type === 'ark_passive' && l.battlePoint && l.classification === 'raid_merged') ?? null;
+	const estimates = all.filter((l) => l.type === 'ark_passive' && l.battlePoint && l.classification === 'raid_merged' && estimateFits(l, current));
+	const estimated = estimates.find((l) => l.combatPower?.score) ?? estimates[0] ?? null;
 	const loadouts: Partial<Record<LoadoutKind, Loadout>> = {};
 	if (current) loadouts.current = current;
 	if (estimated) loadouts.estimated = estimated;
