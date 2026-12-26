@@ -5,7 +5,7 @@
  import { savedSimulations, pinSimulation, simulationCP, type SavedSimulation } from '$lib/upgrade-planner/saved-simulations';
  import { page } from '$app/state';
 	import { ROSTER_TTL_MS, bibleToken, cachedRoster, completeSignIn, fetchRoster, hiddenRosterKeys, saveHiddenRosterKeys, signOut, startSignIn, type RosterCharacter } from '$lib/bible-oauth';
-	import { REGIONS, bibleDataUrl, parseCharacterInput, parsePastedData, type Region } from '$lib/bible-data';
+	import { REGIONS, RELOAD_MINUTES, bibleDataUrl, parseCharacterInput, parsePastedData, type Region } from '$lib/bible-data';
 	import { preferredRegion, saveRegion } from '$lib/region-preference';
 	import { characterKey, listSavedCharacters, removeSavedCharacter, saveCharacter, type SavedCharacter } from '$lib/saved-character';
 	import { classIconUrl } from '$lib/upgrade-planner/class-icons';
@@ -421,7 +421,7 @@
 					<li>In game, equip that loadout (gear, Ark Passive, Ark Grid).</li>
 					<li>Go to character select.</li>
 					<li>On the character's lostark.bible page, press its refresh button and check it shows that loadout.</li>
-					<li>Press ↻ on the character here. A character loaded in the last 5 minutes comes back unchanged; wait a few minutes and press it again.</li>
+					<li>Press ↻ on the character here. A character loaded in the last {RELOAD_MINUTES} minutes can come back unchanged.</li>
 				</ol>
 			</li>
 			<li>Characters with an estimated raid loadout on lostark.bible open with it (best raid gear seen); switch to the latest snapshot on the simulator page.</li>

@@ -55,7 +55,13 @@ function read(): Store {
 	}
 }
 
-/** Writes, dropping the oldest snapshots across all characters while storage is full. */
+/** Whether every newer snapshot is for the other role: a DPS/support switcher's only way back to this build. */
+const isOtherBuild = (s: Snapshot, list: Snapshot[]) => {
+	const newer = list.filter((o) => o.takenAt > s.takenAt);
+	return newer.length > 0 && newer.every((o) => o.loadout.battlePoint.isSupport !== s.loadout.battlePoint.isSupport);
+};
+
+/** Writes, dropping the oldest snapshots across all characters while storage is full; a switcher's other build goes last. */
 function write(store: Store) {
 	for (;;) {
 		try {
@@ -63,13 +69,20 @@ function write(store: Store) {
 			return;
 		} catch {
 			const oldest = Object.entries(store)
-				.flatMap(([key, list]) => list.map((s) => ({ key, s })))
-				.sort((a, b) => a.s.takenAt - b.s.takenAt)[0];
+				.flatMap(([key, list]) => list.map((s) => ({ key, s, other: isOtherBuild(s, list) })))
+				.sort((a, b) => Number(a.other) - Number(b.other) || a.s.takenAt - b.s.takenAt)[0];
 			if (!oldest) return; // storage blocked (private mode): nothing to keep
 			store[oldest.key] = store[oldest.key].filter((s) => s !== oldest.s);
 			if (!store[oldest.key].length) delete store[oldest.key];
 		}
 	}
+}
+
+/** The newest snapshots (from a newest-first list), always with the latest of each role: a support's DPS loads must not push out its support build. */
+function newest(list: Snapshot[]): Snapshot[] {
+	const kept = list.slice(0, MAX_SNAPSHOTS);
+	const other = list.slice(MAX_SNAPSHOTS).find((s) => kept.every((k) => k.loadout.battlePoint.isSupport !== s.loadout.battlePoint.isSupport));
+	return other ? [...kept.slice(0, -1), other] : kept;
 }
 
 /**
@@ -97,7 +110,7 @@ export function recordSnapshots(key: string, data: Pick<CharacterData, 'loadouts
 		changed = true;
 	}
 	if (!changed) return;
-	store[key] = list.sort((a, b) => b.takenAt - a.takenAt).slice(0, MAX_SNAPSHOTS);
+	store[key] = newest(list.sort((a, b) => b.takenAt - a.takenAt));
 	write(store);
 }
 

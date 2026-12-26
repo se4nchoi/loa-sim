@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { characterKey, listSavedCharacters, saveCharacter, setLoadoutKind } from './saved-character';
+import { characterKey, listSavedCharacters, saveCharacter, eraseSnapshot, setLoadoutKind, setSnapshot } from './saved-character';
+import { raidLoadouts } from './bible-data';
+import { listSnapshots } from './snapshot-history';
 import type { Loadout } from './upgrade-planner/types';
 
 // A small in-memory localStorage for the node test environment.
@@ -48,26 +50,60 @@ describe('setLoadoutKind', () => {
 	});
 });
 
-describe('saveCharacter keeps an estimate bible dropped', () => {
+describe('saveCharacter shows what bible lists now', () => {
 	beforeEach(() => store.clear());
 	const base = { name: 'Shanzkii', region: 'NA', header: null };
+	const key = 'na/shanzkii';
+	const view = (isSupport: boolean, classification: string, score: number | null, lastUpdated = 1) => ({ ...lo(1), classification, lastUpdated,
+		battlePoint: { isSupport, parts: [{ type: 1, value: 10000 }] }, combatPower: score === null ? null : { id: isSupport ? 2 : 1, score } }) as unknown as Loadout;
+	const load = (...all: Loadout[]) => {
+		saveCharacter({ ...base, ...raidLoadouts(all) });
+		return listSavedCharacters()[0];
+	};
+	const kept = () => listSnapshots(key).map((s) => s.loadout.combatPower?.score);
 
-	it('keeps the earlier estimate when a reload has none and it still scores higher', () => {
-		saveCharacter({ ...base, loadout: lo(3600), loadouts: { current: lo(3550), estimated: lo(3600) }, loadoutKind: 'estimated' });
-		const first = listSavedCharacters()[0];
-		saveCharacter({ ...base, loadout: lo(3509.12), loadouts: { current: lo(3509.12) }, loadoutKind: 'current' });
-		const c = listSavedCharacters()[0];
-		expect(c.loadouts?.estimated?.combatPower?.score).toBe(3600);
-		expect(c.loadoutKind).toBe('estimated');
-		expect(c.loadout?.combatPower?.score).toBe(3600);
-		expect(c.estimatedAt).toBe(first.estimatedAt);
+	it('drops an estimate bible no longer lists, even one with more CP, and keeps it in the history', () => {
+		load(view(false, 'most_recent_raid', 3550), view(false, 'raid_merged', 3600));
+		const c = load(view(false, 'most_recent_raid', 3509, 2));
+		expect(c.loadouts?.estimated).toBeUndefined();
+		expect(c.loadout?.combatPower?.score).toBe(3509);
+		expect(kept()).toContain(3600);
 	});
 
-	it('drops it once the new snapshot scores at least as high', () => {
-		saveCharacter({ ...base, loadout: lo(3600), loadouts: { current: lo(3550), estimated: lo(3600) }, loadoutKind: 'estimated' });
-		saveCharacter({ ...base, loadout: lo(3650), loadouts: { current: lo(3650) }, loadoutKind: 'current' });
-		const c = listSavedCharacters()[0];
-		expect(c.loadouts?.estimated).toBeUndefined();
-		expect(c.loadout?.combatPower?.score).toBe(3650);
+	it('follows a player switching between DPS and support, with both builds to pick', () => {
+		expect(load(view(true, 'most_recent_raid', 3300, 1)).loadout?.battlePoint.isSupport).toBe(true);
+		expect(load(view(false, 'most_recent_raid', 4500, 2)).loadout?.battlePoint.isSupport).toBe(false);
+		expect(load(view(true, 'most_recent_raid', 3350, 3)).loadout?.combatPower?.score).toBe(3350);
+		const dps = listSnapshots(key).find((s) => !s.loadout.battlePoint.isSupport)!;
+		expect(setSnapshot(key, dps.id)?.loadout?.combatPower?.score).toBe(4500);
+	});
+
+	it("keeps bible's estimate for the other role in the history without loading it", () => {
+		const c = load(view(true, 'most_recent_raid', 3300), view(false, 'raid_merged', 4600));
+		expect(c.loadout?.combatPower?.score).toBe(3300);
+		expect(c).not.toHaveProperty('otherRole');
+		expect(kept().sort()).toEqual([3300, 4600]);
+	});
+
+	it('repairs a character saved with an estimate for the other role, or one bible had dropped', () => {
+		const support = view(true, 'most_recent_raid', 3300), dealer = view(false, 'most_recent_raid', 3300), estimated = view(false, 'raid_merged', 4500);
+		for (const [current, estimatedAt] of [[support, 9], [dealer, 1]] as const) {
+			store.clear();
+			store.set('loa-sim:characters', JSON.stringify([{ ...base, savedAt: 9, estimatedAt, loadout: estimated, loadouts: { current, estimated }, loadoutKind: 'estimated' }]));
+			const c = listSavedCharacters()[0];
+			expect(c).toMatchObject({ loadoutKind: 'current', loadout: { classification: 'most_recent_raid' } });
+			expect(c.loadouts?.estimated).toBeUndefined();
+			// Moved to the history even though it was only stored with the character, and gone for good once erased.
+			expect(kept()).toEqual([4500]);
+			eraseSnapshot(key, listSnapshots(key)[0].id);
+			listSavedCharacters();
+			expect(kept()).toEqual([]);
+		}
+	});
+
+	it('keeps a support a support when neither raid view is scored', () => {
+		const c = load(view(false, 'most_recent_raid', null), view(true, 'most_recent_raid', null), view(true, 'raid_merged', 4100));
+		expect(c.loadout?.combatPower?.score).toBe(4100);
+		expect(c.loadouts?.current?.battlePoint.isSupport).toBe(true);
 	});
 });

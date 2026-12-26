@@ -1,9 +1,10 @@
 // Characters a player pasted, kept in their browser so return visits open straight into the simulator.
 // Several characters can be kept; the most recently loaded comes first.
 
-import type { CharacterData, LoadoutKind } from '$lib/bible-data';
+import { estimateFits, type CharacterData, type LoadoutKind } from '$lib/bible-data';
 import { findSnapshot, forgetSnapshots, recordSnapshots, removeSnapshot } from '$lib/snapshot-history';
 import { isStoredLoadout, storedRecord } from '$lib/stored-loadout';
+import type { Loadout } from '$lib/upgrade-planner/types';
 
 const KEY = 'loa-sim:characters';
 const LEGACY_KEY = 'loa-eff:character';
@@ -16,7 +17,7 @@ export const MAX_RECENT = 12;
 
 export interface SavedCharacter extends CharacterData {
 	savedAt: number;
-	/** When lostark.bible last listed the estimated raid loadout (earlier than savedAt when it was kept, see below). */
+	/** Only on saves from before loads always followed bible: when it last listed an estimate kept past that. */
 	estimatedAt?: number;
 	/** Set while an earlier kept snapshot is simulated (see snapshot-history); `loadout` is then that snapshot. */
 	snapshotId?: string;
@@ -24,7 +25,8 @@ export interface SavedCharacter extends CharacterData {
 
 export const characterKey = (c: { region: string; name: string }) => `${c.region}/${c.name}`.toLowerCase();
 
-function storedCharacters(value: unknown): SavedCharacter[] {
+/** `dropped` collects the estimates a repair takes out of a character, for the caller to keep. */
+function storedCharacters(value: unknown, dropped: { key: string; estimated: Loadout; at: number }[] = []): SavedCharacter[] {
  if (!Array.isArray(value)) return [];
  return value.flatMap((v) => {
   if (!storedRecord(v) || typeof v.name !== 'string' || !v.name || typeof v.region !== 'string' || !v.region) return [];
@@ -40,6 +42,17 @@ function storedCharacters(value: unknown): SavedCharacter[] {
    delete entry.snapshotId;
    if (fallbackKind) entry.loadoutKind = fallbackKind;
   }
+  // Saved before loads always followed bible: an estimate for the other role, or one bible had stopped listing, could
+  // stay loaded. It moves to the kept snapshots (see read).
+  const { current, estimated } = entry.loadouts ?? {};
+  const outdated = !!entry.estimatedAt && entry.estimatedAt < entry.savedAt;
+  if (current && estimated && (outdated || !estimateFits(estimated, [current]))) {
+   dropped.push({ key: characterKey(entry), estimated, at: entry.estimatedAt ?? entry.savedAt });
+   entry.loadouts = { current };
+   delete entry.estimatedAt;
+   if (entry.loadoutKind === 'estimated' && !entry.snapshotId) entry.loadout = current;
+   entry.loadoutKind = 'current';
+  }
   return [entry];
  });
 }
@@ -51,7 +64,16 @@ function read(): SavedCharacter[] {
 			const raw = store().getItem(KEY);
    if (raw) {
     const value = JSON.parse(raw);
-    if (Array.isArray(value)) return storedCharacters(value);
+    if (Array.isArray(value)) {
+     const dropped: { key: string; estimated: Loadout; at: number }[] = [];
+     const list = storedCharacters(value, dropped);
+     // Saved back at once, so an estimate the player then erases doesn't return.
+     if (dropped.length) {
+      for (const d of dropped) recordSnapshots(d.key, { loadouts: { estimated: d.estimated } }, d.at);
+      write(list);
+     }
+     return list;
+    }
    }
 			// One-time migration from the single-character format.
 			const legacy = store().getItem(LEGACY_KEY);
@@ -80,27 +102,18 @@ function write(list: SavedCharacter[]) {
 }
 
 /**
- * Saves a load. A load only adds to what this browser keeps: the snapshots already here go into the history first, so
- * nothing is lost, and the new one is shown (gear can go down too, e.g. gems swapped to another character). A snapshot
- * picked from the history afterwards stays picked on later visits, until the next load.
- * bible sometimes drops a character's estimated raid loadout (e.g. right after a new raid snapshot);
- * then the previous estimate is kept, as long as it still scores above the new snapshot (otherwise the gear has
- * moved past it).
+ * Saves a load. What bible lists now is always what's shown, also when it scores lower than before (gear can go down
+ * too, e.g. gems swapped to another character). A load only adds to what this browser keeps: the snapshots already here
+ * go into the history first, so nothing is lost, and bible's estimate for the character's other role joins them. A
+ * snapshot picked from the history afterwards stays picked on later visits, until the next load.
  */
-export function saveCharacter(data: CharacterData) {
+export function saveCharacter({ otherRole, ...data }: CharacterData) {
 	const now = Date.now();
 	const entry: SavedCharacter = { ...data, savedAt: now };
-	const prev = read().find((c) => characterKey(c) === characterKey(data));
-	const oldEstimate = prev?.loadouts?.estimated;
-	if (data.loadouts?.estimated) entry.estimatedAt = now;
-	else if (oldEstimate && data.loadouts?.current && (oldEstimate.combatPower?.score ?? 0) > (data.loadouts.current.combatPower?.score ?? 0)) {
-		entry.loadouts = { ...data.loadouts, estimated: oldEstimate };
-		entry.estimatedAt = prev.estimatedAt ?? prev.savedAt;
-		entry.loadoutKind = prev.loadoutKind ?? 'estimated';
-		entry.loadout = entry.loadouts[entry.loadoutKind] ?? data.loadout;
-	}
 	const key = characterKey(data);
+	const prev = read().find((c) => characterKey(c) === key);
 	if (prev) recordSnapshots(key, prev, prev.savedAt);
+	if (otherRole) recordSnapshots(key, { loadouts: { estimated: otherRole } }, now);
 	recordSnapshots(key, entry, now);
 	write([entry, ...read().filter((c) => characterKey(c) !== key)]);
 }

@@ -7,7 +7,7 @@
 	import type { PlanContext } from '$lib/plan-stats';
 	import { className } from '$lib/upgrade-planner/class-names';
 	import type { CpDistribution } from '$lib/upgrade-planner/cp-distribution';
-	import type { LoadoutKind } from '$lib/bible-data';
+	import { RELOAD_MINUTES, type LoadoutKind } from '$lib/bible-data';
 	import type { Snapshot } from '$lib/snapshot-history';
 	import MenuPicker from '$lib/upgrade-planner/sim/MenuPicker.svelte';
 	import type { Loadout } from '$lib/upgrade-planner/types';
@@ -27,7 +27,6 @@
 		cpDistribution = null,
 		loadouts,
 		loadoutKind,
-		estimatedFrom,
 		onloadout,
 		older = [],
 		snapshotId,
@@ -50,8 +49,6 @@
 		/** bible's estimated raid loadout and latest raid snapshot, to switch between when both exist. */
 		loadouts?: Partial<Record<LoadoutKind, Loadout>>;
 		loadoutKind?: LoadoutKind;
-		/** Set when the estimate was kept from an earlier load (bible no longer lists it): when bible last had it. */
-		estimatedFrom?: number;
 		onloadout?: (kind: LoadoutKind) => void;
 		/** Earlier snapshots kept in this browser (not one of `loadouts`), newest first. */
 		older?: Snapshot[];
@@ -85,8 +82,8 @@
 		clearTimeout(noteTimer);
 		try {
 			reloadNote = (await onreload())
-				? { text: 'New snapshot loaded', tone: 'ok' }
-				: { text: "No new snapshot loaded. If you expected one, check that your lostark.bible snapshot shows what you want.", tone: 'info' };
+				? { text: `New snapshot loaded. Wait ${RELOAD_MINUTES} minutes before reloading again.`, tone: 'ok' }
+				: { text: `No new snapshot. Refresh your lostark.bible page, then reload here after ${RELOAD_MINUTES} minutes.`, tone: 'info' };
 		} catch (e) {
 			reloadNote = { text: e instanceof Error ? e.message : String(e), tone: 'error' };
 		} finally {
@@ -99,22 +96,6 @@
 		estimated: { label: 'Bible best gear seen', title: "lostark.bible's estimate: the best raid gear it has seen across snapshots (e.g. gems a snapshot caught unequipped)" },
 		current: { label: 'Latest bible snapshot', title: 'Exactly what lostark.bible saw the last time you entered a raid' }
 	};
-	const loadoutOptions = $derived(
-		(['estimated', 'current'] as const)
-			.filter((k) => loadouts?.[k])
-			.map((k) => {
-				const kept = k === 'estimated' && estimatedFrom;
-				const day = kept ? new Date(estimatedFrom).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-				return {
-					value: k,
-					label: `${LOADOUT_LABELS[k].label}${kept ? ` (${day})` : ''} · ${loadouts![k]!.combatPower?.score.toFixed(2) ?? '?'}`,
-					title: kept
-						? `${LOADOUT_LABELS[k].title}. Kept from your load on ${day}: lostark.bible no longer lists it (it rebuilds the estimate after new raid snapshots).`
-						: LOADOUT_LABELS[k].title
-				};
-			})
-	);
-
 	/** DPS mode: the snapshots it can switch to when a clear's gear (by CP) matches one of them. */
 	const snapshotOptions = $derived<SnapshotOption[]>([
 		...(['current', 'estimated'] as const).filter((k) => loadouts?.[k]).map((k) => ({
@@ -140,8 +121,7 @@
 				.filter((k) => loadouts?.[k])
 				.map((k) => {
 					const l = loadouts![k]!;
-					const kept = k === 'estimated' ? estimatedFrom : undefined;
-					return { value: k as string, id: undefined as string | undefined, name: LOADOUT_LABELS[k].label, at: kept ?? l.lastUpdated, score: l.combatPower?.score, support: l.combatPower?.id === 2, title: loadoutOptions.find((o) => o.value === k)?.title };
+					return { value: k as string, id: undefined as string | undefined, name: LOADOUT_LABELS[k].label, at: l.lastUpdated, score: l.combatPower?.score, support: l.combatPower?.id === 2, title: LOADOUT_LABELS[k].title };
 				}),
 			...older.map((s) => ({
 				value: `snap:${s.id}`,
@@ -150,7 +130,7 @@
 				at: s.takenAt as number | undefined,
 				score: s.loadout.combatPower?.score,
 				support: s.loadout.combatPower?.id === 2,
-				title: `An earlier ${s.kind === 'estimated' ? 'lostark.bible estimate' : 'raid snapshot'}, kept in this browser from a past load (lostark.bible only lists the latest).`
+				title: `${s.kind === 'estimated' ? 'A lostark.bible estimate' : 'An earlier raid snapshot'}, kept in this browser from a past load.`
 			}))
 		];
 		const best = Math.max(...rows.map((r) => r.score ?? 0));

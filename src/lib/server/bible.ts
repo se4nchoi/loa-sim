@@ -4,11 +4,9 @@
 // Set BIBLE_SERVER_FETCH=0 to turn it off (players then paste their data instead).
 
 import { env } from '$env/dynamic/private';
-import { decodeCharacterData, bibleDataUrl, type CharacterData, type ClearSnapshot } from '$lib/bible-data';
+import { CHARACTER_CACHE_SECONDS, decodeCharacterData, bibleDataUrl, type CharacterData, type ClearSnapshot } from '$lib/bible-data';
 import { decodeLoadoutSnapshot, loadoutSnapshotUrl } from '$lib/loadout-snapshot';
 
-// The CDN can cache this result for another minute: keep the combined window under two minutes.
-export const CHARACTER_CACHE_SECONDS = 60;
 const TTL_MS = CHARACTER_CACHE_SECONDS * 1000;
 const TIMEOUT_MS = 15_000;
 const cache = new Map<string, { at: number; data: CharacterData }>();
