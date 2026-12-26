@@ -445,7 +445,7 @@
 		This loadout: <span class="text-surface-200 tabular-nums">{formatCp(baseline.cp)} CP</span> · lostark.bible's highest: <span class="tabular-nums">{formatCp(startingScore.reported!)} CP</span>
 	</p>
 {/if}
-<MobileSummaryBar {current} {simulated} nav={jumpChips} onbudget={openBudget}>{@render summary()}</MobileSummaryBar>
+<MobileSummaryBar {current} {simulated} support={loadout.battlePoint.isSupport} nav={jumpChips} onbudget={openBudget}>{@render summary()}</MobileSummaryBar>
 <div class="grid grid-cols-[1fr_320px] items-start gap-2 max-lg:grid-cols-1">
 	<!-- Two columns on wide screens; a single column only when the screen is narrow. -->
 	<div class="flex min-w-0 flex-col gap-2">

@@ -19,9 +19,9 @@ export const UPDATES: SiteUpdate[] = [
 		kind: 'fix',
 		title: 'Support CP',
 		points: [
-			'Supports no longer load with a DPS version of their gear, which gave them DPS upgrades',
-			'Characters always load what lostark.bible shows now, and the loadout menu keeps your latest DPS and support builds',
-			'If yours still shows DPS upgrades, load the character again'
+			'Some supports loaded as DPS, with DPS upgrades; characters now load as the role of their latest raid',
+			'Play both roles? Load each build once, then switch between them in the “Snapshot on” dropdown',
+			'If your support still shows as DPS, press ↻ next to that dropdown on the simulator page'
 		]
 	},
 	{
