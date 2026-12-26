@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { characterKey, listSavedCharacters, saveCharacter, setLoadoutKind, setSnapshot } from './saved-character';
+import { characterKey, listSavedCharacters, saveCharacter, eraseSnapshot, setLoadoutKind, setSnapshot } from './saved-character';
 import { raidLoadouts } from './bible-data';
 import { listSnapshots } from './snapshot-history';
 import type { Loadout } from './upgrade-planner/types';
@@ -88,10 +88,16 @@ describe('saveCharacter shows what bible lists now', () => {
 	it('repairs a character saved with an estimate for the other role, or one bible had dropped', () => {
 		const support = view(true, 'most_recent_raid', 3300), dealer = view(false, 'most_recent_raid', 3300), estimated = view(false, 'raid_merged', 4500);
 		for (const [current, estimatedAt] of [[support, 9], [dealer, 1]] as const) {
+			store.clear();
 			store.set('loa-sim:characters', JSON.stringify([{ ...base, savedAt: 9, estimatedAt, loadout: estimated, loadouts: { current, estimated }, loadoutKind: 'estimated' }]));
 			const c = listSavedCharacters()[0];
 			expect(c).toMatchObject({ loadoutKind: 'current', loadout: { classification: 'most_recent_raid' } });
 			expect(c.loadouts?.estimated).toBeUndefined();
+			// Moved to the history even though it was only stored with the character, and gone for good once erased.
+			expect(kept()).toEqual([4500]);
+			eraseSnapshot(key, listSnapshots(key)[0].id);
+			listSavedCharacters();
+			expect(kept()).toEqual([]);
 		}
 	});
 

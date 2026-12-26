@@ -55,7 +55,13 @@ function read(): Store {
 	}
 }
 
-/** Writes, dropping the oldest snapshots across all characters while storage is full. */
+/** Whether every newer snapshot is for the other role: a DPS/support switcher's only way back to this build. */
+const isOtherBuild = (s: Snapshot, list: Snapshot[]) => {
+	const newer = list.filter((o) => o.takenAt > s.takenAt);
+	return newer.length > 0 && newer.every((o) => o.loadout.battlePoint.isSupport !== s.loadout.battlePoint.isSupport);
+};
+
+/** Writes, dropping the oldest snapshots across all characters while storage is full; a switcher's other build goes last. */
 function write(store: Store) {
 	for (;;) {
 		try {
@@ -63,8 +69,8 @@ function write(store: Store) {
 			return;
 		} catch {
 			const oldest = Object.entries(store)
-				.flatMap(([key, list]) => list.map((s) => ({ key, s })))
-				.sort((a, b) => a.s.takenAt - b.s.takenAt)[0];
+				.flatMap(([key, list]) => list.map((s) => ({ key, s, other: isOtherBuild(s, list) })))
+				.sort((a, b) => Number(a.other) - Number(b.other) || a.s.takenAt - b.s.takenAt)[0];
 			if (!oldest) return; // storage blocked (private mode): nothing to keep
 			store[oldest.key] = store[oldest.key].filter((s) => s !== oldest.s);
 			if (!store[oldest.key].length) delete store[oldest.key];

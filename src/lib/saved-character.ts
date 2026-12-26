@@ -4,6 +4,7 @@
 import { estimateFits, type CharacterData, type LoadoutKind } from '$lib/bible-data';
 import { findSnapshot, forgetSnapshots, recordSnapshots, removeSnapshot } from '$lib/snapshot-history';
 import { isStoredLoadout, storedRecord } from '$lib/stored-loadout';
+import type { Loadout } from '$lib/upgrade-planner/types';
 
 const KEY = 'loa-sim:characters';
 const LEGACY_KEY = 'loa-eff:character';
@@ -24,7 +25,8 @@ export interface SavedCharacter extends CharacterData {
 
 export const characterKey = (c: { region: string; name: string }) => `${c.region}/${c.name}`.toLowerCase();
 
-function storedCharacters(value: unknown): SavedCharacter[] {
+/** `dropped` collects the estimates a repair takes out of a character, for the caller to keep. */
+function storedCharacters(value: unknown, dropped: { key: string; estimated: Loadout; at: number }[] = []): SavedCharacter[] {
  if (!Array.isArray(value)) return [];
  return value.flatMap((v) => {
   if (!storedRecord(v) || typeof v.name !== 'string' || !v.name || typeof v.region !== 'string' || !v.region) return [];
@@ -41,10 +43,11 @@ function storedCharacters(value: unknown): SavedCharacter[] {
    if (fallbackKind) entry.loadoutKind = fallbackKind;
   }
   // Saved before loads always followed bible: an estimate for the other role, or one bible had stopped listing, could
-  // stay loaded. It's still among the kept snapshots.
+  // stay loaded. It moves to the kept snapshots (see read).
   const { current, estimated } = entry.loadouts ?? {};
   const outdated = !!entry.estimatedAt && entry.estimatedAt < entry.savedAt;
   if (current && estimated && (outdated || !estimateFits(estimated, [current]))) {
+   dropped.push({ key: characterKey(entry), estimated, at: entry.estimatedAt ?? entry.savedAt });
    entry.loadouts = { current };
    delete entry.estimatedAt;
    if (entry.loadoutKind === 'estimated' && !entry.snapshotId) entry.loadout = current;
@@ -61,7 +64,16 @@ function read(): SavedCharacter[] {
 			const raw = store().getItem(KEY);
    if (raw) {
     const value = JSON.parse(raw);
-    if (Array.isArray(value)) return storedCharacters(value);
+    if (Array.isArray(value)) {
+     const dropped: { key: string; estimated: Loadout; at: number }[] = [];
+     const list = storedCharacters(value, dropped);
+     // Saved back at once, so an estimate the player then erases doesn't return.
+     if (dropped.length) {
+      for (const d of dropped) recordSnapshots(d.key, { loadouts: { estimated: d.estimated } }, d.at);
+      write(list);
+     }
+     return list;
+    }
    }
 			// One-time migration from the single-character format.
 			const legacy = store().getItem(LEGACY_KEY);

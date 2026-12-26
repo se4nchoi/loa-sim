@@ -158,6 +158,15 @@ describe('snapshot history', () => {
 		expect(kept.at(-1)!.loadout.combatPower?.score).toBe(3300);
 	});
 
+	it("drops a role's latest snapshot last when storage is full", () => {
+		const support = { ...lo(3300, 1), battlePoint: { isSupport: true, parts: [{ type: 1, value: 10000 }] } } as unknown as Loadout;
+		recordSnapshots(key, { loadouts: { current: support } });
+		recordSnapshots(key, { loadouts: { current: lo(2, 5000) } });
+		limit = (store.get('loa-sim:snapshots')?.length ?? 0) + 10;
+		recordSnapshots(key, { loadouts: { current: lo(3, 6000) } });
+		expect(listSnapshots(key).map((s) => s.loadout.combatPower?.score)).toEqual([3, 3300]);
+	});
+
 	it('drops the oldest snapshots, across characters, when storage is full', () => {
 		recordSnapshots('na/old', { loadouts: { current: lo(1, 100) } });
 		recordSnapshots(key, { loadouts: { current: lo(2, 5000) } });

@@ -104,7 +104,7 @@
 				at: s.takenAt as number | undefined,
 				score: s.loadout.combatPower?.score,
 				support: s.loadout.combatPower?.id === 2,
-				title: `An earlier ${s.kind === 'estimated' ? 'lostark.bible estimate' : 'raid snapshot'}, kept in this browser from a past load (lostark.bible only lists the latest).`
+				title: `${s.kind === 'estimated' ? 'A lostark.bible estimate' : 'An earlier raid snapshot'}, kept in this browser from a past load.`
 			}))
 		];
 		const best = Math.max(...rows.map((r) => r.score ?? 0));
