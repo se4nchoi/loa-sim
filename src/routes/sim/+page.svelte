@@ -142,7 +142,6 @@
 			cpDistribution={build ? null : saved.cpDistribution}
 			loadouts={saved.loadouts}
 			loadoutKind={saved.loadoutKind}
-			estimatedFrom={saved.estimatedAt && saved.estimatedAt < saved.savedAt ? saved.estimatedAt : undefined}
 			onloadout={build ? undefined : onloadout}
 			{older}
 			snapshotId={saved.snapshotId}

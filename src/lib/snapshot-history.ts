@@ -72,6 +72,13 @@ function write(store: Store) {
 	}
 }
 
+/** The newest snapshots (from a newest-first list), always with the latest of each role: a support's DPS loads must not push out its support build. */
+function newest(list: Snapshot[]): Snapshot[] {
+	const kept = list.slice(0, MAX_SNAPSHOTS);
+	const other = list.slice(MAX_SNAPSHOTS).find((s) => kept.every((k) => k.loadout.battlePoint.isSupport !== s.loadout.battlePoint.isSupport));
+	return other ? [...kept.slice(0, -1), other] : kept;
+}
+
 /**
  * Adds the loadouts in a load whose gear isn't kept yet. Gear that is (bible re-snapshotted it unchanged) only moves
  * that entry's date up, keeping its id so a choice of it still holds.
@@ -97,7 +104,7 @@ export function recordSnapshots(key: string, data: Pick<CharacterData, 'loadouts
 		changed = true;
 	}
 	if (!changed) return;
-	store[key] = list.sort((a, b) => b.takenAt - a.takenAt).slice(0, MAX_SNAPSHOTS);
+	store[key] = newest(list.sort((a, b) => b.takenAt - a.takenAt));
 	write(store);
 }
 

@@ -16,7 +16,7 @@ export const MAX_RECENT = 12;
 
 export interface SavedCharacter extends CharacterData {
 	savedAt: number;
-	/** When lostark.bible last listed the estimated raid loadout (earlier than savedAt when it was kept, see below). */
+	/** Only on saves from before loads always followed bible: when it last listed an estimate kept past that. */
 	estimatedAt?: number;
 	/** Set while an earlier kept snapshot is simulated (see snapshot-history); `loadout` is then that snapshot. */
 	snapshotId?: string;
@@ -40,9 +40,11 @@ function storedCharacters(value: unknown): SavedCharacter[] {
    delete entry.snapshotId;
    if (fallbackKind) entry.loadoutKind = fallbackKind;
   }
-  // Saved before estimates had to match the raid snapshot's role: a support could be kept as a dealer.
+  // Saved before loads always followed bible: an estimate for the other role, or one bible had stopped listing, could
+  // stay loaded. It's still among the kept snapshots.
   const { current, estimated } = entry.loadouts ?? {};
-  if (current && estimated && !estimateFits(estimated, [current])) {
+  const outdated = !!entry.estimatedAt && entry.estimatedAt < entry.savedAt;
+  if (current && estimated && (outdated || !estimateFits(estimated, [current]))) {
    entry.loadouts = { current };
    delete entry.estimatedAt;
    if (entry.loadoutKind === 'estimated' && !entry.snapshotId) entry.loadout = current;
@@ -88,27 +90,18 @@ function write(list: SavedCharacter[]) {
 }
 
 /**
- * Saves a load. A load only adds to what this browser keeps: the snapshots already here go into the history first, so
- * nothing is lost, and the new one is shown (gear can go down too, e.g. gems swapped to another character). A snapshot
- * picked from the history afterwards stays picked on later visits, until the next load.
- * bible sometimes drops a character's estimated raid loadout (e.g. right after a new raid snapshot);
- * then the previous estimate is kept, as long as it's for the same role and still scores above the new snapshot
- * (otherwise the gear has moved past it).
+ * Saves a load. What bible lists now is always what's shown, also when it scores lower than before (gear can go down
+ * too, e.g. gems swapped to another character). A load only adds to what this browser keeps: the snapshots already here
+ * go into the history first, so nothing is lost, and bible's estimate for the character's other role joins them. A
+ * snapshot picked from the history afterwards stays picked on later visits, until the next load.
  */
-export function saveCharacter(data: CharacterData) {
+export function saveCharacter({ otherRole, ...data }: CharacterData) {
 	const now = Date.now();
 	const entry: SavedCharacter = { ...data, savedAt: now };
-	const prev = read().find((c) => characterKey(c) === characterKey(data));
-	const oldEstimate = prev?.loadouts?.estimated;
-	if (data.loadouts?.estimated) entry.estimatedAt = now;
-	else if (oldEstimate && data.loadouts?.current && estimateFits(oldEstimate, [data.loadouts.current]) && (oldEstimate.combatPower?.score ?? 0) > (data.loadouts.current.combatPower?.score ?? 0)) {
-		entry.loadouts = { ...data.loadouts, estimated: oldEstimate };
-		entry.estimatedAt = prev.estimatedAt ?? prev.savedAt;
-		entry.loadoutKind = prev.loadoutKind ?? 'estimated';
-		entry.loadout = entry.loadouts[entry.loadoutKind] ?? data.loadout;
-	}
 	const key = characterKey(data);
+	const prev = read().find((c) => characterKey(c) === key);
 	if (prev) recordSnapshots(key, prev, prev.savedAt);
+	if (otherRole) recordSnapshots(key, { loadouts: { estimated: otherRole } }, now);
 	recordSnapshots(key, entry, now);
 	write([entry, ...read().filter((c) => characterKey(c) !== key)]);
 }

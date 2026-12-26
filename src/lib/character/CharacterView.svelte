@@ -22,7 +22,6 @@
 		cpDistribution = null,
 		loadouts,
 		loadoutKind,
-		estimatedFrom,
 		onloadout,
 		older = [],
 		snapshotId,
@@ -42,8 +41,6 @@
 		/** bible's estimated raid loadout and latest raid snapshot, to switch between when both exist. */
 		loadouts?: Partial<Record<LoadoutKind, Loadout>>;
 		loadoutKind?: LoadoutKind;
-		/** Set when the estimate was kept from an earlier load (bible no longer lists it): when bible last had it. */
-		estimatedFrom?: number;
 		onloadout?: (kind: LoadoutKind) => void;
 		/** Earlier snapshots kept in this browser (not one of `loadouts`), newest first. */
 		older?: Snapshot[];
@@ -85,22 +82,6 @@
 		estimated: { label: 'Bible best gear seen', title: "lostark.bible's estimate: the best raid gear it has seen across snapshots (e.g. gems a snapshot caught unequipped)" },
 		current: { label: 'Latest bible snapshot', title: 'Exactly what lostark.bible saw the last time you entered a raid' }
 	};
-	const loadoutOptions = $derived(
-		(['estimated', 'current'] as const)
-			.filter((k) => loadouts?.[k])
-			.map((k) => {
-				const kept = k === 'estimated' && estimatedFrom;
-				const day = kept ? new Date(estimatedFrom).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-				return {
-					value: k,
-					label: `${LOADOUT_LABELS[k].label}${kept ? ` (${day})` : ''} · ${loadouts![k]!.combatPower?.score.toFixed(2) ?? '?'}`,
-					title: kept
-						? `${LOADOUT_LABELS[k].title}. Kept from your load on ${day}: lostark.bible no longer lists it (it rebuilds the estimate after new raid snapshots).`
-						: LOADOUT_LABELS[k].title
-				};
-			})
-	);
-
 	// With earlier snapshots kept, one menu lists bible's two loadouts and those, so the player can go back to the one
 	// that has their gear (bible only keeps the latest). Each row: what it is, its date, and its CP in a column.
 	/** MM-DD, like the Updates card. */
@@ -114,8 +95,7 @@
 				.filter((k) => loadouts?.[k])
 				.map((k) => {
 					const l = loadouts![k]!;
-					const kept = k === 'estimated' ? estimatedFrom : undefined;
-					return { value: k as string, id: undefined as string | undefined, name: LOADOUT_LABELS[k].label, at: kept ?? l.lastUpdated, score: l.combatPower?.score, support: l.combatPower?.id === 2, title: loadoutOptions.find((o) => o.value === k)?.title };
+					return { value: k as string, id: undefined as string | undefined, name: LOADOUT_LABELS[k].label, at: l.lastUpdated, score: l.combatPower?.score, support: l.combatPower?.id === 2, title: LOADOUT_LABELS[k].title };
 				}),
 			...older.map((s) => ({
 				value: `snap:${s.id}`,
