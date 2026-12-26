@@ -72,6 +72,14 @@ describe('saveCharacter keeps an estimate bible dropped', () => {
 		expect(c.loadout?.battlePoint.isSupport).toBe(true);
 	});
 
+	it('repairs a support already saved with a dealer estimate, without a reload', () => {
+		const support = { ...lo(3300), classification: 'most_recent_raid', battlePoint: { isSupport: true, parts: [{ type: 1, value: 10000 }] }, combatPower: { id: 2, score: 3300 } } as unknown as Loadout;
+		store.set('loa-sim:characters', JSON.stringify([{ ...base, savedAt: 1, estimatedAt: 1, loadout: lo(4500), loadouts: { current: support, estimated: lo(4500) }, loadoutKind: 'estimated' }]));
+		const c = listSavedCharacters()[0];
+		expect(c).toMatchObject({ loadoutKind: 'current', loadout: { battlePoint: { isSupport: true } } });
+		expect(c.loadouts?.estimated).toBeUndefined();
+	});
+
 	it('drops it once the new snapshot scores at least as high', () => {
 		saveCharacter({ ...base, loadout: lo(3600), loadouts: { current: lo(3550), estimated: lo(3600) }, loadoutKind: 'estimated' });
 		saveCharacter({ ...base, loadout: lo(3650), loadouts: { current: lo(3650) }, loadoutKind: 'current' });

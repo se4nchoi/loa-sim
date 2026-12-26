@@ -40,6 +40,14 @@ function storedCharacters(value: unknown): SavedCharacter[] {
    delete entry.snapshotId;
    if (fallbackKind) entry.loadoutKind = fallbackKind;
   }
+  // Saved before estimates had to match the raid snapshot's role: a support could be kept as a dealer.
+  const { current, estimated } = entry.loadouts ?? {};
+  if (current && estimated && !estimateFits(estimated, [current])) {
+   entry.loadouts = { current };
+   delete entry.estimatedAt;
+   if (entry.loadoutKind === 'estimated' && !entry.snapshotId) entry.loadout = current;
+   entry.loadoutKind = 'current';
+  }
   return [entry];
  });
 }
@@ -93,7 +101,7 @@ export function saveCharacter(data: CharacterData) {
 	const prev = read().find((c) => characterKey(c) === characterKey(data));
 	const oldEstimate = prev?.loadouts?.estimated;
 	if (data.loadouts?.estimated) entry.estimatedAt = now;
-	else if (oldEstimate && data.loadouts?.current && estimateFits(oldEstimate, data.loadouts.current) && (oldEstimate.combatPower?.score ?? 0) > (data.loadouts.current.combatPower?.score ?? 0)) {
+	else if (oldEstimate && data.loadouts?.current && estimateFits(oldEstimate, [data.loadouts.current]) && (oldEstimate.combatPower?.score ?? 0) > (data.loadouts.current.combatPower?.score ?? 0)) {
 		entry.loadouts = { ...data.loadouts, estimated: oldEstimate };
 		entry.estimatedAt = prev.estimatedAt ?? prev.savedAt;
 		entry.loadoutKind = prev.loadoutKind ?? 'estimated';

@@ -123,6 +123,26 @@ describe('raidLoadouts', () => {
 		expect(raidLoadouts([chaos, unscored, supportEstimate]).loadout).toBe(supportEstimate);
 	});
 
+	it('keeps the raid role when the raid snapshot has no score yet', () => {
+		const support = { ...lo(true, null), classification: 'most_recent_raid', lastUpdated: 2 };
+		const dealerEstimate = { ...lo(false, 4500), classification: 'raid_merged' };
+		expect(raidLoadouts([chaos, support, dealerEstimate])).toEqual({ loadout: support, loadouts: { current: support }, loadoutKind: 'current' });
+		const supportChaos = { ...lo(true, 3000), classification: 'most_recent_chaos_dungeon', lastUpdated: 1 };
+		expect(raidLoadouts([chaos, support, supportChaos, dealerEstimate]).loadout).toBe(support);
+	});
+
+	it('takes the view the score belongs to when both roles carry it', () => {
+		const support = { ...lo(true, 4008.26), classification: 'most_recent_raid' };
+		const dealerView = { ...lo(false, 1), combatPower: support.combatPower, classification: 'most_recent_raid' } as Loadout;
+		expect(raidLoadouts([dealerView, support]).loadout).toBe(support);
+	});
+
+	it('still simulates a DPS-build support as a dealer', () => {
+		const supportView = { ...lo(true, null), classification: 'most_recent_raid' };
+		const supportEstimate = { ...lo(true, 4100), classification: 'raid_merged' };
+		expect(raidLoadouts([supportView, raid, supportEstimate, merged]).loadout).toBe(merged);
+	});
+
 	it('never takes the merged estimate as the latest snapshot', () => {
 		expect(pickLoadout([merged, chaos])!.classification).toBe('most_recent_chaos_dungeon');
 	});
