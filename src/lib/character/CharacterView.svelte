@@ -6,7 +6,7 @@
 	import type { PlanContext } from '$lib/plan-stats';
 	import { className } from '$lib/upgrade-planner/class-names';
 	import type { CpDistribution } from '$lib/upgrade-planner/cp-distribution';
-	import type { LoadoutKind } from '$lib/bible-data';
+	import { RELOAD_MINUTES, type LoadoutKind } from '$lib/bible-data';
 	import type { Snapshot } from '$lib/snapshot-history';
 	import MenuPicker from '$lib/upgrade-planner/sim/MenuPicker.svelte';
 	import type { Loadout } from '$lib/upgrade-planner/types';
@@ -68,8 +68,8 @@
 		clearTimeout(noteTimer);
 		try {
 			reloadNote = (await onreload())
-				? { text: 'New snapshot loaded', tone: 'ok' }
-				: { text: "No new snapshot loaded. If you expected one, check that your lostark.bible snapshot shows what you want.", tone: 'info' };
+				? { text: `New snapshot loaded. Wait ${RELOAD_MINUTES} minutes before reloading again.`, tone: 'ok' }
+				: { text: `No new snapshot. Refresh your lostark.bible page, then reload here after ${RELOAD_MINUTES} minutes.`, tone: 'info' };
 		} catch (e) {
 			reloadNote = { text: e instanceof Error ? e.message : String(e), tone: 'error' };
 		} finally {

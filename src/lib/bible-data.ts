@@ -7,6 +7,11 @@ import type { Loadout } from '$lib/upgrade-planner/types';
 export const REGIONS = ['NA', 'CE'] as const;
 export type Region = (typeof REGIONS)[number];
 
+/** How long our server keeps a loaded character; the CDN can keep its copy as long again. */
+export const CHARACTER_CACHE_SECONDS = 60;
+/** After this long, a reload is sure to ask lostark.bible again. */
+export const RELOAD_MINUTES = (2 * CHARACTER_CACHE_SECONDS) / 60;
+
 export interface CharacterData {
 	name: string;
 	region: string;
