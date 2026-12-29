@@ -1,0 +1,152 @@
+<!-- The part 2 character laid out like the game's character window (KR game guide, 2026-12-23): armor left, accessories
+     right, weapons and artifacts below. Infusion, a window of its own in the game, shows on the accessories. -->
+<script lang="ts">
+	import { classIconUrl } from '../upgrade-planner/class-icons';
+	import { className } from '../upgrade-planner/class-names';
+	import { coreLook, engravingIcon, iconUrl } from '../upgrade-planner/icons';
+	import ItemIcon from '../upgrade-planner/sim/ItemIcon.svelte';
+	import { ACCESSORY_SLOTS } from '../upgrade-planner/simulate';
+	import type { Loadout } from '../upgrade-planner/types';
+	import { coreStates } from '../upgrade-planner/upgrades';
+	import { convertAccessory, roleOf, slotLevel, STONE_SLOTS, type Part2Slot, type Part2SlotId } from './convert';
+	import { GRADES, part2Icon } from './looks';
+	import { scrollContents, sigilContents, sigilGrade, type ScrollContents } from './scrolls';
+	import { averageItemLevel, GEM_SLOTS, gemLook, MAX_BOOKS, type Part2Build } from './sim';
+
+	let { loadout, build, slots, gems }: { loadout: Loadout; build: Part2Build; /** What `build` turns into. */ slots: Part2Slot[]; /** The levels in the 11 slots, 0 for an empty one. */ gems: readonly number[] } = $props();
+
+	const TABS = ['Equipment', 'Engravings', 'Gems', 'Ark Grid'] as const;
+	let tab = $state<(typeof TABS)[number]>('Equipment');
+	let tabButtons = $state<HTMLButtonElement[]>([]);
+	function arrow(e: KeyboardEvent, i: number) {
+		const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+		if (!step) return;
+		e.preventDefault();
+		const to = (i + step + TABS.length) % TABS.length;
+		tab = TABS[to];
+		tabButtons[to].focus();
+	}
+
+	// The game's order, top to bottom; the last row is weapons and artifacts.
+	const LEFT: Part2SlotId[] = ['head', 'shoulder', 'upper_body', 'belt', 'lower_body', 'hand', 'weapon', 'vambraces'];
+	const RIGHT: Part2SlotId[] = ['neck', 'ear1', 'ear2', 'finger1', 'finger2', 'bracelet', 'sigil', 'halidom'];
+	const bySlot = $derived(new Map(slots.map((s) => [s.id, s])));
+	const side = (ids: Part2SlotId[]) => ids.map((id) => bySlot.get(id)!);
+	const average = (ids: Part2SlotId[]) => averageItemLevel(side(ids))?.toFixed(2) ?? '–';
+
+	const role = $derived(roleOf(loadout));
+	const infusions = $derived.by(() => {
+		const out: Partial<Record<Part2SlotId, ScrollContents>> = {};
+		for (const slot of ACCESSORY_SLOTS) {
+			const a = build.accessories[slot];
+			const result = a && convertAccessory(slot, a, role).result;
+			if (result?.kind === 'scroll') out[slot] = scrollContents(result.grade, role);
+		}
+		const sigil = build.bracelet && sigilGrade(build.bracelet, role);
+		if (sigil) out.sigil = sigilContents(sigil, role);
+		return out;
+	});
+	const effects = (c: ScrollContents) => c.lines.map((l) => `${l.name} +${l.pct.toFixed(2)}%`).join('\n');
+
+	const stone = $derived(STONE_SLOTS[build.stone]);
+	/** Slot 1 at the top, then clockwise. */
+	const PENTAGON = ['left-1/2 top-0', 'left-[84%] top-[27%]', 'left-[72%] top-[66%]', 'left-[28%] top-[66%]', 'left-[16%] top-[27%]'];
+	const GEM_ROWS = [[0, 4], [4, 7], [7, 11]] as const;
+	const filled = $derived(Array.from({ length: GEM_SLOTS }, (_, i) => gems[i] ?? 0));
+	const cores = $derived(coreStates(loadout));
+	const COLUMNS = [{ attr: 'order', name: 'Order', color: 'text-amber-300' }, { attr: 'chaos', name: 'Chaos', color: 'text-sky-300' }] as const;
+</script>
+
+{#snippet slot(s: Part2Slot, right: boolean)}
+	{@const infusion = infusions[s.id]}
+	<li class="flex h-13 min-w-0 items-center gap-2.5 max-sm:gap-2 {right ? 'flex-row-reverse text-right' : ''} {s.id === 'weapon' || s.id === 'sigil' ? 'mt-3 box-content border-t border-surface-700/70 pt-3' : ''}" title={infusion && effects(infusion)}>
+		<ItemIcon src={part2Icon(loadout, s)} grade={s.piece ? GRADES[s.piece.grade].index : undefined} size="size-11 max-sm:size-10" />
+		<div class="min-w-0 flex-1 leading-tight">
+			<div class="truncate text-xs text-surface-300">{s.name}</div>
+			{#if s.piece}
+				<div class="text-sm font-bold tabular-nums"><span style:color={GRADES[s.piece.grade].color}>{s.piece.itemLevel}</span>{#if typeof s.honing === 'number'}<span class="ml-1.5">+{s.honing}</span>{/if}</div>
+				<div class="truncate text-[11px] text-surface-400">{s.elgic ? `Elgic ${s.elgic} · ` : ''}Refine {s.piece.refine}{#if infusion}&nbsp;· <span class="text-accent-200">Phase {infusion.phase}</span>{/if}</div>
+			{:else}
+				<div class="text-sm font-bold">–</div>
+			{/if}
+		</div>
+	</li>
+{/snippet}
+
+<section aria-label="Part 2 character" class="rounded-xs bg-surface-900 shadow-sm shadow-neutral-800">
+	<div role="tablist" aria-label="Part 2 character" class="grid grid-cols-4 border-b border-neutral-950">
+		{#each TABS as t, i (t)}
+			<button bind:this={tabButtons[i]} type="button" role="tab" id="part2-tab-{i}" aria-controls="part2-panel-{i}" aria-selected={tab === t} tabindex={tab === t ? 0 : -1}
+				class="h-11 cursor-pointer border-b-2 text-sm font-semibold transition max-sm:text-xs {tab === t ? 'border-amber-300/70 bg-linear-to-t from-amber-300/10 to-transparent text-surface-50' : 'border-transparent text-surface-400 hover:bg-surface-800/60 hover:text-surface-100'}"
+				onclick={() => (tab = t)} onkeydown={(e) => arrow(e, i)}>{t}</button>
+		{/each}
+	</div>
+	<!-- All panels share one cell, so switching tabs doesn't change the height. -->
+	<div class="grid px-4 py-4 *:col-start-1 *:row-start-1 *:min-w-0 max-sm:px-3">
+		<div role="tabpanel" id="part2-panel-0" aria-labelledby="part2-tab-0" class={tab === 'Equipment' ? '' : 'invisible'}>
+			<div class="mx-auto grid max-w-4xl grid-cols-2 gap-x-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
+				<ul class="flex min-w-0 flex-col gap-1.5" aria-label="Weapons and armor">{#each side(LEFT) as s (s.id)}{@render slot(s, false)}{/each}</ul>
+				<div class="flex flex-col items-center justify-center gap-3 text-center max-md:col-span-2 max-md:row-start-1 max-md:mb-3 max-md:flex-row">
+					{#if classIconUrl(loadout.classId)}<img src={classIconUrl(loadout.classId)} alt="" class="size-40 opacity-80 max-md:size-12" />{/if}
+					<div class="text-lg font-bold max-md:hidden">{className(loadout.classId)}</div>
+					<dl class="grid grid-cols-[auto_auto] gap-x-3 text-left text-xs whitespace-nowrap tabular-nums">
+						<dt class="text-surface-400">Weapons, armor</dt><dd class="text-right font-semibold">{average(LEFT)}</dd>
+						<dt class="text-surface-400">Accessories, artifacts</dt><dd class="text-right font-semibold">{average(RIGHT)}</dd>
+					</dl>
+				</div>
+				<ul class="flex min-w-0 flex-col gap-1.5" aria-label="Accessories and artifacts">{#each side(RIGHT) as s (s.id)}{@render slot(s, true)}{/each}</ul>
+			</div>
+		</div>
+
+		<div role="tabpanel" id="part2-panel-1" aria-labelledby="part2-tab-1" class="flex items-center justify-center max-sm:items-start {tab === 'Engravings' ? '' : 'invisible'}">
+			<ul class="relative aspect-square w-full max-w-md">
+				<li aria-hidden="true" class="absolute top-[14%] left-1/2 size-[66%] -translate-x-1/2 rounded-full border border-surface-700/70"></li>
+				{#each build.engravings as e, i (e.id)}
+					{@const level = slotLevel(stone, i)}
+					<li class="absolute flex w-28 -translate-x-1/2 flex-col items-center text-center max-sm:w-24 {PENTAGON[i]}">
+						<span class="w-full truncate text-xs font-semibold text-[#ff7a3d]" title={e.name}>{e.name}</span>
+						<img src={engravingIcon(e.id)} alt="" class="mt-1 size-14 rounded-full ring-2 ring-surface-700 max-sm:size-12" />
+						<span class="mt-1 flex gap-1" role="img" aria-label="Relic Lv. {e.books}" title="Relic Lv. {e.books}">
+							{#each { length: MAX_BOOKS }, n (n)}<span class="size-2 rotate-45 {n < e.books ? 'bg-[#ff7a3d]' : 'bg-surface-700'}"></span>{/each}
+						</span>
+						<span class="mt-1 text-xs font-bold {level ? 'text-sky-300' : 'text-surface-400'}">Slot Lv. {level}</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+
+		<div role="tabpanel" id="part2-panel-2" aria-labelledby="part2-tab-2" class="flex flex-col items-center justify-center gap-6 max-sm:justify-start max-sm:pt-4 {tab === 'Gems' ? '' : 'invisible'}">
+			{#each GEM_ROWS as [from, to] (from)}
+				<ul class="flex gap-4 max-sm:gap-3">
+					{#each filled.slice(from, to) as lv, i (i)}
+						<li class="flex flex-col items-center gap-1 text-xs font-semibold tabular-nums {to - from === 4 && i === 2 ? 'ml-16 max-sm:ml-6' : ''}">
+							<ItemIcon src={lv ? iconUrl(gemLook(lv).icon) : undefined} grade={lv ? gemLook(lv).grade : undefined} size="size-14 max-sm:size-12" title={lv ? gemLook(lv).name : 'Empty'} />
+							{lv ? `Lv. ${lv}` : '–'}
+						</li>
+					{/each}
+				</ul>
+			{/each}
+		</div>
+
+		<div role="tabpanel" id="part2-panel-3" aria-labelledby="part2-tab-3" class="flex items-center justify-center max-sm:items-start {tab === 'Ark Grid' ? '' : 'invisible'}">
+			{#if cores.length}
+				<div class="grid w-full max-w-2xl grid-cols-2 gap-x-6 max-sm:gap-x-3">
+					{#each COLUMNS as col (col.attr)}
+						<ul class="flex min-w-0 flex-col gap-4">
+							<li class="text-sm font-bold {col.color}">{col.name}</li>
+							{#each cores.filter((c) => c.info.attr === col.attr) as c (c.id)}
+								{@const look = coreLook(c.info)}
+								<li class="flex min-w-0 items-center gap-2.5">
+									<ItemIcon src={look.icon} grade={look.grade} size="size-12 max-sm:size-10" />
+									<div class="min-w-0 leading-tight"><div class="text-xs text-surface-300">{c.label}</div><div class="text-sm font-bold tabular-nums">{c.points}P</div></div>
+								</li>
+							{/each}
+						</ul>
+					{/each}
+				</div>
+			{:else}
+				<p class="text-sm text-surface-400">No cores</p>
+			{/if}
+		</div>
+	</div>
+</section>

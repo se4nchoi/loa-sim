@@ -1,6 +1,7 @@
 <!-- A character's gear and what part 2 replaces it with (convert.ts). The current side is editable. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import Segmented from '../upgrade-planner/sim/Segmented.svelte';
 	import { itemLevel } from '../upgrade-planner/simulate';
 	import type { Loadout } from '../upgrade-planner/types';
 	import { convertLoadout, convertSlots, roleOf } from './convert';
@@ -9,6 +10,7 @@
 	import Part2Cp from './Part2Cp.svelte';
 	import Part2Engravings from './Part2Engravings.svelte';
 	import Part2Equipment from './Part2Equipment.svelte';
+	import Part2Overview from './Part2Overview.svelte';
 	import Part2Scrolls from './Part2Scrolls.svelte';
 	import RosterGems from './RosterGems.svelte';
 	import { averageItemLevel, initBuild, loadBuild, saveBuild, type Part2Build } from './sim';
@@ -30,6 +32,8 @@
 	const cp = $derived(part2Cp(loadout, build, gems));
 	const cpNow = $derived(loadout.combatPower?.score);
 	const cpColor = $derived(roleOf(loadout) === 'support' ? 'text-green-400' : 'text-red-400');
+
+	let tab = $state<'convert' | 'overview'>('convert');
 
 	type Part = keyof Part2Build;
 	/** Puts parts of the build back to the loaded character. */
@@ -64,6 +68,12 @@
 	</dl>
 </div>
 
+<div class="mb-4 w-fit"><Segmented label="View" value={tab} options={[{ value: 'convert', label: 'Convert' }, { value: 'overview', label: 'Overview' }]} onselect={(v) => (tab = v)} size="h-8 min-w-24 px-3 text-sm" /></div>
+
+{#if tab === 'overview'}<Part2Overview {loadout} {build} {slots} {gems} />{/if}
+
+<!-- Hidden, not removed: the roster gem card supplies the overview's gems. -->
+<div class={tab === 'convert' ? '' : 'hidden'}>
 <div class="mb-4"><Part2Cp {cp} /></div>
 
 <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -80,5 +90,6 @@
 
 		<RosterGems {character} {onreload} bind:best={gems} />
 	</div>
+</div>
 </div>
 </div>
