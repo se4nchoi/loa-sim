@@ -1,8 +1,9 @@
-// What can be changed before the conversion, and by how much. Pure; the page holds the state.
+// What can be changed before the conversion and after it, and by how much. Pure; the page holds the state.
 
 import { initSimState, type SimCore } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
-import { convertLoadout, readCurrent, STONE_SLOTS, type CurrentGear, type Part2Engraving, type Part2Loadout } from './convert';
+import { convertLoadout, convertSlots, readCurrent, slotLevel, STONE_SLOTS, type CurrentGear, type Part2Engraving, type Part2Loadout, type Part2Slot, type Part2SlotId } from './convert';
+import type { Infusion, InfusionSlot } from './scrolls';
 
 export const MAX_HONING = 25;
 export const MAX_ADVANCED = 40;
@@ -10,6 +11,24 @@ export const MAX_BOOKS = 4;
 export const GEM_SLOTS = 11;
 /** 11 and 12 are Radiant. */
 export const MAX_GEM = 12;
+export const MAX_REFINE = 5;
+export const MAX_ENGRAVING_SLOT = 7;
+/** Every refine level, up to the last (all gear of 182 KR characters). */
+const REFINE_ITEM_LEVEL = 5;
+
+/** What is upgraded after the update: levels on top of what the conversion gives. */
+export interface Growth {
+	refine: Partial<Record<Part2SlotId, number>>;
+	honing: Partial<Record<Part2SlotId, number>>;
+	/** Slots infused by hand, instead of what their scroll gives. */
+	infusion: Partial<Record<InfusionSlot, Infusion>>;
+	/** Relic levels and slot levels, by engraving slot. */
+	books: Record<number, number>;
+	engravingSlots: Record<number, number>;
+	/** By gem slot. */
+	gems: Record<number, number>;
+}
+export const noGrowth = (): Growth => ({ refine: {}, honing: {}, infusion: {}, books: {}, engravingSlots: {}, gems: {} });
 
 /** The current gear, stone, engraving books and Ark Grid. */
 export interface Part2Build extends CurrentGear {
@@ -18,6 +37,7 @@ export interface Part2Build extends CurrentGear {
 	engravings: Omit<Part2Engraving, 'slot'>[];
 	/** Carries over; edited with the simulator's own card. */
 	arkGrid: SimCore[];
+	growth: Growth;
 }
 
 /** A copy, so edits don't reach the loadout. */
@@ -27,9 +47,36 @@ export function initBuild(l: Loadout): Part2Build {
 		...readCurrent(l),
 		stone: stone?.result ? STONE_SLOTS.indexOf(stone.result) : -1,
 		engravings: engravings.map(({ id, name, books }) => ({ id, name, books })),
-		arkGrid: initSimState(l).arkGrid
+		arkGrid: initSimState(l).arkGrid,
+		growth: noGrowth()
 	});
 }
+
+/** Tier 4 gear; a Sidereal weapon only from Elgic 4, the tiers before turn into the next one instead. */
+export const canRefine = (s: Part2Slot) => s.piece?.tier === 4 && (s.piece.grade !== 'sidereal' || s.elgic === 4);
+
+/** The 16 slots with what was refined and honed since the conversion. */
+export function grownSlots(build: Part2Build): Part2Slot[] {
+	const { refine, honing } = build.growth;
+	return convertSlots(build).map((s) => {
+		const grown = { ...s };
+		if (canRefine(s) && refine[s.id]) {
+			const level = Math.min(MAX_REFINE, s.piece!.refine + refine[s.id]!);
+			grown.piece = { ...s.piece!, refine: level, itemLevel: s.piece!.itemLevel + (level - s.piece!.refine) * REFINE_ITEM_LEVEL };
+		}
+		if (typeof s.honing === 'number' && honing[s.id]) grown.honing = Math.min(MAX_HONING, s.honing + honing[s.id]!);
+		return grown;
+	});
+}
+/** Relic level of each engraving and level of its slot. */
+export const grownEngravings = (build: Part2Build) => build.engravings.map((e, i) => ({
+	...e,
+	books: Math.min(MAX_BOOKS, e.books + (build.growth.books[i] ?? 0)),
+	slot: Math.min(MAX_ENGRAVING_SLOT, slotLevel(STONE_SLOTS[build.stone], i) + (build.growth.engravingSlots[i] ?? 0))
+}));
+/** `gems`: the 11 levels the roster's gems fill. */
+export const grownGems = (build: Part2Build, gems: readonly number[]) =>
+	Array.from({ length: GEM_SLOTS }, (_, i) => Math.min(MAX_GEM, (gems[i] ?? 0) + (build.growth.gems[i] ?? 0)));
 
 /** Average of the 16 slots; null while any is unknown. */
 export const averageItemLevel = (slots: Part2Loadout['slots']): number | null =>

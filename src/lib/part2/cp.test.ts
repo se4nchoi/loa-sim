@@ -4,6 +4,7 @@ import mira from '../upgrade-planner/fixtures/na-mira.json';
 import yktra from '../upgrade-planner/fixtures/ce-yktra.json';
 import type { Loadout } from '../upgrade-planner/types';
 import { part2Cp, slotStat, type Part2Cp } from './cp';
+import { KR_AVERAGE } from './scrolls';
 import { initBuild, type Part2Build } from './sim';
 
 const dealer = yktra as unknown as Loadout, support = brushann as unknown as Loadout, sidereal = mira as unknown as Loadout;
@@ -48,6 +49,22 @@ describe('part 2 CP', () => {
 		// Grudge at relic Lv. 4: 21%, and 26.25% in a slot at Lv. 7.
 		const grudge = (stone: number) => ok(run(dealer, (b) => { b.engravings = [{ id: 1118, name: 'Grudge', books: 4 }]; b.stone = stone; })).cp;
 		expect(grudge(0) / grudge(-1)).toBeCloseTo(1.2625 / 1.21, 6);
+	});
+	it('follows refining, honing and infusion after the update', () => {
+		for (const l of [dealer, support]) {
+			const own = ok(run(l)).cp;
+			const gain = (edit: Parameters<typeof run>[1]) => (ok(run(l, edit)).cp / own - 1) * 100;
+			expect(gain((b) => { b.growth.refine.halidom = 1; })).toBeGreaterThan(0);
+			expect(gain((b) => { b.growth.honing.belt = 10; })).toBeGreaterThan(0);
+			expect(gain((b) => { b.growth.infusion.sigil = { phase: 1, lines: [null, null, null] }; })).toBeLessThan(0);
+			expect(gain((b) => { b.growth.infusion.halidom = { phase: 11, lines: [null, null, null] }; })).toBeCloseTo(2.33, 0);
+		}
+	});
+	it('counts the KR average as what KR characters got from it', () => {
+		const own = ok(run(dealer)).cp;
+		const gain = (slot: 'bracelet' | 'halidom') => (ok(run(dealer, (b) => { b.growth.infusion[slot] = KR_AVERAGE[slot]; })).cp / own - 1) * 100;
+		expect(Math.abs(gain('halidom') - 2.02)).toBeLessThan(0.15);
+		expect(Math.abs(gain('bracelet') - 0.75)).toBeLessThan(0.1);
 	});
 	it('follows the Ark Grid', () => {
 		for (const l of [dealer, support]) {

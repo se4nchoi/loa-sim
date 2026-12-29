@@ -7,13 +7,13 @@
 //   16 supports: median 0.7%, 90% within 2.5%, worst 2.7%
 // KR has a balance patch on 2027-01-06: check the values again after it.
 
-import { ACCESSORY_SLOTS, initSimState, optionLevel, simCoreInfo, simCorePoints, type SimCore } from '../upgrade-planner/simulate';
+import { initSimState, optionLevel, simCoreInfo, simCorePoints, type SimCore } from '../upgrade-planner/simulate';
 import { CORE_BREAKPOINTS } from '../upgrade-planner/tables';
 import { astrogemTotals, coreStates } from '../upgrade-planner/upgrades';
 import type { Loadout } from '../upgrade-planner/types';
-import { convertAccessory, convertSlots, roleOf, slotLevel, STONE_SLOTS, type AccessoryRole, type Part2SlotId } from './convert';
-import { scrollContents, sigilContents, sigilGrade, type ScrollContents } from './scrolls';
-import { MAX_BOOKS, type Part2Build } from './sim';
+import { roleOf, type AccessoryRole, type Part2SlotId } from './convert';
+import { infusionsOf, infusionValue, isArtifact, type Infusion, type InfusionSlot } from './scrolls';
+import { grownEngravings, grownGems, grownSlots, MAX_BOOKS, MAX_ENGRAVING_SLOT, type Part2Build } from './sim';
 
 /** In %. The formula is within 3% for 9 in 10 characters; two Sigil scroll grades either way are about 2% more. */
 export const CP_ERROR = 4;
@@ -32,7 +32,6 @@ const BASE_STAT: Record<Part2SlotId, number> = {
 	neck: 102900, ear1: 89250, ear2: 89250, finger1: 73500, finger2: 73500, bracelet: 96600
 };
 const WEAPON_POWER_SLOTS = new Set<Part2SlotId>(['weapon', 'vambraces', 'halidom', 'sigil']);
-const MAX_SLOT_LEVEL = 7;
 /** Below this the stats follow another curve. */
 const MIN_STAT_LEVEL = 1675;
 export const slotStat = (id: Part2SlotId, itemLevel: number) => BASE_STAT[id] * 1.15 ** ((itemLevel - 1675) / 25);
@@ -71,7 +70,9 @@ const CORES = { order: { point: 0.001453, ancient: 0.009879 }, chaos: { point: 0
 const ATTACK_STAR = 0.00865;
 
 /** Base Attack % per phase above 1, from KR tooltips. */
-const PHASE_PCT = { accessory: 0.0778, sigil: 0.233 };
+const PHASE_PCT = { accessory: 0.0778, artifact: 0.233 };
+/** ln per point of an infused Attack Power line. */
+const FLAT_ATTACK = 0.1896e-5;
 
 const ln = (pct: number) => Math.log1p(pct / 100);
 const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
@@ -96,13 +97,13 @@ export type Part2Cp =
 	/** Why there is no estimate. */
 	| { missing: string };
 
-/** `gems`: the levels in the 11 slots, 0 for an empty one. */
+/** `gems`: the levels the roster's gems fill the 11 slots with, 0 for an empty one. */
 export function part2Cp(l: Loadout, build: Part2Build, gems: readonly number[]): Part2Cp {
 	const role = roleOf(l);
 	const support = role === 'support';
 	const fit = FIT[role];
 	const gaps: string[] = [];
-	const slots = convertSlots(build);
+	const slots = grownSlots(build);
 
 	if (slots.some((s) => !s.piece || s.honing === null)) return { missing: 'Needs all gear pieces' };
 	if (slots.some((s) => s.piece!.itemLevel < MIN_STAT_LEVEL)) return { missing: `Needs every part 2 item at ${MIN_STAT_LEVEL}+` };
@@ -120,10 +121,9 @@ export function part2Cp(l: Loadout, build: Part2Build, gems: readonly number[]):
 		else gaps.push(`Without the Elgic ${weapon.elgic} weapon’s bonus`);
 	}
 
-	const stoneSlots = STONE_SLOTS[build.stone];
 	let engravings = 0, stone = 0;
-	for (const [i, e] of build.engravings.entries()) {
-		const books = e.books / MAX_BOOKS, slot = slotLevel(stoneSlots, i) / MAX_SLOT_LEVEL;
+	for (const e of grownEngravings(build)) {
+		const books = e.books / MAX_BOOKS, slot = e.slot / MAX_ENGRAVING_SLOT;
 		if (support) {
 			engravings += SUPPORT_ENGRAVING.none + SUPPORT_ENGRAVING.books * books;
 			stone += SUPPORT_ENGRAVING.slot * slot;
@@ -154,29 +154,26 @@ export function part2Cp(l: Loadout, build: Part2Build, gems: readonly number[]):
 	const star = cores.find((c) => c.info.attr === 'chaos' && c.info.shape === 'star');
 	if (!support && star && !star.info.weaponCore) arkGrid += ATTACK_STAR;
 
-	let power = 0, damage = 0, attack = 0;
-	const use = ({ phase, lines }: ScrollContents, phasePct: number) => {
-		attack += (phase - 1) * phasePct;
+	let power = 0, damage = 0, attack = 0, flatAttack = 0, flatStat = 0;
+	for (const [slot, { phase, lines }] of Object.entries(infusionsOf(build, role)) as [InfusionSlot, Infusion][]) {
+		attack += (phase - 1) * PHASE_PCT[isArtifact(slot) ? 'artifact' : 'accessory'];
 		for (const line of lines) {
-			if (line.name.endsWith('Power')) power += line.pct;
-			else damage += line.pct;
+			if (!line) continue;
+			const { value } = infusionValue(slot, line, phase, role);
+			if (line.effect === 'power') power += value;
+			else if (line.effect === 'damage') damage += value;
+			else if (line.effect === 'attack') flatAttack += value;
+			else flatStat += value;
 		}
-	};
-	for (const slot of ACCESSORY_SLOTS) {
-		const a = build.accessories[slot];
-		const result = a && convertAccessory(slot, a, role).result;
-		if (result?.kind === 'scroll') use(scrollContents(result.grade, role), PHASE_PCT.accessory);
 	}
-	const sigil = build.bracelet && sigilGrade(build.bracelet, role);
-	if (sigil) use(sigilContents(sigil, role), PHASE_PCT.sigil);
 
 	const factors: [CpPart, number][] = [
 		['honing', AMP_EXPONENT * Math.log1p(amp / 1e4)],
-		['gems', sum(gems.map((lv) => ln(GEMS[lv])))],
+		['gems', sum(grownGems(build, gems).map((lv) => ln(GEMS[lv])))],
 		['engravings', engravings],
 		['stone', stone],
 		['arkGrid', arkGrid],
-		['scrolls', fit.power * ln(power) + fit.damage * ln(damage) + ln(attack)]
+		['scrolls', fit.power * ln(power) + fit.damage * ln(damage) + ln(attack) + FLAT_ATTACK * flatAttack + Math.log1p(flatStat / mainStat) / 2]
 	];
 	const added = sum(factors.map(([, v]) => v));
 	const base = Math.exp(gear), cp = Math.exp(gear + added);

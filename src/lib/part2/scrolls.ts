@@ -1,17 +1,30 @@
-// What decides an infusion scroll's grade, and what the scroll gives. Pure.
+// What decides an infusion scroll's grade, what the scroll gives, and what can be infused beyond it. Pure.
 //
 // Contents per grade: loasplit.co.kr/refining?tab=infuse (2026-12-29). Grades 3–5 match, to the last digit, the lines on
 // 107 accessories of 182 public KR characters; grades 1, 2 and 6 didn't come up there. The game's English names for the two
 // effects aren't known yet: these translate 스킬 위력 and 스킬 피해 (+ 지원 for supports).
 
 import { BRACELET_EFFECTS } from '../upgrade-planner/game-data';
+import { ACCESSORY_SLOTS, type AccessorySlot } from '../upgrade-planner/simulate';
 import { SUPPORT_BRACELET_EFFECTS } from '../upgrade-planner/support-data';
 import type { ItemStat } from '../upgrade-planner/types';
 import type { Tier } from '../upgrade-planner/tables';
-import { isImbued, type AccessoryRole, type BraceletStat } from './convert';
+import { convertAccessory, isImbued, type AccessoryRole, type BraceletStat, type CurrentGear } from './convert';
+import type { Part2Build } from './sim';
+
+/** `attack` and `stat` are flat; only rolled infusions have them, scrolls don't. */
+export type InfusionEffect = 'power' | 'damage' | 'attack' | 'stat';
+/** `roll` from best (0) to worst (4). */
+export interface InfusionLine { effect: InfusionEffect; roll: number }
+/** What is infused into a slot. A null line is empty, or one that gives no CP (mana, defense). */
+export interface Infusion { phase: number; lines: (InfusionLine | null)[] }
+export type InfusionSlot = AccessorySlot | 'bracelet' | 'sigil' | 'halidom';
+export const INFUSION_LINES = 3;
+export const MAX_PHASE = 11;
+export const emptyInfusion = (): Infusion => ({ phase: 1, lines: Array(INFUSION_LINES).fill(null) });
 
 type Effect = 'power' | 'damage';
-/** [effect, roll from best (0) to worst (4)] per line. */
+/** [effect, roll] per line. */
 const SCROLLS: Record<number, { phase: number; lines: readonly (readonly [Effect, number])[] }> = {
 	1: { phase: 9, lines: [['power', 0], ['damage', 1], ['damage', 1]] },
 	2: { phase: 8, lines: [['power', 0], ['power', 0]] },
@@ -20,31 +33,71 @@ const SCROLLS: Record<number, { phase: number; lines: readonly (readonly [Effect
 	5: { phase: 3, lines: [['power', 1], ['power', 3], ['damage', 4]] },
 	6: { phase: 1, lines: [['damage', 1], ['damage', 2], ['damage', 3]] }
 };
-/** Percent at phase 1, by roll. Each phase adds 15% of it. */
-const ROLLS: Record<AccessoryRole, Record<Effect, readonly number[]>> = {
-	dps: { power: [0.5, 0.37, 0.18, 0.15, 0.11], damage: [0.5, 0.37, 0.14, 0.11, 0.08] },
-	support: { power: [0.17, 0.12, 0.06, 0.05, 0.04], damage: [0.17, 0.12, 0.05, 0.04, 0.03] }
+const PHASE_STEP = 0.15;
+type Rolls = Record<Effect, Record<AccessoryRole, readonly number[]>> & Record<'attack' | 'stat', readonly number[]>;
+/** Value at phase 1, by roll; each phase adds 15% of it. All 687 such lines on 181 KR characters (2026-12-29) match, except
+ *  that no accessory had a mid main stat: that one is a third of the artifacts'. */
+const ROLLS: Record<'accessory' | 'artifact', Rolls> = {
+	accessory: {
+		power: { dps: [0.5, 0.37, 0.18, 0.15, 0.11], support: [0.17, 0.12, 0.06, 0.05, 0.04] },
+		damage: { dps: [0.5, 0.37, 0.14, 0.11, 0.08], support: [0.17, 0.12, 0.05, 0.04, 0.03] },
+		attack: [1080, 570, 280, 230, 170],
+		stat: [5670, 2830, 1420, 1130, 850]
+	},
+	artifact: {
+		power: { dps: [1.5, 1.11, 0.56, 0.45, 0.33], support: [0.5, 0.37, 0.18, 0.15, 0.11] },
+		damage: { dps: [1.5, 1.11, 0.4, 0.32, 0.24], support: [0.5, 0.37, 0.14, 0.11, 0.08] },
+		attack: [3250, 1730, 860, 690, 520],
+		stat: [17000, 8500, 4250, 3400, 2550]
+	}
 };
-const EFFECT_NAMES: Record<AccessoryRole, Record<Effect, string>> = {
-	dps: { power: 'Skill Power', damage: 'Skill Damage' },
-	support: { power: 'Ally Skill Power', damage: 'Ally Skill Damage' }
+const EFFECT_NAMES: Record<InfusionEffect, Record<AccessoryRole, string>> = {
+	power: { dps: 'Skill Power', support: 'Ally Skill Power' },
+	damage: { dps: 'Skill Damage', support: 'Ally Skill Damage' },
+	attack: { dps: 'Attack Power', support: 'Attack Power' },
+	stat: { dps: 'Main stat', support: 'Main stat' }
 };
+export const isArtifact = (slot: InfusionSlot) => slot === 'sigil' || slot === 'halidom';
 
-export interface ScrollContents {
-	phase: number;
-	lines: { name: string; pct: number }[];
+/** `role` is the wearer's: supports get the ally version of a skill line. */
+export function infusionValue(slot: InfusionSlot, { effect, roll }: InfusionLine, phase: number, role: AccessoryRole): { name: string; value: number; text: string } {
+	const rolls = ROLLS[isArtifact(slot) ? 'artifact' : 'accessory'];
+	const percent = effect === 'power' || effect === 'damage';
+	const scaled = (percent ? rolls[effect][role] : rolls[effect])[roll] * (1 + PHASE_STEP * (phase - 1));
+	// The game cuts to two decimals; the small addend absorbs floating point error.
+	const value = percent ? Math.floor(scaled * 100 + 1e-6) / 100 : Math.floor(scaled + 1e-6);
+	return { name: EFFECT_NAMES[effect][role], value, text: percent ? `+${value.toFixed(2)}%` : `+${value.toLocaleString('en-US')}` };
 }
-const contents = ({ phase, lines }: (typeof SCROLLS)[number], rolls: Record<Effect, readonly number[]>, role: AccessoryRole): ScrollContents => ({
-	phase,
-	lines: lines.map(([effect, roll]) => ({
-		name: EFFECT_NAMES[role][effect],
-		// The game cuts to two decimals; the small addend absorbs floating point error.
-		pct: Math.floor(rolls[effect][roll] * (1 + 0.15 * (phase - 1)) * 100 + 1e-6) / 100
-	}))
-});
+/** Every line that gives CP, best roll first. */
+export const INFUSION_CHOICES: readonly InfusionLine[] = (['power', 'damage', 'attack', 'stat'] as const).flatMap((effect) => [0, 1, 2, 3, 4].map((roll) => ({ effect, roll })));
 
-/** `role` is the wearer's: supports get the ally version of each line. */
-export const scrollContents = (grade: number, role: AccessoryRole) => contents(SCROLLS[grade], ROLLS[role], role);
+const infusion = ({ phase, lines }: (typeof SCROLLS)[number]): Infusion => ({
+	phase,
+	lines: Array.from({ length: INFUSION_LINES }, (_, i) => (lines[i] ? { effect: lines[i][0], roll: lines[i][1] } : null))
+});
+export const scrollInfusion = (grade: number) => infusion(SCROLLS[grade]);
+
+/** What the scrolls alone put into the slots. */
+export function scrollInfusions(build: Pick<CurrentGear, 'accessories' | 'bracelet'>, role: AccessoryRole): Partial<Record<InfusionSlot, Infusion>> {
+	const out: Partial<Record<InfusionSlot, Infusion>> = {};
+	for (const slot of ACCESSORY_SLOTS) {
+		const a = build.accessories[slot];
+		const result = a && convertAccessory(slot, a, role).result;
+		if (result?.kind === 'scroll') out[slot] = scrollInfusion(result.grade);
+	}
+	const sigil = build.bracelet && sigilGrade(build.bracelet, role);
+	if (sigil) out.sigil = sigilInfusion(sigil);
+	return out;
+}
+/** With the slots infused further by hand. */
+export const infusionsOf = (build: Pick<Part2Build, 'accessories' | 'bracelet' | 'growth'>, role: AccessoryRole) => ({ ...scrollInfusions(build, role), ...build.growth.infusion });
+
+/** The new slots no scroll fills, as KR characters had them a week after release: real lines worth close to the average CP of
+ *  26 infused Bracelets (0.8%) and 21 infused Halidoms (2.0%), at their average phase. */
+export const KR_AVERAGE: Record<'bracelet' | 'halidom', Infusion> = {
+	bracelet: { phase: 3, lines: [{ effect: 'power', roll: 1 }, { effect: 'attack', roll: 2 }, null] },
+	halidom: { phase: 2, lines: [{ effect: 'power', roll: 1 }, { effect: 'stat', roll: 2 }, { effect: 'attack', roll: 3 }] }
+};
 
 /** Accessory rolls → grade, for a table. Support earrings follow their own column. */
 export const SCROLL_RULES: readonly { rolls: string; grade: number; supportEarring: string }[] = [
@@ -105,11 +158,7 @@ const SIGIL_SCROLLS: typeof SCROLLS = {
 	20: { phase: 1, lines: [['power', 4], ['damage', 1]] },
 	21: { phase: 1, lines: [['power', 3], ['damage', 2], ['damage', 4]] }
 };
-const SIGIL_ROLLS: typeof ROLLS = {
-	dps: { power: [1.5, 1.11, 0.56, 0.45, 0.33], damage: [1.5, 1.11, 0.4, 0.32, 0.24] },
-	support: { power: [0.5, 0.37, 0.18, 0.15, 0.11], damage: [0.5, 0.37, 0.14, 0.11, 0.08] }
-};
-export const sigilContents = (grade: number, role: AccessoryRole) => contents(SIGIL_SCROLLS[grade], SIGIL_ROLLS[role], role);
+export const sigilInfusion = (grade: number) => infusion(SIGIL_SCROLLS[grade]);
 
 export interface BraceletRow {
 	text: string;

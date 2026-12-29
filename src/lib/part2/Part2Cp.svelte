@@ -10,9 +10,9 @@
 		honing: { name: 'Honing', title: 'Slot honing levels' },
 		gems: { name: 'Roster gems', title: 'The 11 part 2 gems' },
 		engravings: { name: 'Engravings', title: 'The 5 engravings with their relic books' },
-		stone: { name: 'Ability stone', title: 'The engraving slot levels your stone becomes' },
-		arkGrid: { name: 'Ark Grid', title: 'Cores and astrogems, unchanged by the update' },
-		scrolls: { name: 'Infusion scrolls', title: 'All accessory scrolls and the Sigil scroll, used' }
+		stone: { name: 'Engraving slots', title: 'Slot levels, which your ability stone starts' },
+		arkGrid: { name: 'Ark Grid', title: 'Cores and astrogems' },
+		scrolls: { name: 'Infusion', title: 'Phases and effects of the accessory and artifact slots' }
 	};
 	const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 </script>

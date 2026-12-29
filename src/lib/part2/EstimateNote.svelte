@@ -16,7 +16,8 @@
 		] },
 		{ part: 'Equipment', points: [
 			'Your equipped gear is the best you own. The game takes the highest item level per slot.',
-			'Where the NA and KR rules differ, KR’s are used.'
+			'Where the NA and KR rules differ, KR’s are used.',
+			'Refining adds 5 item level per level. The random effects it gives Ancient gear aren’t counted.'
 		] },
 		{ part: 'Engravings', points: [
 			'Your equipped stone is your best one.',
@@ -32,7 +33,11 @@
 			'Your equipped bracelet is your best one.',
 			'KR published which bracelet effects count most, not their points.',
 			`The grade is fitted to bracelets KR players posted, usually within ${SIGIL_ERROR} grades (about 2% CP).`,
-			'The new Bracelet slot has no effects yet.'
+			'No scroll fills the new Bracelet and Halidom slots.'
+		] },
+		{ part: 'KR average infusion', points: [
+			'From 26 Bracelets and 21 Halidoms infused in the first week.',
+			'Most KR characters had neither infused yet.'
 		] },
 		{ part: 'Roster gems', points: [
 			'Only tradeable gems seen in snapshots are loaded.',

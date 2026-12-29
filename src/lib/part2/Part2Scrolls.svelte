@@ -11,7 +11,7 @@
 	import { bestLines, convertAccessory, lineChoices, lineName, roleOf, type BraceletStat, type CurrentGear, type RolledLine, type ScrollResult } from './convert';
 	import { equippedLook, scrollIcon } from './looks';
 	import Part2Side from './Part2Side.svelte';
-	import { braceletChoices, braceletKey, braceletRow, SCROLL_RULES, scrollContents, sigilContents, sigilGrade, withRoll, type ScrollContents } from './scrolls';
+	import { braceletChoices, braceletKey, braceletRow, infusionValue, SCROLL_RULES, scrollInfusion, sigilGrade, sigilInfusion, withRoll, type Infusion, type InfusionSlot } from './scrolls';
 
 	let { loadout, build = $bindable(), base, changed, onreset }: { loadout: Loadout; build: CurrentGear; base: CurrentGear; changed: boolean; onreset: () => void } = $props();
 
@@ -56,8 +56,10 @@
 	}
 
 	/** Lines of one effect share its name: "Skill Power +0.80% +0.24%". */
-	const effects = ({ lines }: ScrollContents) =>
-		[...new Set(lines.map((l) => l.name))].map((name) => ({ name, values: lines.filter((l) => l.name === name).map((l) => `+${l.pct.toFixed(2)}%`).join(' ') }));
+	function effects(slot: InfusionSlot, { phase, lines }: Infusion) {
+		const values = lines.flatMap((l) => (l ? [infusionValue(slot, l, phase, role)] : []));
+		return [...new Set(values.map((v) => v.name))].map((name) => ({ name, values: values.filter((v) => v.name === name).map((v) => v.text).join(' ') }));
+	}
 	const sigil = $derived(build.bracelet && sigilGrade(build.bracelet, role));
 	/** Setting a line back to its equipped roll restores the exact value. */
 	function rollBracelet(i: number, tier: Tier) {
@@ -78,12 +80,12 @@
 	</div>
 {/snippet}
 
-{#snippet gives(scroll: ScrollContents)}
+{#snippet gives(slot: InfusionSlot, scroll: Infusion)}
 	<div class="text-surface-400">Infusion phase {scroll.phase}</div>
-	{#each effects(scroll) as e (e.name)}<div class="flex flex-wrap justify-between gap-x-2 text-accent-200"><span>{e.name}</span><span>{e.values}</span></div>{/each}
+	{#each effects(slot, scroll) as e (e.name)}<div class="flex flex-wrap justify-between gap-x-2 text-accent-200"><span>{e.name}</span><span>{e.values}</span></div>{/each}
 {/snippet}
 
-<SimCard title="Infusion scrolls" footnote="Grade 1 is best. Accessories below quality 67 become silver. Only your best bracelet becomes a scroll.">
+<SimCard title="Infusion scrolls" footnote="Grade 1 is best. Accessories below quality 67 become silver. Only your best bracelet becomes a scroll. The new Bracelet and Halidom start empty.">
 	{#snippet actions()}
 		<button type="button" class={btn} onclick={max}>Max</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={onreset}>Reset</button>
@@ -112,7 +114,7 @@
 					<div class="min-h-17 min-w-0 flex-1 text-xs tabular-nums">
 						<div class="text-sm font-bold">{label(s.result)}</div>
 						{#if s.result.kind === 'scroll'}
-							{@render gives(scrollContents(s.result.grade, role))}
+							{@render gives(slot, scrollInfusion(s.result.grade))}
 						{:else}
 							<div class="text-surface-400">{s.result.kind === 'silver' ? 'Fewer than two graded effects' : 'Not covered by the published rules'}</div>
 						{/if}
@@ -135,7 +137,7 @@
 				<Part2Side stack label="Bracelet in part 2" class="flex flex-col justify-center text-xs tabular-nums">
 					{#if sigil}
 						<div class="flex flex-wrap items-baseline justify-between gap-x-2"><span class="text-sm font-bold">Sigil scroll, ≈ Grade {sigil}</span><span class="text-surface-400">of 21</span></div>
-						{@render gives(sigilContents(sigil, role))}
+						{@render gives('sigil', sigilInfusion(sigil))}
 					{:else}
 						<div class="text-sm font-bold">Dismantled</div>
 						<div class="text-surface-400">No imbued effects</div>
@@ -151,7 +153,7 @@
 			<thead class="text-left text-surface-400"><tr><th class="py-1 font-normal">Rolls</th><th class="py-1 font-normal">Grade</th>{#if role === 'support'}<th class="py-1 font-normal">Support earring</th>{/if}<th class="py-1 text-right font-normal">Phase</th></tr></thead>
 			<tbody class="divide-y divide-neutral-950">
 				{#each SCROLL_RULES as rule (rule.grade)}
-					<tr><td class="py-1">{rule.rolls}</td><td class="py-1 font-semibold">{rule.grade}</td>{#if role === 'support'}<td class="py-1">{rule.supportEarring}</td>{/if}<td class="py-1 text-right">{scrollContents(rule.grade, role).phase}</td></tr>
+					<tr><td class="py-1">{rule.rolls}</td><td class="py-1 font-semibold">{rule.grade}</td>{#if role === 'support'}<td class="py-1">{rule.supportEarring}</td>{/if}<td class="py-1 text-right">{scrollInfusion(rule.grade).phase}</td></tr>
 				{/each}
 			</tbody>
 		</table>

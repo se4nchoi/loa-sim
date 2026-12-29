@@ -4,7 +4,7 @@ import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import { itemLevel } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
 import { bestLines, convertAccessory, convertLoadout, convertSlots, slotLevel, STONE_SLOTS, type Part2SlotId } from './convert';
-import { averageItemLevel, gemLook, initBuild } from './sim';
+import { averageItemLevel, gemLook, grownEngravings, grownGems, grownSlots, initBuild } from './sim';
 
 const dealer = soulshan as unknown as Loadout;
 
@@ -53,6 +53,35 @@ describe('edited gear', () => {
 			expect(grade('dps', slot, family)).toEqual({ kind: 'scroll', grade: 1 });
 			expect(grade('support', slot, family)).toEqual({ kind: 'scroll', grade: family === 'ear' ? 2 : 1 });
 		}
+	});
+});
+
+describe('growth', () => {
+	const at = (b: ReturnType<typeof initBuild>, id: Part2SlotId) => grownSlots(b).find((s) => s.id === id)!;
+	it('changes nothing until something is upgraded', () => {
+		const b = initBuild(dealer);
+		expect(grownSlots(b)).toEqual(convertSlots(b));
+		expect(grownEngravings(b)).toEqual(convertLoadout(dealer).engravings);
+	});
+	it('adds to what the conversion gives, up to the caps', () => {
+		const b = initBuild(dealer);
+		const start = at(b, 'halidom').piece!;
+		b.growth.refine.halidom = 1;
+		expect(at(b, 'halidom').piece).toMatchObject({ refine: start.refine + 1, itemLevel: start.itemLevel + 5 });
+		b.growth.refine.halidom = 5;
+		expect(at(b, 'halidom').piece).toMatchObject({ refine: 5, itemLevel: 1825 });
+		b.growth.honing.belt = 30;
+		expect(at(b, 'belt').honing).toBe(25);
+		b.growth.engravingSlots[4] = 9;
+		expect(grownEngravings(b)[4].slot).toBe(7);
+		b.growth.gems[0] = 3;
+		expect(grownGems(b, [10, 8]).slice(0, 3)).toEqual([12, 8, 0]);
+	});
+	it('doesn’t refine a Sidereal weapon before Elgic 4', () => {
+		const b = initBuild(mira as unknown as Loadout);
+		Object.assign(b.sidereal!, { evolution: 8, infusion: 3 });
+		b.growth.refine.weapon = 2;
+		expect(at(b, 'weapon').piece).toMatchObject({ refine: 0, itemLevel: 1735 });
 	});
 });
 
