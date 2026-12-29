@@ -8,7 +8,6 @@ export const MAX_ITEM_LEVEL = 1825;
 export const MAX_HONING = 25;
 export const MAX_BOOKS = 4;
 export const MAX_SLOT_LEVEL = 7;
-export const GEM_SLOTS = 11;
 /** 11 and 12 are Radiant. */
 export const MAX_GEM = 12;
 
@@ -22,17 +21,12 @@ export function gearAt(itemLevel: number): Part2Piece {
 	return { tier: 4, grade: GRADES[grade], refine: steps - grade * 5, itemLevel: level };
 }
 
-export interface Part2Build extends Pick<Part2Loadout, 'slots' | 'engravings'> {
-	/** Level per gem slot; 0 is empty. */
-	gems: number[];
-}
+export type Part2Build = Pick<Part2Loadout, 'slots' | 'engravings'>;
 
 export function initBuild(out: Part2Loadout): Part2Build {
-	const gems = out.gems.brilliant.flatMap((g) => Array<number>(g.count).fill(g.level)).slice(0, GEM_SLOTS);
 	return {
 		slots: out.slots.map((s) => ({ ...s })),
-		engravings: out.engravings.map((e) => ({ ...e })),
-		gems: [...gems, ...Array<number>(GEM_SLOTS - gems.length).fill(0)]
+		engravings: out.engravings.map((e) => ({ ...e }))
 	};
 }
 

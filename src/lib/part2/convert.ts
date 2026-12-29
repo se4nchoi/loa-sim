@@ -13,7 +13,7 @@ import type { HoningSlot } from '../upgrade-planner/honing-data';
 import { PartType, partHigh } from '../upgrade-planner/cp';
 import { siderealItemLevel, type SimSidereal } from '../upgrade-planner/sidereal';
 import {
-	ACCESSORY_SLOTS, familyOf, gearItemLevel, gemParts, initSimState, lineOf, type AccessorySlot, type GemPart
+	ACCESSORY_SLOTS, familyOf, gearItemLevel, initSimState, lineOf, type AccessorySlot, type GemPart
 } from '../upgrade-planner/simulate';
 import { STONE_LEVEL_NODES } from '../upgrade-planner/stones';
 import { engravingStates } from '../upgrade-planner/upgrades';
@@ -183,8 +183,8 @@ function readLine(l: Loadout, slot: AccessorySlot, stat: ItemStat): RolledLine {
 export interface Part2Scroll {
 	slot: AccessorySlot;
 	name: string;
-	/** The lines that decided it, as the simulator names them. */
-	lines: { name: string; tier: Tier | null }[];
+	/** The accessory's lines, as the simulator names them; `counts` for the ones that decided the grade. */
+	lines: { name: string; tier: Tier | null; counts: boolean }[];
 	role: AccessoryRole;
 	result: ScrollResult;
 }
@@ -205,7 +205,12 @@ function convertAccessory(l: Loadout, slot: AccessorySlot): Part2Scroll | null {
 	const best = order
 		.map((role) => ({ role, result: grade && item.data.type === 'tier4_accessory' ? scrollFor(role, family, grade, lines) : ({ kind: 'unclear' } as ScrollResult) }))
 		.reduce((a, b) => (rank(b.result) < rank(a.result) ? b : a));
-	return { slot, name: SLOT_SOURCES.find((s) => s.id === slot)!.name, lines: lines.map((x) => ({ name: lineName(x.key), tier: x.tier })), ...best };
+	const { main, third } = VALID[best.role][family];
+	const mains = lines.filter((x) => main.includes(x.key));
+	// The third effect is only looked at when both main ones are high.
+	const useThird = grade === 'ancient' && mains.length === 2 && mains.every((x) => x.tier === 'high');
+	const counts = (x: RolledLine) => main.includes(x.key) || (useThird && third.includes(x.key) && (x.tier === 'high' || x.tier === 'mid'));
+	return { slot, name: SLOT_SOURCES.find((s) => s.id === slot)!.name, lines: lines.map((x) => ({ name: lineName(x.key), tier: x.tier, counts: counts(x) })), ...best };
 }
 
 // --- Ability stone → engraving slots ------------------------------------------------------------
@@ -248,7 +253,7 @@ function convertStone(l: Loadout): Part2Stone | null {
 	return { engravings, valid, result: result ?? null };
 }
 
-// --- Gems, karma --------------------------------------------------------------------------------
+// --- Gems ---------------------------------------------------------------------------------------
 
 export interface Part2Gems {
 	/** New T4 Brilliant gems by level, highest first. */
@@ -266,9 +271,6 @@ export function convertGems(gems: readonly Pick<GemPart, 'tier' | 'level'>[]): P
 	};
 }
 
-/** Karma levels from here up give Upgrade Material Exchange Tokens. */
-const KARMA_TOKENS_FROM = 22;
-
 // --- All of it ----------------------------------------------------------------------------------
 
 export interface Part2Engraving {
@@ -276,7 +278,7 @@ export interface Part2Engraving {
 	name: string;
 	/** Relic level, 0–4 (5 books each); legendary books no longer count. */
 	books: number;
-	/** Slot upgrade level, 0–7. Slots belong to the position, so this is only one way to fill them. */
+	/** Slot upgrade level, 0–7. Raised slots fill from the top whatever the stone's engravings were (182 KR characters). */
 	slot: number;
 }
 
@@ -289,9 +291,6 @@ export interface Part2Loadout {
 	/** The equipped bracelet becomes a Sigil scroll (its grade, 1–21, has no published table); false without rolled effects. */
 	sigilScroll: boolean | null;
 	stone: Part2Stone | null;
-	gems: Part2Gems;
-	/** Karma trees that give exchange tokens. */
-	karma: { tree: 'Evolution' | 'Enlightenment' | 'Leap'; level: number; tokens: boolean }[];
 }
 
 export function convertLoadout(l: Loadout): Part2Loadout {
@@ -321,11 +320,7 @@ export function convertLoadout(l: Loadout): Part2Loadout {
 		engravings,
 		scrolls: ACCESSORY_SLOTS.flatMap((slot) => convertAccessory(l, slot) ?? []),
 		sigilScroll: l.items?.some((i) => i.slot === 'bracelet') ? !!rolled : null,
-		stone,
-		// Not state.gems: those don't carry the tier.
-		gems: convertGems(gemParts(l)),
-		karma: ([['Evolution', state.karma.evolution], ['Enlightenment', state.karma.enlightenment], ['Leap', state.karma.leap]] as const)
-			.flatMap(([tree, level]) => (level === null ? [] : [{ tree, level, tokens: level >= KARMA_TOKENS_FROM }]))
+		stone
 	};
 }
 

@@ -1,4 +1,15 @@
 <!-- The tradeable gems a whole roster has after part 2 (roster-gems.ts); the player corrects the counts. -->
+<script module lang="ts">
+	/** The character just reloaded. Outlives the component: reloading the open character mounts the page anew. */
+	let done = $state<string | null>(null);
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	function markDone(key: string) {
+		clearTimeout(timer);
+		done = key;
+		timer = setTimeout(() => (done = null), 2000);
+	}
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { cachedRoster } from '../bible-oauth';
@@ -9,10 +20,10 @@
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import { btn } from '../upgrade-planner/sim/ui';
 	import PillStepper from './PillStepper.svelte';
-	import { addGems, bestGems, characterGems, countGems, loadGemEdits, noEdits, saveGemEdits, type RosterGemEdits } from './roster-gems';
+	import { addGems, characterGems, loadGemEdits, noEdits, saveGemEdits, type RosterGemEdits } from './roster-gems';
 	import { gemLook, MAX_GEM } from './sim';
 
-	let { character, onequip }: { /** Its key, region first. */ character: string; onequip: (levels: number[]) => void } = $props();
+	let { character, onreload }: { /** Its key, region first. */ character: string; /** This character was loaded again. */ onreload: () => void } = $props();
 	const region = $derived(character.split('/')[0]);
 
 	let edits = $state<RosterGemEdits>(untrack(() => loadGemEdits(region)));
@@ -28,11 +39,12 @@
 		const roster = (cachedRoster()?.roster ?? []).filter((c) => c.region.toLowerCase() === region);
 		const onRoster = new Set(roster.map(characterKey));
 		const list = onRoster.has(character) ? roster : [...saved.values()].filter((c) => c.region.toLowerCase() === region && !onRoster.has(characterKey(c)));
+		// By name: a load moves its character to the front of the saved list, and rows would jump.
 		return list.map((c) => {
 			const key = characterKey(c);
 			const loadout = saved.get(key)?.loadout;
 			return { key, name: c.name, region: c.region as string, gems: loadout ? characterGems(loadout) : null };
-		});
+		}).sort((a, b) => a.name.localeCompare(b.name));
 	});
 	const loaded = $derived(members.flatMap((m) => (m.gems ? [{ ...m, gems: m.gems }] : [])));
 	const missing = $derived(members.filter((m) => !m.gems));
@@ -51,6 +63,8 @@
 		try {
 			await loadCharacter(m.region, m.name);
 			loads++;
+			markDone(m.key);
+			if (m.key === character) onreload();
 		} catch (e) {
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
@@ -61,16 +75,15 @@
 
 <SimCard title="Roster gems">
 	{#snippet actions()}
-		<button type="button" class={btn} title="Puts the 11 highest into Gems" onclick={() => onequip(bestGems(gems))}>Equip best 11</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!edited} onclick={() => (edits = noEdits())}>Reset</button>
 	{/snippet}
 	<p class="text-xs text-surface-400">Only tradeable gems seen in a snapshot are loaded. Adjust the counts to what you own.</p>
 
-	<div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-2 gap-y-3">
+	<div class="mt-3 grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-6 lg:grid-cols-4 xl:grid-cols-6">
 		{#each LEVELS as lv (lv)}
 			{@const look = gemLook(lv)}
 			<div class="flex flex-col items-center gap-1.5">
-				<div class={gems[lv] ? '' : 'opacity-35'}><ItemIcon src={iconUrl(look.icon)} grade={look.grade} size="size-11" badge={lv} title={look.name} /></div>
+				<div class={gems[lv] ? '' : 'opacity-35'}><ItemIcon src={iconUrl(look.icon)} grade={look.grade} size="size-16" badge={lv} title={look.name} /></div>
 				<PillStepper class="w-full max-w-24" prefix="×" bind:value={() => gems[lv], (v) => (edits.adjust[lv] = v - seen[lv])} min={0} max={999} changed={edits.adjust[lv] !== 0} label={`${look.name} count`} />
 			</div>
 		{/each}
@@ -79,22 +92,23 @@
 	<ul class="mt-4 divide-y divide-neutral-950 border-t border-neutral-950">
 		{#each loaded as m (m.key)}
 			{@const on = !edits.off.includes(m.key)}
-			<li>
-				<label class="flex min-h-10 cursor-pointer items-center gap-2.5 py-1.5 transition hover:bg-surface-800/50" title={on ? 'Leave out' : 'Count'}>
+			<li class="flex items-center gap-2">
+				<label class="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-1.5 transition hover:bg-surface-800/50" title={on ? 'Leave out' : 'Count'}>
 					<input type="checkbox" class="size-4 shrink-0 cursor-pointer accent-accent-500" checked={on} onchange={(e) => count(m.key, e.currentTarget.checked)} />
 					<span class="min-w-0 flex-1 truncate text-sm font-semibold {on ? '' : 'text-surface-500'}">{m.name}</span>
 					<span class="flex shrink-0 flex-wrap justify-end gap-x-2.5 gap-y-1 {on ? '' : 'opacity-35'}">
 						{#each LEVELS.filter((lv) => m.gems[lv]) as lv (lv)}
-							<span class="flex items-center gap-1 text-xs font-semibold tabular-nums"><ItemIcon src={iconUrl(gemLook(lv).icon)} grade={gemLook(lv).grade} size="size-7" badge={lv} title={gemLook(lv).name} />×{m.gems[lv]}</span>
+							<span class="flex items-center gap-1 text-xs font-semibold tabular-nums"><ItemIcon src={iconUrl(gemLook(lv).icon)} grade={gemLook(lv).grade} size="size-9" badge={lv} title={gemLook(lv).name} />×{m.gems[lv]}</span>
 						{:else}
 							<span class="text-xs text-surface-500">None</span>
 						{/each}
 					</span>
 				</label>
+				<button type="button" class="{btn} w-8 px-0! disabled:pointer-events-none disabled:opacity-40" disabled={loading !== null} title="Reload from lostark.bible" aria-label={`Reload ${m.name}`} onclick={() => load(m)}><span class={loading === m.key ? 'animate-spin' : ''}>{done === m.key ? '✓' : '↻'}</span></button>
 			</li>
 		{/each}
 		{#each missing as m (m.key)}
-			<li class="flex min-h-10 items-center gap-2.5 py-1.5 pl-6.5">
+			<li class="flex min-h-12 items-center gap-2.5 py-1.5 pl-6.5">
 				<span class="min-w-0 flex-1 truncate text-sm text-surface-400">{m.name}</span>
 				<button type="button" class="{btn} w-16 disabled:pointer-events-none disabled:opacity-40" disabled={loading !== null} onclick={() => load(m)}>{loading === m.key ? 'Loading' : 'Load'}</button>
 			</li>

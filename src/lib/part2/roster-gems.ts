@@ -5,7 +5,7 @@ import { ITEMS } from '../upgrade-planner/game-data';
 import { gemParts, type GemPart } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
 import { convertGems } from './convert';
-import { GEM_SLOTS, MAX_GEM } from './sim';
+import { MAX_GEM } from './sim';
 
 /** Gems by level: index 1–12 (11 and 12 are Radiant), index 0 unused. */
 export type GemCounts = number[];
@@ -23,12 +23,6 @@ export function characterGems(l: Loadout): GemCounts {
 
 export const addGems = (lists: GemCounts[]): GemCounts => lists.reduce((sum, l) => sum.map((n, i) => n + l[i]), noGems());
 export const countGems = (l: GemCounts) => l.reduce((a, b) => a + b, 0);
-
-/** The highest gems one character can equip from the shared storage. */
-export function bestGems(gems: GemCounts): number[] {
-	const all = gems.flatMap((n, level) => Array<number>(n).fill(level)).reverse().slice(0, GEM_SLOTS);
-	return [...all, ...Array<number>(GEM_SLOTS - all.length).fill(0)];
-}
 
 /** What the player changed: characters left out, and tradeable gems added or removed per level. */
 export interface RosterGemEdits {

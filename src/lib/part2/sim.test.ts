@@ -19,11 +19,9 @@ describe('gearAt', () => {
 
 describe('initBuild', () => {
 	const out = convertLoadout(soulshan as unknown as Loadout);
-	it('starts at the converted loadout, with 11 gem slots', () => {
+	it('starts at the converted loadout', () => {
 		const b = initBuild(out);
 		expect(averageItemLevel(b.slots)).toBe(out.itemLevel);
-		expect(b.gems).toHaveLength(11);
-		expect(initBuild({ ...out, gems: { brilliant: [{ level: 8, count: 2 }], removed: 0 } }).gems).toEqual([8, 8, ...Array(9).fill(0)]);
 	});
 	it('doesn’t touch the converted loadout when edited', () => {
 		const b = initBuild(out);

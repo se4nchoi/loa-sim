@@ -67,6 +67,9 @@ describe('a real dealer', () => {
 		const { scrolls } = convertLoadout(dealer);
 		expect(scrolls.map((s) => s.result)).toEqual(Array(5).fill({ kind: 'scroll', grade: 4 }));
 	});
+	it('marks the two main lines as deciding the grade, not the third', () => {
+		for (const s of convertLoadout(dealer).scrolls) expect(s.lines.filter((x) => x.counts).map((x) => x.tier).sort()).toEqual(['high', 'mid']);
+	});
 	it('reads the stone (7 + 9 nodes = Lv. 2 + Lv. 3)', () => {
 		expect(convertLoadout(dealer).stone).toMatchObject({ valid: true, result: { slots: 2, level: 7 } });
 	});
