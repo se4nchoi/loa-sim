@@ -5,10 +5,10 @@
 	import { SIDEREAL_ITEMS } from '../upgrade-planner/sidereal-data';
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import ItemIcon from '../upgrade-planner/sim/ItemIcon.svelte';
-	import Stepper from '../upgrade-planner/sim/Stepper.svelte';
 	import { btn, ROLL_COLORS } from '../upgrade-planner/sim/ui';
 	import type { Loadout } from '../upgrade-planner/types';
 	import { convertLoadout, type Part2Grade, type Part2Piece, type Part2Slot, type ScrollResult } from './convert';
+	import PillStepper from './PillStepper.svelte';
 	import RosterGems from './RosterGems.svelte';
 	import { averageItemLevel, gearAt, gemLook, initBuild, loadBuild, MAX_BOOKS, MAX_GEM, MAX_HONING, MAX_ITEM_LEVEL, MAX_SLOT_LEVEL, MIN_ITEM_LEVEL, saveBuild, type Part2Build } from './sim';
 
@@ -74,26 +74,20 @@
 
 {#snippet slotRow(s: Part2Slot, i: number)}
 	{@const start = base.slots[i]}
-	<li class="flex h-25 min-w-0 gap-2.5 max-sm:gap-2" title={from(s)}>
+	<li class="flex h-24 min-w-0 max-sm:h-26 gap-2.5 max-sm:gap-2" title={from(s)}>
 		<ItemIcon src={icon(s)} grade={s.piece ? GRADES[s.piece.grade].index : undefined} size="size-11 max-sm:size-9" />
 		<div class="min-w-0 flex-1">
 			<div class="truncate text-xs leading-tight text-surface-300">{s.name}</div>
 			<div class="truncate text-[11px] leading-tight text-surface-400">{s.piece ? pieceLabel(s.piece, s.elgic) : 'Unknown'}</div>
 			{#if s.piece}
-				<div class="mt-1 flex h-8 items-center gap-2 max-sm:justify-between max-sm:gap-1">
-					<span class="w-10 text-base font-bold tabular-nums" style:color={GRADES[s.piece.grade].color}>{s.piece.itemLevel}</span>
-					{#if s.piece.grade !== 'sidereal'}
-						<Stepper buttonsOnly bind:value={() => s.piece!.itemLevel, (v) => (s.piece = gearAt(v))} min={MIN_ITEM_LEVEL} max={MAX_ITEM_LEVEL} step={5} changed={s.piece.itemLevel !== start.piece?.itemLevel} label={`${s.name} item level`} />
-					{/if}
-				</div>
+				{#if s.piece.grade === 'sidereal'}
+					<div class="mt-1.5 flex h-7 w-28 items-center justify-center text-sm font-bold tabular-nums max-sm:h-8 max-sm:w-full" style:color={GRADES.sidereal.color}>{s.piece.itemLevel}</div>
+				{:else}
+					<PillStepper class="mt-1.5 w-28 max-sm:w-full" bind:value={() => s.piece!.itemLevel, (v) => (s.piece = gearAt(v))} min={MIN_ITEM_LEVEL} max={MAX_ITEM_LEVEL} step={5} color={GRADES[s.piece.grade].color} changed={s.piece.itemLevel !== start.piece?.itemLevel} label={`${s.name} item level`} />
+				{/if}
 			{/if}
-			{#if s.honing !== undefined}
-				<div class="mt-1 flex h-8 items-center gap-2 max-sm:justify-between max-sm:gap-1">
-					<span class="w-10 text-sm font-semibold tabular-nums">{s.honing === null ? '?' : `+${s.honing}`}</span>
-					{#if s.honing !== null}
-						<Stepper buttonsOnly bind:value={() => s.honing!, (v) => (s.honing = v)} min={0} max={MAX_HONING} changed={s.honing !== start.honing} label={`${s.name} honing`} />
-					{/if}
-				</div>
+			{#if typeof s.honing === 'number'}
+				<PillStepper class="mt-1 w-28 max-sm:w-full" prefix="+" bind:value={() => s.honing!, (v) => (s.honing = v)} min={0} max={MAX_HONING} changed={s.honing !== start.honing} label={`${s.name} honing`} />
 			{/if}
 		</div>
 	</li>
@@ -116,17 +110,18 @@
 	</ul>
 {/snippet}
 
-<!-- Stays in view while editing; the cards' own sticky headers stop below it. -->
-<div style:--sim-sticky-top="7.75rem">
-<dl class="sticky top-12 z-30 mb-4 h-19 overflow-hidden rounded-xs bg-surface-900 shadow-sm shadow-neutral-800 sm:max-w-xs">
-	<div class="bg-surface-900 px-4 py-2 max-sm:px-3">
-		<dt class="text-xs text-surface-400">Item level</dt>
-		<dd class="tabular-nums">
-			<div class="text-xl leading-tight font-bold">{itemLevel === null ? '–' : fmt(itemLevel, 2)}</div>
-			<div class="flex gap-x-2 text-xs text-surface-400">{#if Math.abs(levelGain) <= 0.001}<span>Now {fmt(loadout.itemLevel, 2)}</span>{:else}<span title="Right after the update">From {fmt(out.itemLevel!, 2)}</span><span class="font-semibold {levelGain > 0 ? 'text-green-400' : 'text-red-400'}">{levelGain > 0 ? '+' : ''}{levelGain.toFixed(2)}</span>{/if}</div>
+<!-- Stays in view while editing; the cards' own sticky headers stop below it. Its page-colored backing hides what scrolls past. -->
+<div style:--sim-sticky-top="6.5rem">
+<div class="sticky top-12 z-30 -mx-1 mb-2 bg-neutral-950 px-1 py-2">
+	<dl class="flex h-10 items-center gap-x-3 rounded-xs bg-surface-900 px-4 shadow-sm shadow-neutral-800 max-sm:px-3">
+		<dt class="text-sm text-surface-400">Item level</dt>
+		<dd class="flex flex-1 items-baseline gap-x-3 tabular-nums">
+			<span class="text-xl font-bold">{itemLevel === null ? '–' : fmt(itemLevel, 2)}</span>
+			{#if Math.abs(levelGain) > 0.001}<span class="text-sm font-semibold {levelGain > 0 ? 'text-green-400' : 'text-red-400'}" title="Since the update">{levelGain > 0 ? '+' : ''}{levelGain.toFixed(2)}</span>{/if}
+			<span class="ml-auto text-xs text-surface-400">Now {fmt(loadout.itemLevel, 2)}</span>
 		</dd>
-	</div>
-</dl>
+	</dl>
+</div>
 
 <div class="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,4fr)]">
 	<SimCard title="Equipment" info="Starts from equipped gear. The game converts the highest item level you own per slot.">
@@ -138,6 +133,19 @@
 	</SimCard>
 
 	<div class="grid gap-4">
+		<SimCard title="Gems">
+			{#snippet actions()}{@render cardActions('gems', () => build.gems.fill(MAX_GEM))}{/snippet}
+			<div class="grid grid-cols-4 gap-x-2 gap-y-3">
+				{#each build.gems as level, i (i)}
+					<div class="flex flex-col items-center gap-1.5">
+						<ItemIcon src={level ? iconUrl(gemLook(level).icon) : undefined} grade={level ? gemLook(level).grade : undefined} size="size-14" title={level ? gemLook(level).name : 'Empty'} />
+						<PillStepper class="w-full max-w-24" bind:value={build.gems[i]} min={0} max={MAX_GEM} changed={level !== base.gems[i]} label={`Gem ${i + 1} level`} />
+					</div>
+				{/each}
+			</div>
+			{#if out.gems.removed}<div class="mt-2.5 text-xs text-amber-300">{out.gems.removed} removed by the update</div>{/if}
+		</SimCard>
+
 		<SimCard title="Engravings" info="Slots start raised by the equipped ability stone; the game uses the best one you own. A slot keeps its level whichever engraving is in it.">
 			{#snippet actions()}{@render cardActions('engravings', maxEngravings)}{/snippet}
 			<ul class="divide-y divide-neutral-950">
@@ -146,41 +154,19 @@
 						<img src={engravingIcon(e.id)} alt="" class="size-9 shrink-0 rounded-full" />
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-sm font-semibold">{e.name}</div>
-							<div class="mt-1 grid grid-cols-2 gap-x-3 text-xs tabular-nums">
-								<div class="flex items-center justify-between gap-1"><span class="text-[#ff7a3d]">Relic {e.books}</span><Stepper buttonsOnly bind:value={e.books} min={0} max={MAX_BOOKS} changed={e.books !== base.engravings[i].books} label={`${e.name} relic level`} /></div>
-								<div class="flex items-center justify-between gap-1"><span class="text-accent-200">Slot {e.slot}</span><Stepper buttonsOnly bind:value={e.slot} min={0} max={MAX_SLOT_LEVEL} changed={e.slot !== base.engravings[i].slot} label={`${e.name} slot level`} /></div>
+							<div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+								<div class="flex items-center gap-2"><span class="text-[#ff7a3d]">Relic</span><PillStepper class="w-20" bind:value={e.books} min={0} max={MAX_BOOKS} changed={e.books !== base.engravings[i].books} label={`${e.name} relic level`} /></div>
+								<div class="flex items-center gap-2"><span class="text-accent-200">Slot</span><PillStepper class="w-20" bind:value={e.slot} min={0} max={MAX_SLOT_LEVEL} changed={e.slot !== base.engravings[i].slot} label={`${e.name} slot level`} /></div>
 							</div>
 						</div>
 					</li>
 				{/each}
 			</ul>
 		</SimCard>
-
-		<SimCard title="Gems">
-			{#snippet actions()}{@render cardActions('gems', () => build.gems.fill(MAX_GEM))}{/snippet}
-			<div class="grid grid-cols-3 gap-x-2 gap-y-2.5">
-				{#each build.gems as level, i (i)}
-					<div class="flex items-center gap-1.5 max-sm:gap-1">
-						<ItemIcon src={level ? iconUrl(gemLook(level).icon) : undefined} grade={level ? gemLook(level).grade : undefined} size="size-8" badge={level || undefined} title={level ? gemLook(level).name : 'Empty'} />
-						<Stepper buttonsOnly bind:value={build.gems[i]} min={0} max={MAX_GEM} changed={level !== base.gems[i]} label={`Gem ${i + 1} level`} />
-					</div>
-				{/each}
-			</div>
-			{#if out.gems.removed}<div class="mt-2.5 text-xs text-amber-300">{out.gems.removed} removed by the update</div>{/if}
-		</SimCard>
-
-		<RosterGems {character} onequip={(levels) => (build.gems = levels)} />
 	</div>
 
 	<div class="grid gap-4 lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:grid-cols-1">
-		<SimCard title="Karma">
-			<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-				{#each out.karma as k (k.tree)}
-					<dt class="text-surface-400">{k.tree} {k.level}</dt>
-					<dd class="text-right" title="Given from Lv. 22; amounts aren’t published">{k.tokens ? 'Exchange tokens' : 'No tokens'}</dd>
-				{/each}
-			</dl>
-		</SimCard>
+		<RosterGems {character} onequip={(levels) => (build.gems = levels)} />
 
 		{#if out.scrolls.length || out.sigilScroll !== null}
 			<SimCard title="Infusion scrolls" info="Grades need quality 67 or higher, which lostark.bible doesn’t list. Below 67 an accessory becomes Luminous Gem Shards.">
@@ -210,6 +196,15 @@
 				</ul>
 			</SimCard>
 		{/if}
+
+		<SimCard title="Karma">
+			<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+				{#each out.karma as k (k.tree)}
+					<dt class="text-surface-400">{k.tree} {k.level}</dt>
+					<dd class="text-right" title="Given from Lv. 22; amounts aren’t published">{k.tokens ? 'Exchange tokens' : 'No tokens'}</dd>
+				{/each}
+			</dl>
+		</SimCard>
 	</div>
 </div>
 </div>

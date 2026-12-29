@@ -13,26 +13,23 @@ const withGem = (id: number): Loadout => {
 };
 
 describe('characterGems', () => {
-	it('counts every equipped gem once', () => {
-		const g = characterGems(l);
-		expect(countGems(g.tradeable) + countGems(g.bound) + g.removed).toBe(11);
+	it('counts equipped tradeable gems, leaving out bound and event ones', () => {
+		expect(countGems(characterGems(l))).toBe(11);
+		for (const id of [65041082, 65091050]) expect(countGems(characterGems(withGem(id)))).toBe(10);
 	});
-	it('keeps bound and event gems apart from tradeable ones', () => {
-		const before = characterGems(l);
-		for (const id of [65041082, 65091050]) {
-			const g = characterGems(withGem(id));
-			expect(countGems(g.bound)).toBe(countGems(before.bound) + 1);
-			expect(countGems(g.tradeable)).toBe(countGems(before.tradeable) - 1);
-		}
+	it('counts a T4 gem at its own level', () => {
+		expect(characterGems(withGem(65041100))[10]).toBeGreaterThan(0);
 	});
 });
 
 describe('bestGems', () => {
-	it('takes the highest from both, and leaves missing slots empty', () => {
-		const shared = noGems(), own = noGems();
-		shared[9] = 12; shared[12] = 1; own[10] = 2;
-		expect(bestGems(shared, own)).toEqual([12, 10, 10, 9, 9, 9, 9, 9, 9, 9, 9]);
-		expect(bestGems(own, noGems())).toEqual([10, 10, ...Array(9).fill(0)]);
-		expect(countGems(addGems([shared, own]))).toBe(15);
+	it('takes the highest, and leaves missing slots empty', () => {
+		const gems = noGems();
+		gems[9] = 12; gems[12] = 1;
+		expect(bestGems(gems)).toEqual([12, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]);
+		const few = noGems();
+		few[10] = 2;
+		expect(bestGems(few)).toEqual([10, 10, ...Array(9).fill(0)]);
+		expect(countGems(addGems([gems, few]))).toBe(15);
 	});
 });

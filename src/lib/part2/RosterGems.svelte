@@ -1,4 +1,4 @@
-<!-- The gems a whole roster has after part 2 (roster-gems.ts), with tradeable ones added or removed by hand. -->
+<!-- The tradeable gems a whole roster has after part 2 (roster-gems.ts); the player corrects the counts. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { cachedRoster } from '../bible-oauth';
@@ -7,9 +7,9 @@
 	import { iconUrl } from '../upgrade-planner/icons';
 	import ItemIcon from '../upgrade-planner/sim/ItemIcon.svelte';
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
-	import Stepper from '../upgrade-planner/sim/Stepper.svelte';
 	import { btn } from '../upgrade-planner/sim/ui';
-	import { addGems, bestGems, characterGems, countGems, loadGemEdits, noEdits, noGems, saveGemEdits, type RosterGemEdits } from './roster-gems';
+	import PillStepper from './PillStepper.svelte';
+	import { addGems, bestGems, characterGems, countGems, loadGemEdits, noEdits, saveGemEdits, type RosterGemEdits } from './roster-gems';
 	import { gemLook, MAX_GEM } from './sim';
 
 	let { character, onequip }: { /** Its key, region first. */ character: string; onequip: (levels: number[]) => void } = $props();
@@ -32,20 +32,17 @@
 			const key = characterKey(c);
 			const loadout = saved.get(key)?.loadout;
 			return { key, name: c.name, region: c.region as string, gems: loadout ? characterGems(loadout) : null };
-		}).sort((a, b) => Number(!a.gems) - Number(!b.gems));
+		});
 	});
-	const counted = $derived(members.filter((m) => m.gems && !edits.off.includes(m.key)));
-	const equipped = $derived(addGems(counted.map((m) => m.gems!.tradeable)));
-	/** Never below zero, also when a character with removed gems is left out. */
-	const tradeable = $derived(equipped.map((n, i) => Math.max(0, n + edits.adjust[i])));
-	const bound = $derived(addGems(counted.map((m) => m.gems!.bound)));
-	const removed = $derived(counted.reduce((sum, m) => sum + m.gems!.removed, 0));
-	const own = $derived(members.find((m) => m.key === character)?.gems?.bound ?? noGems());
-	const boundRows = $derived(counted.filter((m) => countGems(m.gems!.bound)));
+	const loaded = $derived(members.flatMap((m) => (m.gems ? [{ ...m, gems: m.gems }] : [])));
+	const missing = $derived(members.filter((m) => !m.gems));
+	const seen = $derived(addGems(loaded.filter((m) => !edits.off.includes(m.key)).map((m) => m.gems)));
+	/** Never below zero, also when a character whose gems were taken off is left out. */
+	const gems = $derived(seen.map((n, i) => Math.max(0, n + edits.adjust[i])));
 	const edited = $derived(edits.off.length > 0 || edits.adjust.some(Boolean));
 	const LEVELS = Array.from({ length: MAX_GEM }, (_, i) => MAX_GEM - i);
 
-	const toggle = (key: string) => { edits.off = edits.off.includes(key) ? edits.off.filter((k) => k !== key) : [...edits.off, key]; };
+	const count = (key: string, on: boolean) => { edits.off = on ? edits.off.filter((k) => k !== key) : [...edits.off, key]; };
 	/** One character per click, like every other load. */
 	async function load(m: { key: string; name: string; region: string }) {
 		if (loading) return;
@@ -60,48 +57,48 @@
 			loading = null;
 		}
 	}
-	const levelsOf = (counts: number[]) => LEVELS.filter((lv) => counts[lv]).map((lv) => `${counts[lv]} × Lv. ${lv}`).join(' · ');
-	const chip = 'inline-flex h-7 items-center gap-1 rounded-xs border px-2 text-xs transition';
 </script>
 
-<SimCard title="Roster gems" info="Equipped gems of the characters below, after the update. Tradeable gems are shared: one gem works on several characters at once. Bound gems stay with their character. lostark.bible doesn’t list unequipped gems, so add those with +.">
+<SimCard title="Roster gems">
 	{#snippet actions()}
-		<button type="button" class={btn} title="Puts the best 11 of the shared gems and this character’s bound gems into Gems" onclick={() => onequip(bestGems(tradeable, own))}>Equip best 11</button>
+		<button type="button" class={btn} title="Puts the 11 highest into Gems" onclick={() => onequip(bestGems(gems))}>Equip best 11</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!edited} onclick={() => (edits = noEdits())}>Reset</button>
 	{/snippet}
-	<div class="flex flex-wrap gap-1.5">
-		{#each members as m (m.key)}
-			{#if m.gems}
-				{@const on = !edits.off.includes(m.key)}
-				<button type="button" aria-pressed={on} class="{chip} {on ? 'border-surface-500 bg-surface-800 text-surface-100 hover:border-surface-300' : 'border-surface-800 text-surface-500 line-through hover:border-surface-600 hover:text-surface-300'}" title={on ? 'Leave out' : 'Count'} onclick={() => toggle(m.key)}>
-					{m.name}<span class="tabular-nums opacity-70">{countGems(m.gems.tradeable) + countGems(m.gems.bound)}</span>
-				</button>
-			{:else}
-				<button type="button" class="{chip} border-dashed border-surface-600 text-surface-300 hover:border-surface-400 hover:text-surface-50 disabled:pointer-events-none disabled:opacity-50" disabled={loading !== null} title="Load from lostark.bible" onclick={() => load(m)}>
-					{m.name}<span class={loading === m.key ? 'animate-pulse' : ''} aria-hidden="true">↻</span>
-				</button>
-			{/if}
-		{/each}
-	</div>
-	{#if error}<p role="alert" class="mt-2 text-xs text-red-400">{error}</p>{/if}
+	<p class="text-xs text-surface-400">Only tradeable gems seen in a snapshot are loaded. Adjust the counts to what you own.</p>
 
-	<div class="mt-3 flex items-baseline justify-between text-sm"><span class="font-semibold">Tradeable</span><span class="font-semibold tabular-nums">{countGems(tradeable)}</span></div>
-	<div class="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1.5">
+	<div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-2 gap-y-3">
 		{#each LEVELS as lv (lv)}
 			{@const look = gemLook(lv)}
-			<div class="flex items-center gap-2 {tradeable[lv] ? '' : 'opacity-60'}">
-				<ItemIcon src={iconUrl(look.icon)} grade={look.grade} size="size-8" badge={lv} title={look.name} />
-				<span class="flex-1 text-sm font-semibold tabular-nums">×{tradeable[lv]}</span>
-				<Stepper buttonsOnly bind:value={() => tradeable[lv], (v) => (edits.adjust[lv] = v - equipped[lv])} min={0} max={999} changed={edits.adjust[lv] !== 0} label={`Tradeable ${look.name}`} />
+			<div class="flex flex-col items-center gap-1.5">
+				<div class={gems[lv] ? '' : 'opacity-35'}><ItemIcon src={iconUrl(look.icon)} grade={look.grade} size="size-11" badge={lv} title={look.name} /></div>
+				<PillStepper class="w-full max-w-24" prefix="×" bind:value={() => gems[lv], (v) => (edits.adjust[lv] = v - seen[lv])} min={0} max={999} changed={edits.adjust[lv] !== 0} label={`${look.name} count`} />
 			</div>
 		{/each}
 	</div>
 
-	{#if boundRows.length}
-		<div class="mt-3 flex items-baseline justify-between border-t border-neutral-950 pt-3 text-sm"><span class="font-semibold">Bound</span><span class="font-semibold tabular-nums">{countGems(bound)}</span></div>
-		<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
-			{#each boundRows as m (m.key)}<dt class="text-surface-300">{m.name}</dt><dd class="text-right text-surface-400 tabular-nums">{levelsOf(m.gems!.bound)}</dd>{/each}
-		</dl>
-	{/if}
-	{#if removed}<div class="mt-2.5 text-xs text-amber-300">{removed} removed by the update</div>{/if}
+	<ul class="mt-4 divide-y divide-neutral-950 border-t border-neutral-950">
+		{#each loaded as m (m.key)}
+			{@const on = !edits.off.includes(m.key)}
+			<li>
+				<label class="flex min-h-10 cursor-pointer items-center gap-2.5 py-1.5 transition hover:bg-surface-800/50" title={on ? 'Leave out' : 'Count'}>
+					<input type="checkbox" class="size-4 shrink-0 cursor-pointer accent-accent-500" checked={on} onchange={(e) => count(m.key, e.currentTarget.checked)} />
+					<span class="min-w-0 flex-1 truncate text-sm font-semibold {on ? '' : 'text-surface-500'}">{m.name}</span>
+					<span class="flex shrink-0 flex-wrap justify-end gap-x-2.5 gap-y-1 {on ? '' : 'opacity-35'}">
+						{#each LEVELS.filter((lv) => m.gems[lv]) as lv (lv)}
+							<span class="flex items-center gap-1 text-xs font-semibold tabular-nums"><ItemIcon src={iconUrl(gemLook(lv).icon)} grade={gemLook(lv).grade} size="size-7" badge={lv} title={gemLook(lv).name} />×{m.gems[lv]}</span>
+						{:else}
+							<span class="text-xs text-surface-500">None</span>
+						{/each}
+					</span>
+				</label>
+			</li>
+		{/each}
+		{#each missing as m (m.key)}
+			<li class="flex min-h-10 items-center gap-2.5 py-1.5 pl-6.5">
+				<span class="min-w-0 flex-1 truncate text-sm text-surface-400">{m.name}</span>
+				<button type="button" class="{btn} w-16 disabled:pointer-events-none disabled:opacity-40" disabled={loading !== null} onclick={() => load(m)}>{loading === m.key ? 'Loading' : 'Load'}</button>
+			</li>
+		{/each}
+	</ul>
+	{#if error}<p role="alert" class="mt-2 text-xs text-red-400">{error}</p>{/if}
 </SimCard>

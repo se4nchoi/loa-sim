@@ -1,5 +1,5 @@
-// Every gem a roster has after part 2: tradeable ones go to a storage all its characters share (each gem usable by
-// several at once), bound ones stay with their character. Only equipped gems are known; the rest is added by hand.
+// The tradeable gems a roster has after part 2: they go to a storage all its characters share, where one gem works on
+// several at once. Only equipped gems are known; the player corrects the counts. Bound gems aren't counted.
 
 import { ITEMS } from '../upgrade-planner/game-data';
 import { gemParts, type GemPart } from '../upgrade-planner/simulate';
@@ -14,31 +14,19 @@ export const noGems = (): GemCounts => Array<number>(MAX_GEM + 1).fill(0);
 /** Bound gems have their own item ids; event gems aren't in the item table, and can't be traded either. */
 const isBound = (g: Pick<GemPart, 'id' | 'regular'>) => g.id !== g.regular || !!ITEMS[g.id]?.[1].endsWith('(Bound)');
 
-export interface CharacterGems {
-	tradeable: GemCounts;
-	bound: GemCounts;
-	/** T3 gems too low to be replaced. */
-	removed: number;
-}
-
-export function characterGems(l: Loadout): CharacterGems {
-	const parts = gemParts(l);
-	const count = (gems: GemPart[]) => {
-		const out = noGems();
-		const converted = convertGems(gems);
-		for (const g of converted.brilliant) out[g.level] += g.count;
-		return { out, removed: converted.removed };
-	};
-	const tradeable = count(parts.filter((g) => !isBound(g))), bound = count(parts.filter(isBound));
-	return { tradeable: tradeable.out, bound: bound.out, removed: tradeable.removed + bound.removed };
+/** The tradeable gems a character has equipped, as they come out of the update. */
+export function characterGems(l: Loadout): GemCounts {
+	const out = noGems();
+	for (const g of convertGems(gemParts(l).filter((x) => !isBound(x))).brilliant) out[g.level] += g.count;
+	return out;
 }
 
 export const addGems = (lists: GemCounts[]): GemCounts => lists.reduce((sum, l) => sum.map((n, i) => n + l[i]), noGems());
 export const countGems = (l: GemCounts) => l.reduce((a, b) => a + b, 0);
 
-/** The highest gems one character can equip from the shared storage and its own bound gems. */
-export function bestGems(tradeable: GemCounts, bound: GemCounts): number[] {
-	const all = addGems([tradeable, bound]).flatMap((n, level) => Array<number>(n).fill(level)).reverse().slice(0, GEM_SLOTS);
+/** The highest gems one character can equip from the shared storage. */
+export function bestGems(gems: GemCounts): number[] {
+	const all = gems.flatMap((n, level) => Array<number>(n).fill(level)).reverse().slice(0, GEM_SLOTS);
 	return [...all, ...Array<number>(GEM_SLOTS - all.length).fill(0)];
 }
 
