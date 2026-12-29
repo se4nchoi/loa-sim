@@ -17,7 +17,7 @@
 	const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 </script>
 
-<SimCard title="Part 2 CP by source" footnote="Community formula, checked on 90 KR characters: 9 in 10 within 3%. Counts every scroll as used.">
+<SimCard title="Part 2 CP by source">
 	{#if 'cp' in cp}
 		{@const top = Math.max(...cp.parts.map((p) => p.cp))}
 		<ul class="grid grid-cols-1 gap-x-8 gap-y-1.5 text-sm tabular-nums lg:grid-cols-2">

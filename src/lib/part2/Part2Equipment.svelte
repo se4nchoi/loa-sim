@@ -49,7 +49,7 @@
 
 {#snippet field(label: string)}<span class="text-[11px] text-surface-400">{label}</span>{/snippet}
 
-<SimCard title="Equipment" footnote="The game converts the highest item level you own per slot.">
+<SimCard title="Equipment">
 	{#snippet actions()}
 		<button type="button" class={btn} onclick={max}>Max</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={onreset}>Reset</button>

@@ -30,7 +30,7 @@
 	const row = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-5 sm:gap-x-7';
 </script>
 
-<SimCard title="Engravings" footnote="Part 2 replaces the stone with a level (0–7) on each engraving slot. Your best stone sets the starting levels.">
+<SimCard title="Engravings" footnote="Part 2 replaces the stone with a level (0–7) on each engraving slot.">
 	{#snippet actions()}
 		<button type="button" class={btn} onclick={max}>Max</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={onreset}>Reset</button>

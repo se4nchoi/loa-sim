@@ -4,7 +4,8 @@
 	import { itemLevel } from '../upgrade-planner/simulate';
 	import type { Loadout } from '../upgrade-planner/types';
 	import { convertLoadout, convertSlots, roleOf } from './convert';
-	import { CP_ERROR, part2Cp } from './cp';
+	import { part2Cp } from './cp';
+	import EstimateNote from './EstimateNote.svelte';
 	import Part2Cp from './Part2Cp.svelte';
 	import Part2Engravings from './Part2Engravings.svelte';
 	import Part2Equipment from './Part2Equipment.svelte';
@@ -37,10 +38,7 @@
 	const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 </script>
 
-<div role="note" class="flex w-fit max-w-full items-center gap-2.5 rounded-xs border border-amber-400/40 bg-surface-900 px-3 py-1.5 text-xs text-surface-200">
-	<span class="font-semibold text-amber-300">Estimate</span>
-	<span>KR rules, CP ±{CP_ERROR}%</span>
-</div>
+<EstimateNote />
 
 <!-- Stays in view while editing; the cards' own sticky headers stop below it. Its page-colored backing hides what scrolls past. -->
 <div class="[--sim-sticky-top:6.5rem] max-sm:[--sim-sticky-top:8.5rem]">
