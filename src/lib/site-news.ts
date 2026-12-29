@@ -15,6 +15,16 @@ export interface SiteUpdate {
 
 export const UPDATES: SiteUpdate[] = [
 	{
+		date: '2026-12-30',
+		kind: 'new',
+		title: 'Part 2 Beta',
+		points: [
+			'Transfer shows what your gear, accessories, stone, bracelet and gems become in Part 2, with an estimated CP',
+			'Simulator starts from that character: refine, hone, infuse and fuse from there, and see the next upgrades by CP',
+			'Based on the NA notice and KR live data'
+		]
+	},
+	{
 		date: '2026-12-26',
 		kind: 'fix',
 		title: 'Support CP',
