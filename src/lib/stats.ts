@@ -26,7 +26,7 @@ export function track(e: Omit<CountEvent, 'id'>, once?: string) {
 		document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { reportVisit(); void queue?.flush(); } });
 	}
 	if (e.event === 'upgrade_applied') visit.upgrades++;
-	if (e.event === 'lookup' || e.event === 'sim_open' || e.event === 'upgrade_applied') visit.active = true;
+	if (e.event === 'lookup' || e.event === 'sim_open' || e.event === 'part2_open' || e.event === 'part2_sim_open' || e.event === 'upgrade_applied') visit.active = true;
 	queue.enqueue(e);
 }
 

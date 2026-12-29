@@ -8,6 +8,7 @@
 	import { loadCharacter } from '$lib/load-character';
 	import Part2View from '$lib/part2/Part2View.svelte';
 	import { characterKey, loadSavedCharacter, rememberViewed } from '$lib/saved-character';
+	import { track } from '$lib/stats';
 	import { className } from '$lib/upgrade-planner/class-names';
 
 	const view = $derived(page.params.view === 'sim' ? 'simulate' : 'conversion');
@@ -18,6 +19,21 @@
 
 	// The tabs come back to this character, also after others of its roster are loaded.
 	$effect(() => { if (saved) rememberViewed(characterKey(saved)); });
+
+	// Each tab once per character per page visit, when visible, like the simulator page.
+	const viewed = new Set<string>();
+	$effect(() => {
+		if (!saved) return;
+		const event = view === 'simulate' ? 'part2_sim_open' : 'part2_open', key = `${event}:${characterKey(saved)}`;
+		const observe = () => {
+			if (document.visibilityState !== 'visible' || viewed.has(key)) return;
+			viewed.add(key);
+			track({ event });
+		};
+		observe();
+		document.addEventListener('visibilitychange', observe);
+		return () => document.removeEventListener('visibilitychange', observe);
+	});
 
 	// Shared links also open characters this browser hasn't saved yet.
 	let loading = $state<{ region: string; name: string } | null>(null);

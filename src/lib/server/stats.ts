@@ -16,7 +16,7 @@ export type { CountEvent, StatsDay, StatsReport } from '$lib/stats-model';
 
 export const STATS_START = '2026-10-20';
 export const MAX_STATS_DAYS = 3660;
-const CLIENT_EVENTS = ['lookup', 'lookup_fail', 'sim_open', 'build_saved', 'visit_end', ...EXPLORATION_EVENTS.map(([event])=>event)];
+const CLIENT_EVENTS = ['lookup', 'lookup_fail', 'sim_open', 'part2_open', 'part2_sim_open', 'build_saved', 'visit_end', ...EXPLORATION_EVENTS.map(([event])=>event)];
 const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);
 /** DEPLOY_ENV is set per Cloudflare Pages environment (production / preview); unset counts. */
 export const statsEnabled = () => !env.DEPLOY_ENV || env.DEPLOY_ENV === 'production';
