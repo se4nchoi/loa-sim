@@ -30,7 +30,7 @@
 	];
 	const part2Tabs = [
 		{ href: '/part2', label: 'Transfer', active: (p: string) => p === '/part2' },
-		{ href: '/part2/sim', label: 'Sim', active: (p: string) => p === '/part2/sim' }
+		{ href: '/part2/sim', label: 'Simulator', active: (p: string) => p === '/part2/sim' }
 	];
 	/** Between the part 2 tabs the character on screen stays. */
 	const part2Search = $derived(page.url.pathname.startsWith('/part2') ? page.url.search : '');
