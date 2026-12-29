@@ -4,6 +4,8 @@
 	import { itemLevel } from '../upgrade-planner/simulate';
 	import type { Loadout } from '../upgrade-planner/types';
 	import { convertLoadout, convertSlots } from './convert';
+	import { CP_ERROR, part2Cp } from './cp';
+	import Part2Cp from './Part2Cp.svelte';
 	import Part2Engravings from './Part2Engravings.svelte';
 	import Part2Equipment from './Part2Equipment.svelte';
 	import Part2Scrolls from './Part2Scrolls.svelte';
@@ -22,6 +24,11 @@
 	const then = $derived(averageItemLevel(slots));
 	const gain = $derived(then !== null && out.itemLevel !== null ? then - out.itemLevel : 0);
 
+	/** Set by the roster gem card. */
+	let gems = $state<number[]>([]);
+	const cp = $derived(part2Cp(loadout, build, gems));
+	const cpNow = $derived(loadout.combatPower?.score);
+
 	type Part = keyof Part2Build;
 	/** Puts parts of the build back to the loaded character. */
 	const reset = (...parts: Part[]) => { const start = initBuild(loadout); for (const p of parts) Object.assign(build, { [p]: start[p] }); };
@@ -30,18 +37,31 @@
 </script>
 
 <!-- Stays in view while editing; the cards' own sticky headers stop below it. Its page-colored backing hides what scrolls past. -->
-<div style:--sim-sticky-top="6.5rem">
+<div class="[--sim-sticky-top:6.5rem] max-sm:[--sim-sticky-top:8.5rem]">
 <div class="sticky top-12 z-30 -mx-1 mb-2 bg-neutral-950 px-1 py-2">
-	<dl class="flex h-10 items-center gap-x-3 rounded-xs bg-surface-900 px-4 shadow-sm shadow-neutral-800 max-sm:px-3">
+	<dl class="grid h-10 grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 rounded-xs bg-surface-900 px-4 shadow-sm shadow-neutral-800 max-sm:h-18 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:px-3 max-sm:py-1.5">
 		<dt class="text-sm text-surface-400">Item level</dt>
-		<dd class="flex flex-1 items-baseline gap-x-2.5 tabular-nums max-sm:gap-x-2">
+		<dd class="flex items-baseline gap-x-2.5 tabular-nums max-sm:gap-x-2">
 			<span class="text-sm text-surface-300" title="Current">{fmt(now)}</span>
 			<span aria-hidden="true" class="text-surface-500">→</span>
 			<span class="text-xl font-bold max-sm:text-lg" title="Part 2">{then === null ? '–' : fmt(then)}</span>
 			{#if Math.abs(gain) > 0.001}<span class="ml-auto text-sm font-semibold {gain > 0 ? 'text-green-400' : 'text-red-400'}" title="From your changes">{gain > 0 ? '+' : ''}{gain.toFixed(2)}</span>{/if}
 		</dd>
+		<dt class="text-sm text-surface-400 sm:border-l sm:border-surface-700 sm:pl-4">CP</dt>
+		<dd class="flex items-baseline gap-x-2.5 tabular-nums max-sm:gap-x-2">
+			<span class="text-sm text-surface-300" title="Current">{cpNow ? fmt(cpNow) : '–'}</span>
+			<span aria-hidden="true" class="text-surface-500">→</span>
+			{#if 'cp' in cp}
+				<span class="text-xl font-bold max-sm:text-lg" title="Part 2 estimate">≈{Math.round(cp.cp).toLocaleString('en-US')}</span>
+				<span class="ml-auto cursor-help text-xs text-surface-400" title="Checked on 90 KR characters: 9 in 10 were within {CP_ERROR}%, the worst 5% off">±{CP_ERROR}%</span>
+			{:else}
+				<span class="text-xl font-bold max-sm:text-lg" title={cp.missing}>–</span>
+			{/if}
+		</dd>
 	</dl>
 </div>
+
+<div class="mb-4"><Part2Cp {cp} /></div>
 
 <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
 	<div class="grid min-w-0 grid-cols-1 gap-4">
@@ -55,7 +75,7 @@
 			<Part2Scrolls {loadout} bind:build {base} changed={!same('accessories', 'bracelet')} onreset={() => reset('accessories', 'bracelet')} />
 		{/if}
 
-		<RosterGems {character} {onreload} />
+		<RosterGems {character} {onreload} bind:best={gems} />
 	</div>
 </div>
 </div>

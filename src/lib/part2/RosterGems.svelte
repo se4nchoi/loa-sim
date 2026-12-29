@@ -26,7 +26,7 @@
 	import { addGems, characterGems, fuseGems, gemChanges, loadGemEdits, MAX_CURRENT_GEM, noEdits, rosterId, rosterMates, saveGemEdits, type RosterGemEdits } from './roster-gems';
 	import { gemLook, MAX_GEM } from './sim';
 
-	let { character, onreload }: { /** Its key, region first. */ character: string; /** This character was loaded again. */ onreload: () => void } = $props();
+	let { character, onreload, best = $bindable() }: { /** Its key, region first. */ character: string; /** This character was loaded again. */ onreload: () => void; /** The levels in the 11 part 2 slots. */ best: number[] } = $props();
 	/** Never changes: the page mounts anew for each character. */
 	const own = untrack(() => listSavedCharacters().find((c) => characterKey(c) === character));
 	const roster = untrack(() => (own && rosterId(own)) ?? character);
@@ -64,6 +64,7 @@
 	const edited = $derived(edits.off.length > 0 || edits.adjust.some(Boolean));
 	const LEVELS = Array.from({ length: MAX_CURRENT_GEM }, (_, i) => MAX_CURRENT_GEM - i);
 	const part2 = $derived(fuseGems(gems));
+	$effect.pre(() => { best = part2.best; });
 	/** Added or removed, against the loaded gems of the counted characters. */
 	const changes = $derived(gemChanges(seen, gems));
 	const spare = $derived(Array.from({ length: MAX_GEM }, (_, i) => MAX_GEM - i).filter((lv) => part2.spare[lv]));
