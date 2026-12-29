@@ -1,27 +1,27 @@
 // Estimated part 2 Combat Power, and how much of it each part makes up. Pure.
 //
 // CP = SCALE × √(main stat × Weapon Power ÷ 6) × Π(1 + part). The game doesn't publish it: this is the community's fit
-// (loasplit.co.kr, values of 2026-12-29). Its infusion values read low on characters with little infusion, so SCALE and the
-// two scroll effects are refitted here on public KR characters. Each predicted from all the others (2026-12-29):
-//   74 dealers, 16 of them with a Sidereal weapon: median error 1.0%, 90% within 2.7%, worst 4.9%
-//   16 supports: median 0.7%, 90% within 2.5%, worst 2.7%
+// (loasplit.co.kr, values of 2026-12-29), with core points measured in lopec.kr's simulator. SCALE and the two scroll effects
+// are refitted here on public KR characters. Each predicted from all the others (2026-12-29):
+//   88 dealers up to 26,563 CP: median error 1.1%, 90% within 3.4%, worst 4.9%
+//   21 supports up to 13,449 CP: median 0.6%, 90% within 2.0%, worst 2.9%
 // KR has a balance patch on 2027-01-06: check the values again after it.
 
 import { initSimState, optionLevel, simCoreInfo, simCorePoints, type SimCore } from '../upgrade-planner/simulate';
-import { CORE_BREAKPOINTS } from '../upgrade-planner/tables';
 import { astrogemTotals, coreStates } from '../upgrade-planner/upgrades';
 import type { Loadout } from '../upgrade-planner/types';
 import { roleOf, type AccessoryRole, type Part2SlotId } from './convert';
+import { refineLines, refineValue } from './refine';
 import { infusionsOf, infusionValue, isArtifact, type Infusion, type InfusionSlot } from './scrolls';
 import { grownEngravings, grownGems, grownSlots, MAX_BOOKS, MAX_ENGRAVING_SLOT, type Part2Build } from './sim';
 
-/** In %. The formula is within 3% for 9 in 10 characters; two Sigil scroll grades either way are about 2% more. */
+/** In %. The formula is within 3.4% for 9 in 10 characters; two Sigil scroll grades either way are about 2% more. */
 export const CP_ERROR = 4;
 
 /** ln of the scale; Skill Power and Skill Damage as exponents of 1 + their %. */
 const FIT: Record<AccessoryRole, { scale: number; power: number; damage: number }> = {
-	dps: { scale: -6.2876, power: 1.1346, damage: 0.7569 },
-	support: { scale: -6.2052, power: 2.8315, damage: 2.6548 }
+	dps: { scale: -6.3415, power: 1.1367, damage: 0.7671 },
+	support: { scale: -6.2198, power: 2.6846, damage: 2.6854 }
 };
 
 /** Main stat (armor, accessories) or Weapon Power (weapons, artifacts) at item level 1675; ×1.15 every 25 levels.
@@ -41,8 +41,8 @@ const AMP_WEAPON = [0, 70, 141, 214, 288, 364, 442, 521, 601, 683, 767, 852, 939
 const AMP_ARMOR = [0, 22, 45, 69, 94, 120, 146, 173, 200, 227, 255, 283, 312, 342, 373, 405, 443, 483, 524, 566, 609, 662, 717, 774, 832, 892];
 const AMP_EXPONENT = 0.8111;
 
-/** The +10% basic effect of a fully refined Elgic 4 weapon; lower stages' bonus isn't known. */
-const SIDEREAL_FULL = { elgic: 4, refine: 5, ln: 0.88 * Math.log(1.1) };
+/** The +10% basic effect of an Elgic 4 weapon, at any refine level; lower stages' bonus isn't known. */
+const ELGIC_4 = 0.88 * Math.log(1.1);
 
 /** CP % per dealer engraving: no relic books, relic Lv. 4, and what slot Lv. 7 adds; then the fit's correction (ln). */
 const ENGRAVINGS: Record<number, readonly [none: number, books: number, slot: number, fix: number]> = {
@@ -64,15 +64,21 @@ const ASTROGEMS: Record<number, readonly [pct: number, exponent: number]> = {
 	2001: [6.5 / 120, 1], 2002: [9.7 / 120, 1], 2003: [13 / 120, 1],
 	2011: [6.3 / 120, 1.11], 2012: [20 / 120, 0.5295], 2013: [15.6 / 120, 0.8273]
 };
-/** Per core point and per ancient core (ln). The points were fitted on active cores; below 10P a core does nothing. */
-const CORES = { order: { point: 0.001453, ancient: 0.009879 }, chaos: { point: 0.002302, ancient: 0.007684 }, support: { point: 0.00234, ancient: 0.00817 } };
-/** A dealer's Chaos Star core other than Weapon. */
-const ATTACK_STAR = 0.00865;
+/** What a core gives by its points (100 × ln), the same for every role: at 10P, 14P and 17P, per point above 17, and what
+ *  Ancient adds from 17P. From lopec.kr's simulator on a dealer and a support; the options of a kind differ by up to 1.2. */
+const CORES = {
+	order: { sun: [1.489, 3.922, 7.236, 0.153, 0.922], moon: [1.489, 3.922, 7.236, 0.153, 0.922], star: [0.995, 2.469, 4.432, 0.158, 0.922] },
+	chaos: { sun: [0.499, 0.995, 2.669, 0.16, 0.964], moon: [0.499, 0.995, 2.474, 0.16, 0.964], star: [0.07, 0.604, 1.807, 0.152, 0.593] }
+} as const;
+/** A dealer's Weapon core against the other Chaos Star cores, from 17P. */
+const WEAPON_STAR = -0.811;
 
 /** Base Attack % per phase above 1, from KR tooltips. */
 const PHASE_PCT = { accessory: 0.0778, artifact: 0.233 };
 /** ln per point of an infused Attack Power line. */
 const FLAT_ATTACK = 0.1896e-5;
+/** ln per point of Maximization, Proficiency and the support ones. */
+const FOCUS = 0.186e-3;
 
 const ln = (pct: number) => Math.log1p(pct / 100);
 const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
@@ -85,7 +91,7 @@ function equippedGrid(l: Loadout): SimCore[] {
 	return grid;
 }
 
-export type CpPart = 'gear' | 'honing' | 'gems' | 'engravings' | 'stone' | 'arkGrid' | 'scrolls';
+export type CpPart = 'gear' | 'refine' | 'honing' | 'gems' | 'engravings' | 'stone' | 'arkGrid' | 'scrolls';
 export type Part2Cp =
 	| {
 			cp: number;
@@ -117,7 +123,7 @@ export function part2Cp(l: Loadout, build: Part2Build, gems: readonly number[]):
 	let gear = fit.scale + Math.log((mainStat * weaponPower) / 6) / 2;
 	const weapon = slots.find((s) => s.id === 'weapon')!;
 	if (weapon.piece!.grade === 'sidereal') {
-		if (weapon.elgic === SIDEREAL_FULL.elgic && weapon.piece!.refine === SIDEREAL_FULL.refine) gear += SIDEREAL_FULL.ln;
+		if (weapon.elgic === 4) gear += ELGIC_4;
 		else gaps.push(`Without the Elgic ${weapon.elgic} weapon’s bonus`);
 	}
 
@@ -146,13 +152,12 @@ export function part2Cp(l: Loadout, build: Part2Build, gems: readonly number[]):
 	const cores = coreStates(l).map((c) => ({
 		info: simCoreInfo(c.info, build.arkGrid.find((x) => x.id === c.id)),
 		points: simCorePoints(l, build, equipped, c.id)
-	})).filter((c) => c.points >= CORE_BREAKPOINTS[0]);
+	}));
 	for (const { info, points } of cores) {
-		const v = CORES[support ? 'support' : info.attr];
-		arkGrid += points * v.point + (info.grade === 'ancient' ? v.ancient : 0);
+		const [at10, at14, at17, point, ancient] = CORES[info.attr][info.shape];
+		if (points >= 17) arkGrid += (at17 + (points - 17) * point + (info.grade === 'ancient' ? ancient : 0) + (info.weaponCore && !support ? WEAPON_STAR : 0)) / 100;
+		else if (points >= 10) arkGrid += (points >= 14 ? at14 : at10) / 100;
 	}
-	const star = cores.find((c) => c.info.attr === 'chaos' && c.info.shape === 'star');
-	if (!support && star && !star.info.weaponCore) arkGrid += ATTACK_STAR;
 
 	let power = 0, damage = 0, attack = 0, flatAttack = 0, flatStat = 0;
 	for (const [slot, { phase, lines }] of Object.entries(infusionsOf(build, role)) as [InfusionSlot, Infusion][]) {
@@ -167,13 +172,21 @@ export function part2Cp(l: Loadout, build: Part2Build, gems: readonly number[]):
 		}
 	}
 
+	const refined = { attack: 0, weapon: 0, stat: 0, focus: 0 };
+	for (const s of slots) {
+		refineLines(s, build.growth.refineLines[s.id]).forEach((line, i) => { if (line) refined[line.effect] += refineValue(s.id, i, line, role).value; });
+	}
+	// Main stat adds up over both sources before its root is taken.
+	const stats = Math.log1p((flatStat + refined.stat) / mainStat) / 2, infusedStats = Math.log1p(flatStat / mainStat) / 2;
+
 	const factors: [CpPart, number][] = [
+		['refine', FLAT_ATTACK * refined.attack + ln(refined.weapon) / 2 + FOCUS * refined.focus + stats - infusedStats],
 		['honing', AMP_EXPONENT * Math.log1p(amp / 1e4)],
 		['gems', sum(grownGems(build, gems).map((lv) => ln(GEMS[lv])))],
 		['engravings', engravings],
 		['stone', stone],
 		['arkGrid', arkGrid],
-		['scrolls', fit.power * ln(power) + fit.damage * ln(damage) + ln(attack) + FLAT_ATTACK * flatAttack + Math.log1p(flatStat / mainStat) / 2]
+		['scrolls', fit.power * ln(power) + fit.damage * ln(damage) + ln(attack) + FLAT_ATTACK * flatAttack + infusedStats]
 	];
 	const added = sum(factors.map(([, v]) => v));
 	const base = Math.exp(gear), cp = Math.exp(gear + added);

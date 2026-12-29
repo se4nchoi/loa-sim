@@ -6,19 +6,20 @@
 	const ASSUMPTIONS: { part: string; points: string[] }[] = [
 		{ part: 'CP', points: [
 			'The game doesn’t publish its formula. This is a community one.',
-			'Checked on 90 KR characters: 9 in 10 within 3%, the worst 5% off.',
-			'Not checked above 24,000 CP for dealers or 13,000 for supports.',
+			'Checked on 109 KR characters: 9 in 10 within 3.4%, the worst 5% off.',
+			'Not checked above 26,000 CP for dealers or 13,000 for supports.',
 			'Based on KR before its January 6 balance patch.',
 			'Item stats are the base. The other parts multiply it and share what they add together.',
 			'Damage engravings too rare to measure count as a typical one.',
-			'A Sidereal weapon’s bonus counts only at Elgic 4 +5.',
-			'The Ark Grid carries over. Core points count evenly from 10P up.',
+			'A Sidereal weapon’s bonus counts only at Elgic 4.',
+			'The Ark Grid carries over. Core points are measured in lopec.kr’s simulator.',
 			'Core options count the same, except a dealer’s Chaos Star.'
 		] },
 		{ part: 'Equipment', points: [
 			'Your equipped gear is the best you own. The game takes the highest item level per slot.',
 			'Where the NA and KR rules differ, KR’s are used.',
-			'Refining adds 5 item level per level. The random effects it gives Ancient gear aren’t counted.'
+			'Refining adds 5 item level per level.',
+			'Each refine level gives Ancient gear and Elgic 4 weapons one effect. A converted item’s are taken as Low Attack Power, as on nearly all KR ones.'
 		] },
 		{ part: 'Engravings', points: [
 			'Your equipped stone is your best one.',
@@ -28,7 +29,7 @@
 		{ part: 'Infusion scrolls', points: [
 			'Accessories are quality 67 or higher. lostark.bible doesn’t list quality.',
 			'Every scroll is used.',
-			'Effect names are translated from Korean.'
+			'Infusion and refine effect names are translated from Korean.'
 		] },
 		{ part: 'Sigil scroll', points: [
 			'Your equipped bracelet is your best one.',

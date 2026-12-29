@@ -7,6 +7,7 @@
 
 	const NAMES: Record<CpPart, { name: string; title: string }> = {
 		gear: { name: 'Item stats', title: 'Main stat and Weapon Power of the 16 items' },
+		refine: { name: 'Refine effects', title: 'The effect each refine level gives Ancient items' },
 		honing: { name: 'Honing', title: 'Slot honing levels' },
 		gems: { name: 'Roster gems', title: 'The 11 part 2 gems' },
 		engravings: { name: 'Engravings', title: 'The 5 engravings with their relic books' },

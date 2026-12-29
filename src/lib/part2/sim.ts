@@ -3,6 +3,7 @@
 import { initSimState, type SimCore } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
 import { convertLoadout, convertSlots, readCurrent, slotLevel, STONE_SLOTS, type CurrentGear, type Part2Engraving, type Part2Loadout, type Part2Slot, type Part2SlotId } from './convert';
+import type { RefineLine } from './refine';
 import type { Infusion, InfusionSlot } from './scrolls';
 
 export const MAX_HONING = 25;
@@ -20,6 +21,8 @@ const REFINE_ITEM_LEVEL = 5;
 export interface Growth {
 	refine: Partial<Record<Part2SlotId, number>>;
 	honing: Partial<Record<Part2SlotId, number>>;
+	/** By line; a missing one is what the conversion gives (refine.ts). */
+	refineLines: Partial<Record<Part2SlotId, (RefineLine | null)[]>>;
 	/** Slots infused by hand, instead of what their scroll gives. */
 	infusion: Partial<Record<InfusionSlot, Infusion>>;
 	/** Relic levels and slot levels, by engraving slot. */
@@ -28,7 +31,7 @@ export interface Growth {
 	/** By gem slot. */
 	gems: Record<number, number>;
 }
-export const noGrowth = (): Growth => ({ refine: {}, honing: {}, infusion: {}, books: {}, engravingSlots: {}, gems: {} });
+export const noGrowth = (): Growth => ({ refine: {}, honing: {}, refineLines: {}, infusion: {}, books: {}, engravingSlots: {}, gems: {} });
 
 /** The current gear, stone, engraving books and Ark Grid. */
 export interface Part2Build extends CurrentGear {
@@ -82,11 +85,11 @@ export const grownGems = (build: Part2Build, gems: readonly number[]) =>
 export const averageItemLevel = (slots: Part2Loadout['slots']): number | null =>
 	slots.every((s) => s.piece) ? slots.reduce((sum, s) => sum + s.piece!.itemLevel, 0) / slots.length : null;
 
-/** Edits kept for this browser session; dropped when the character converts differently (gear or rules changed). */
+/** Edits kept in this browser; dropped when the character converts differently (gear or rules changed). */
 const storageKey = (character: string) => `loa-sim:part2:${character}`;
 export function loadBuild(character: string, base: Part2Build): Part2Build | null {
 	try {
-		const saved = JSON.parse(sessionStorage.getItem(storageKey(character)) ?? 'null');
+		const saved = JSON.parse(localStorage.getItem(storageKey(character)) ?? 'null');
 		return saved && JSON.stringify(saved.base) === JSON.stringify(base) ? saved.build : null;
 	} catch {
 		return null;
@@ -94,7 +97,7 @@ export function loadBuild(character: string, base: Part2Build): Part2Build | nul
 }
 export function saveBuild(character: string, base: Part2Build, build: Part2Build): void {
 	try {
-		sessionStorage.setItem(storageKey(character), JSON.stringify({ base, build }));
+		localStorage.setItem(storageKey(character), JSON.stringify({ base, build }));
 	} catch {
 		// Storage blocked or full: the edits last until the page closes.
 	}
