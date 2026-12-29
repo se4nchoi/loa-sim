@@ -169,6 +169,9 @@
 	<a class="w-fit text-xs text-surface-300 underline hover:text-surface-50" href={`https://lostark.bible/character/${region}/${encodeURIComponent(name)}`} target="_blank" rel="noopener">
 		View on lostark.bible
 	</a>
+	{#if loadout && !sharedBuild && !initialBuild}
+		<a class="w-fit text-xs text-surface-300 underline hover:text-surface-50" href={`/part2?c=${encodeURIComponent(`${region}/${name}`.toLowerCase())}`}>Part 2 preview</a>
+	{/if}
 	<!-- Always shown, so players find saved snapshots before they have any. -->
 	{#if menu.length && onsnapshot && onloadout}
 		<div class="mt-1 grid w-full max-w-[27.125rem] grid-cols-[minmax(0,1fr)_2rem] max-lg:grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-1.5">

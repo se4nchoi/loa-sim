@@ -4,6 +4,7 @@ Allow: /
 Disallow: /character/
 Disallow: /api/
 Disallow: /sim
+Disallow: /part2
 Disallow: /oauth-test
 
 Sitemap: https://loa-sim.pages.dev/sitemap.xml
