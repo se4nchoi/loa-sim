@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte';
 	import { itemLevel } from '../upgrade-planner/simulate';
 	import type { Loadout } from '../upgrade-planner/types';
-	import { convertLoadout, convertSlots } from './convert';
+	import { convertLoadout, convertSlots, roleOf } from './convert';
 	import { CP_ERROR, part2Cp } from './cp';
 	import Part2Cp from './Part2Cp.svelte';
 	import Part2Engravings from './Part2Engravings.svelte';
@@ -28,6 +28,7 @@
 	let gems = $state<number[]>([]);
 	const cp = $derived(part2Cp(loadout, build, gems));
 	const cpNow = $derived(loadout.combatPower?.score);
+	const cpColor = $derived(roleOf(loadout) === 'support' ? 'text-green-400' : 'text-red-400');
 
 	type Part = keyof Part2Build;
 	/** Puts parts of the build back to the loaded character. */
@@ -37,8 +38,9 @@
 </script>
 
 <!-- Stays in view while editing; the cards' own sticky headers stop below it. Its page-colored backing hides what scrolls past. -->
-<div class="[--sim-sticky-top:6.5rem] max-sm:[--sim-sticky-top:8.5rem]">
+<div class="[--sim-sticky-top:7.75rem] max-sm:[--sim-sticky-top:9.75rem]">
 <div class="sticky top-12 z-30 -mx-1 mb-2 bg-neutral-950 px-1 py-2">
+	<p class="mb-1 h-4 truncate px-4 text-[11px] leading-4 text-surface-400 max-sm:px-3">Estimate: KR part 2 rules, community CP formula (±{CP_ERROR}%)</p>
 	<dl class="grid h-10 grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 rounded-xs bg-surface-900 px-4 shadow-sm shadow-neutral-800 max-sm:h-18 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:px-3 max-sm:py-1.5">
 		<dt class="text-sm text-surface-400">Item level</dt>
 		<dd class="flex items-baseline gap-x-2.5 tabular-nums max-sm:gap-x-2">
@@ -49,11 +51,10 @@
 		</dd>
 		<dt class="text-sm text-surface-400 sm:border-l sm:border-surface-700 sm:pl-4">CP</dt>
 		<dd class="flex items-baseline gap-x-2.5 tabular-nums max-sm:gap-x-2">
-			<span class="text-sm text-surface-300" title="Current">{cpNow ? fmt(cpNow) : '–'}</span>
+			<span class="text-sm {cpColor}" title="Current">{cpNow ? fmt(cpNow) : '–'}</span>
 			<span aria-hidden="true" class="text-surface-500">→</span>
 			{#if 'cp' in cp}
-				<span class="text-xl font-bold max-sm:text-lg" title="Part 2 estimate">≈{Math.round(cp.cp).toLocaleString('en-US')}</span>
-				<span class="ml-auto text-xs text-surface-400">±{CP_ERROR}%</span>
+				<span class="text-xl font-bold max-sm:text-lg {cpColor}" title="Part 2">≈{Math.round(cp.cp).toLocaleString('en-US')}</span>
 			{:else}
 				<span class="text-xl font-bold max-sm:text-lg" title={cp.missing}>–</span>
 			{/if}
