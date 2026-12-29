@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import type { Loadout } from '../upgrade-planner/types';
-import { addGems, characterGems, countGems, fuseGems, gemChanges, levelCounts, noGems, rosterId, rosterMates } from './roster-gems';
+import { addGems, characterGems, countGems, fuseGems, gemChanges, noGems, rosterId, rosterMates } from './roster-gems';
 
 const l = soulshan as unknown as Loadout;
 /** The fixture with its first gem swapped for another item id. */
@@ -80,10 +80,9 @@ describe('rosterMates', () => {
 
 describe('gemChanges', () => {
 	it('lists added and removed gems, highest first', () => {
-		const before = levelCounts([10, 10, 9, 8]);
-		expect(gemChanges(before, levelCounts([11, 10, 9, 8, 8]))).toEqual([{ level: 11, change: 1 }, { level: 10, change: -1 }, { level: 8, change: 1 }]);
+		const of = (counts: Record<number, number>) => noGems().map((_, level) => counts[level] ?? 0);
+		const before = of({ 10: 2, 9: 1, 8: 1 });
+		expect(gemChanges(before, of({ 10: 7, 8: 1 }))).toEqual([{ level: 10, change: 5 }, { level: 9, change: -1 }]);
 		expect(gemChanges(before, before)).toEqual([]);
-		// Empty slots aren't gems.
-		expect(gemChanges(levelCounts([10, 0, 0]), levelCounts([10, 10, 0]))).toEqual([{ level: 10, change: 1 }]);
 	});
 });

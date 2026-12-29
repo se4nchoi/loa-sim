@@ -71,9 +71,6 @@ export function fuseGems(gems: GemCounts): { best: number[]; spare: GemCounts } 
 export const gemChanges = (before: GemCounts, after: GemCounts) =>
 	after.map((n, level) => ({ level, change: n - before[level] })).filter((x) => x.level > 0 && x.change !== 0).reverse();
 
-/** A list of gem levels as counts. */
-export const levelCounts = (levels: number[]): GemCounts => noGems().map((_, level) => levels.filter((x) => x === level).length);
-
 /** Radiant gems only come with part 2, so the roster can't have any yet. */
 export const MAX_CURRENT_GEM = 10;
 

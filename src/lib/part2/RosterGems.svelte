@@ -23,7 +23,7 @@
 	import { btn } from '../upgrade-planner/sim/ui';
 	import Part2Side from './Part2Side.svelte';
 	import PillStepper from './PillStepper.svelte';
-	import { addGems, characterGems, fuseGems, gemChanges, levelCounts, loadGemEdits, MAX_CURRENT_GEM, noEdits, rosterId, rosterMates, saveGemEdits, type RosterGemEdits } from './roster-gems';
+	import { addGems, characterGems, fuseGems, gemChanges, loadGemEdits, MAX_CURRENT_GEM, noEdits, rosterId, rosterMates, saveGemEdits, type RosterGemEdits } from './roster-gems';
 	import { gemLook, MAX_GEM } from './sim';
 
 	let { character, onreload }: { /** Its key, region first. */ character: string; /** This character was loaded again. */ onreload: () => void } = $props();
@@ -64,11 +64,8 @@
 	const edited = $derived(edits.off.length > 0 || edits.adjust.some(Boolean));
 	const LEVELS = Array.from({ length: MAX_CURRENT_GEM }, (_, i) => MAX_CURRENT_GEM - i);
 	const part2 = $derived(fuseGems(gems));
-	/** Against the loaded gems of the counted characters: what was added or removed, and what that does to the 11 slots. */
-	const changes = $derived([
-		{ label: 'Current change', gems: gemChanges(seen, gems) },
-		{ label: 'Part 2 change', gems: gemChanges(levelCounts(fuseGems(seen).best), levelCounts(part2.best)) }
-	]);
+	/** Added or removed, against the loaded gems of the counted characters. */
+	const changes = $derived(gemChanges(seen, gems));
 	const spare = $derived(Array.from({ length: MAX_GEM }, (_, i) => MAX_GEM - i).filter((lv) => part2.spare[lv]));
 
 	// The signed-in roster's names, when the Characters page hasn't fetched them lately. Gear still loads one character per click.
@@ -183,19 +180,15 @@
 				<span class="text-surface-300">Spare</span>
 				<span class="text-right font-semibold tabular-nums">{#each spare as lv (lv)}<span class="block">Lv. {lv} ×{part2.spare[lv]}</span>{:else}None{/each}</span>
 			</div>
-			{#if changes[0].gems.length}
-				<dl class="mt-3 grid gap-2 border-t border-neutral-950 pt-3 text-xs">
-					{#each changes as c (c.label)}
-						<div class="flex min-h-8 items-center justify-between gap-3">
-							<dt class="shrink-0 text-surface-300">{c.label}</dt>
-							<dd class="flex flex-wrap justify-end gap-x-2.5 gap-y-1 font-semibold tabular-nums">
-								{#each c.gems as g (g.level)}
-									<span class="flex items-center gap-1 {g.change > 0 ? 'text-green-400' : 'text-red-400'}"><ItemIcon src={iconUrl(gemLook(g.level).icon)} grade={gemLook(g.level).grade} size="size-8" badge={g.level} title={gemLook(g.level).name} />{g.change > 0 ? '+' : '−'}{Math.abs(g.change)}</span>
-								{:else}None{/each}
-							</dd>
-						</div>
-					{/each}
-				</dl>
+			{#if changes.length}
+				<div class="mt-3 flex min-h-8 items-center justify-between gap-3 border-t border-neutral-950 pt-3 text-xs">
+					<span class="shrink-0 text-surface-300">Current change</span>
+					<span class="flex flex-wrap justify-end gap-x-2.5 gap-y-1 font-semibold tabular-nums">
+						{#each changes as g (g.level)}
+							<span class="flex items-center gap-1 {g.change > 0 ? 'text-green-400' : 'text-red-400'}"><ItemIcon src={iconUrl(gemLook(g.level).icon)} grade={gemLook(g.level).grade} size="size-8" badge={g.level} title={gemLook(g.level).name} />{g.change > 0 ? '+' : '−'}{Math.abs(g.change)}</span>
+						{/each}
+					</span>
+				</div>
 			{/if}
 		</Part2Side>
 	</div>
