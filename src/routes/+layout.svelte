@@ -60,9 +60,10 @@
 		<nav class="mx-auto flex h-full max-w-[1680px] items-stretch gap-1 px-4 text-sm font-semibold max-sm:gap-0 max-sm:px-3 max-sm:text-[13px]">
 			<a href="/" class="mr-4 flex items-center text-base max-sm:mr-1 whitespace-nowrap hover:opacity-80">loa-sim</a>
 			{#each tabs as t (t.href)}{@render tab(t, t.href)}{/each}
-			<div role="group" aria-label="Part 2 Beta" class="ml-2 flex flex-col border-l border-surface-700 pl-2 max-sm:ml-1 max-sm:pl-1">
+			<div role="group" aria-label="Part 2 Beta" class="ml-2 flex flex-col border-x border-yellow-400/20 bg-yellow-400/8 max-sm:ml-1">
 				<span class="mt-1 self-center rounded-full bg-yellow-400 px-1.5 py-0.5 text-[9px] leading-none font-bold whitespace-nowrap text-neutral-950">Part 2 Beta</span>
-				<div class="flex flex-1">{#each part2Tabs as t (t.href)}{@render tab(t, t.href + part2Search)}{/each}</div>
+				<!-- Equal widths put the pill over the line between the two; phones have no room for that. -->
+				<div class="flex flex-1 sm:grid sm:grid-cols-2 sm:*:justify-center">{#each part2Tabs as t (t.href)}{@render tab(t, t.href + part2Search)}{/each}</div>
 			</div>
 		</nav>
 	</header>
