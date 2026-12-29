@@ -50,7 +50,7 @@
 {#snippet tab(t: { href: string; label: string; active: (p: string) => boolean }, href: string)}
 	{@const on = t.active(page.url.pathname)}
 	<a {href} onclick={(event) => openTab(event, t.href)}
-		class="flex items-center border-b-2 px-3 whitespace-nowrap transition max-sm:px-1.5 {on ? 'border-accent-500 text-surface-50' : 'border-transparent text-surface-300 hover:text-surface-50'}"
+		class="flex items-center border-b-2 px-3 whitespace-nowrap transition max-sm:px-1.5 max-[374px]:px-1! {on ? 'border-accent-500 text-surface-50' : 'border-transparent text-surface-300 hover:text-surface-50'}"
 		aria-current={on ? 'page' : undefined}>{t.label}</a>
 {/snippet}
 

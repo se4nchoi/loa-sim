@@ -7,21 +7,20 @@
 	import ItemIcon from '../upgrade-planner/sim/ItemIcon.svelte';
 	import MenuPicker from '../upgrade-planner/sim/MenuPicker.svelte';
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
-	import { btn, btnAccent, range, RELIC_COLOR, STONE_COLOR, type MenuOption, type SectionDelta } from '../upgrade-planner/sim/ui';
+	import { btn, btnAccent, range, RELIC_COLOR, STONE_COLOR, type MenuOption } from '../upgrade-planner/sim/ui';
 	import { slotLevel, STONE_SLOTS, SUPPORT_ENGRAVINGS, type AccessoryRole } from './convert';
 	import { DEALER_ENGRAVINGS } from './cp';
 	import { grownEngravings, MAX_BOOKS, MAX_ENGRAVING_SLOT, type GrownEngraving, type Part2Build } from './sim';
-	import { grow, resetSection, setBooks, setEngraving, swapEngravings } from './steps';
+	import { grow, type Part2Delta, resetSection, setBooks, setEngraving, swapEngravings } from './steps';
 
 	let { build = $bindable(), base, role, delta, preview }: {
-		build: Part2Build; base: Part2Build; role: AccessoryRole; delta: SectionDelta;
+		build: Part2Build; base: Part2Build; role: AccessoryRole; delta: Part2Delta;
 		preview: (mutate: (b: Part2Build) => void) => number;
 	} = $props();
 
 	const engravings = $derived(grownEngravings(build));
 	const given = (slot: number) => slotLevel(STONE_SLOTS[build.stone], slot);
 	const setSlot = (b: Part2Build, slot: number, level: number) => grow(b.growth.engravingSlots, slot, level - given(slot));
-	const changed = $derived(Math.abs(delta.pct) > 0.00005 || build.growth.engravingOrder.length > 0 || Object.keys(build.growth.engravingAs).length > 0);
 
 	const CHOICES = $derived(role === 'support' ? [...SUPPORT_ENGRAVINGS] : DEALER_ENGRAVINGS);
 	const choices = (e: GrownEngraving): MenuOption<number>[] => {
@@ -65,7 +64,7 @@
 <SimCard title="Engravings" {delta}>
 	{#snippet actions()}
 		<button type="button" class="{btnAccent} cursor-pointer" onclick={max}>Max</button>
-		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={() => resetSection(build, base, 'engravings')}>Reset</button>
+		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!delta.changed} onclick={() => resetSection(build, base, 'engravings')}>Reset</button>
 	{/snippet}
 	<ul bind:this={list} class="-my-1.5 divide-y divide-neutral-950 {drag ? 'select-none' : ''}">
 		{#each engravings as e, slot (slot)}

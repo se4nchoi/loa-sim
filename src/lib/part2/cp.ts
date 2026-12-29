@@ -13,7 +13,7 @@ import type { Loadout } from '../upgrade-planner/types';
 import { roleOf, type AccessoryRole, type Part2SlotId } from './convert';
 import { refineLines, refineValue } from './refine';
 import { infusionsOf, infusionValue, isArtifact, type Infusion, type InfusionSlot } from './scrolls';
-import { grownEngravings, grownGems, grownSlots, MAX_BOOKS, MAX_ENGRAVING_SLOT, type Part2Build } from './sim';
+import { GEM_SLOTS, grownEngravings, grownGems, grownSlots, MAX_BOOKS, MAX_ENGRAVING_SLOT, type Part2Build } from './sim';
 
 /** In %. The formula is within 3.4% for 9 in 10 characters; two Sigil scroll grades either way are about 2% more. */
 export const CP_ERROR = 4;
@@ -145,6 +145,11 @@ export function part2Cp(l: Loadout, build: Part2Build, gems: readonly number[]):
 		stone += ln(pct + v[2] * slot) - ln(pct);
 	}
 
+	const known = build.engravings.length;
+	if (known < 5) gaps.push(`Only ${known} of 5 engravings`);
+	const gemLevels = grownGems(build, gems), empty = gemLevels.filter((lv) => !lv).length;
+	if (empty) gaps.push(`${empty} of ${GEM_SLOTS} gem slots empty`);
+
 	const equipped = { arkGrid: equippedGrid(l) };
 	const levels = Object.fromEntries(Object.entries(astrogemTotals(l).levels)
 		.map(([id, level]) => [id, level + optionLevel(build.arkGrid, Number(id)) - optionLevel(equipped.arkGrid, Number(id))]));
@@ -184,7 +189,7 @@ export function part2Cp(l: Loadout, build: Part2Build, gems: readonly number[]):
 	const factors: [CpPart, number][] = [
 		['refine', FLAT_ATTACK * refined.attack + ln(refined.weapon) / 2 + FOCUS * refined.focus + stats - infusedStats],
 		['honing', AMP_EXPONENT * Math.log1p(amp / 1e4)],
-		['gems', sum(grownGems(build, gems).map((lv) => ln(GEMS[lv])))],
+		['gems', sum(gemLevels.map((lv) => ln(GEMS[lv])))],
 		['engravings', engravings],
 		['stone', stone],
 		['arkGrid', arkGrid],

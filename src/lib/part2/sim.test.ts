@@ -4,7 +4,7 @@ import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import { itemLevel } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
 import { bestLines, convertAccessory, convertLoadout, convertSlots, slotLevel, STONE_SLOTS, type Part2SlotId } from './convert';
-import { averageItemLevel, gemLook, grownEngravings, grownGems, grownSlots, initBuild } from './sim';
+import { averageItemLevel, cleanGrowth, noGrowth, gemLook, grownEngravings, grownGems, grownSlots, initBuild } from './sim';
 
 const dealer = soulshan as unknown as Loadout;
 
@@ -89,5 +89,18 @@ describe('gemLook', () => {
 	it('uses the market’s icons', () => {
 		// Lv. 10 Brilliant, Lv. 11 and 12 Radiant, as the KR market lists them.
 		expect([10, 11, 12].map((lv) => gemLook(lv).icon)).toEqual(['Use_13_55', 'Use_15_238', 'Use_15_239']);
+	});
+});
+
+describe('saved edits', () => {
+	it('keeps what the page makes', () => {
+		const growth = { ...noGrowth(), grade: { head: 'ancient' as const }, refine: { head: 5 }, honing: { weapon: 3 }, special: { head: 10 }, books: { 0: -1 }, gems: { 3: 2 }, engravingOrder: [4, 1, 2, 3, 0],
+			engravingAs: { 0: 1118 }, refineLines: { head: [null, { effect: 'weapon' as const, roll: 0 }] }, infusion: { neck: { phase: 11, lines: [{ effect: 'power' as const, roll: 4 }, null, null] } } };
+		expect(cleanGrowth(growth, 5)).toEqual(growth);
+		expect(cleanGrowth({ refine: { head: 1 } }, 5)).toEqual({ ...noGrowth(), refine: { head: 1 } });
+	});
+	it.each([null, 5, 'x', [], { honing: { weapon: -30 }, refine: { head: 99 }, gems: { 0: 0.5 }, special: { head: 1000 }, grade: { head: 'mythic' }, engravingOrder: [9, 9, 9, 9, 9], engravingAs: { 0: 'a' },
+		books: { 0: null }, engravingSlots: { 0: 1e9 }, refineLines: { head: [{ effect: 'x', roll: 0 }] }, infusion: { neck: { phase: 0 }, ear1: null } }])('drops what it can’t read: %j', (v) => {
+		expect(cleanGrowth(v, 5)).toEqual(noGrowth());
 	});
 });

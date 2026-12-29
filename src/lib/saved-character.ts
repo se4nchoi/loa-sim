@@ -160,6 +160,11 @@ export function rememberViewed(key: string) {
 export function removeSavedCharacter(key: string) {
 	write(read().filter((c) => characterKey(c) !== key.toLowerCase()));
 	forgetSnapshots(key.toLowerCase());
+	try {
+		localStorage.removeItem(`loa-sim:part2:${key.toLowerCase()}`);
+	} catch {
+		/* storage blocked */
+	}
 }
 
 /** Switches a saved character between its estimated raid loadout and its latest raid snapshot. */

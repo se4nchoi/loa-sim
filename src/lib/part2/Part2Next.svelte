@@ -18,6 +18,7 @@
 	const byKey = $derived(new Map(steps.map((s) => [s.key, s])));
 	const sorted = $derived(steps.toSorted((a, b) => b.pct - a.pct).map((s) => s.key));
 	let held = $state(false);
+	let list = $state<HTMLUListElement>();
 	let names = $state<Record<string, string>>({});
 	let order = $state<string[]>([]);
 	$effect.pre(() => {
@@ -31,12 +32,15 @@
 	}
 </script>
 
+<!-- Touch has no leaving: the next tap elsewhere ends the hold. -->
+<svelte:window onpointerdown={(e) => { if (held && !list?.contains(e.target as Node)) held = false; }} />
+
 <section aria-label="Next Upgrades" class="flex min-h-0 flex-col rounded-xs bg-surface-900 shadow-sm shadow-neutral-800 {cls}">
 	<div use:drag class="flex items-center gap-2 border-b border-neutral-950 bg-black/10 px-3 py-2 font-bold">
 		Next Upgrades
 		<span class="cursor-help text-xs font-normal text-surface-500 hover:text-surface-200" title="Sorted by CP per level. Costs aren't counted." aria-label="Sorted by CP per level. Costs aren't counted.">ⓘ</span>
 	</div>
-	<ul class="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1" onpointerleave={(e) => { if (e.pointerType === 'mouse') held = false; }}>
+	<ul bind:this={list} class="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1" onpointerleave={(e) => { if (e.pointerType === 'mouse') held = false; }}>
 		{#each order as key (key)}
 			{@const s = byKey.get(key)}
 			<li>

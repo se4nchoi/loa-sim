@@ -22,7 +22,7 @@
 	let open = $state(false);
 	// No scroll area of its own (that trapped swipes). It stays open while the page scrolls (its Reset lives there)
 	// until Hide is tapped.
-	const cpText = (cp: number) => (estimate ? `≈${Math.round(cp).toLocaleString('en-US')}` : formatCp(cp));
+	const cpText = (cp: number) => (!estimate ? formatCp(cp) : cp ? `≈${Math.round(cp).toLocaleString('en-US')}` : '–');
 	const delta = $derived((simulated / current - 1) * 100);
 </script>
 
@@ -40,7 +40,8 @@
 		<span class="text-sm text-surface-300 tabular-nums max-[400px]:hidden">{cpText(current)}</span>
 		<span class="text-surface-500 max-[400px]:hidden">→</span>
 		<span class="text-base font-bold tabular-nums {support ? 'text-green-400' : 'text-red-400'}">{cpText(simulated)}</span>
-		<Delta pct={delta} cp={simulated - current} class="text-xs font-semibold" />
+		<!-- An estimate can be missing. -->
+		{#if current && simulated}<Delta pct={delta} cp={simulated - current} class="text-xs font-semibold" />{/if}
 	</button>
 	{#if onbudget}<button type="button" onclick={onbudget} class="h-7 shrink-0 rounded-xs border border-amber-300/70 bg-amber-500/5 px-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/15" aria-haspopup="dialog">Budget</button>{/if}
 	<button type="button" class="flex h-7 shrink-0 items-center gap-1 rounded-xs border border-surface-600 bg-surface-800 px-2 text-xs font-semibold text-surface-100" aria-expanded={open} aria-controls="mobile-summary" onclick={() => open = !open}>

@@ -4,8 +4,8 @@ import { initSimState, type SimCore } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
 import { engravingName } from '../upgrade-planner/upgrades';
 import { convertLoadout, convertSlots, readCurrent, slotLevel, STONE_SLOTS, type CurrentGear, type Part2Engraving, type Part2Loadout, type Part2Slot, type Part2SlotId } from './convert';
-import type { RefineLine } from './refine';
-import type { Infusion, InfusionSlot } from './scrolls';
+import { REFINE_ROLLS, type RefineEffect, type RefineLine } from './refine';
+import { INFUSION_LINES, MAX_PHASE, type Infusion, type InfusionEffect, type InfusionSlot } from './scrolls';
 
 export const MAX_HONING = 25;
 export const MAX_ADVANCED = 40;
@@ -131,14 +131,51 @@ export const grownGems = (build: Part2Build, gems: readonly number[]) =>
 export const averageItemLevel = (slots: Part2Loadout['slots']): number | null =>
 	slots.every((s) => s.piece) ? slots.reduce((sum, s) => sum + s.piece!.itemLevel, 0) / slots.length : null;
 
+const isInt = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+/** An object's entries that pass; {} for anything else. */
+const only = <T>(v: unknown, ok: (x: unknown) => boolean) => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter(([, x]) => ok(x))) as T;
+const REFINE_EFFECTS: readonly RefineEffect[] = ['attack', 'weapon', 'stat', 'focus'];
+const INFUSION_EFFECTS: readonly InfusionEffect[] = ['power', 'damage', 'attack', 'stat'];
+const INFUSION_ROLL_COUNT = 5;
+const isLine = (effects: readonly string[], rolls: number) => (v: unknown) => {
+	const line = v as { effect?: string; roll?: number } | null;
+	return line === null || (typeof line === 'object' && effects.includes(line.effect ?? '') && isInt(line.roll, 0, rolls - 1));
+};
+/** Saved growth with only values the page can make, so a damaged or older save can't break it. */
+export function cleanGrowth(v: unknown, engravings: number): Growth {
+	const g = (v && typeof v === 'object' ? v : {}) as Record<keyof Growth, unknown>;
+	const order = Array.isArray(g.engravingOrder) ? (g.engravingOrder as number[]) : [];
+	return {
+		grade: only(g.grade, (x) => NEW_GRADES.includes(x as NewGrade)),
+		refine: only(g.refine, (x) => isInt(x, 1, MAX_REFINE)),
+		honing: only(g.honing, (x) => isInt(x, 1, MAX_HONING)),
+		refineLines: only(g.refineLines, (x) => Array.isArray(x) && x.length <= MAX_REFINE && x.every(isLine(REFINE_EFFECTS, REFINE_ROLLS.length))),
+		infusion: only(g.infusion, (x) => {
+			const i = x as Infusion | null;
+			return isInt(i?.phase, 1, MAX_PHASE) && Array.isArray(i?.lines) && i.lines.length <= INFUSION_LINES && i.lines.every(isLine(INFUSION_EFFECTS, INFUSION_ROLL_COUNT));
+		}),
+		special: only(g.special, (x) => SPECIAL_BONUSES.includes(x as 3)),
+		engravingOrder: order.length === engravings && order.toSorted((a, b) => a - b).every((x, i) => x === i) ? order : [],
+		engravingAs: only(g.engravingAs, (x) => isInt(x, 1000, 1999)),
+		books: only(g.books, (x) => isInt(x, -MAX_BOOKS, MAX_BOOKS)),
+		engravingSlots: only(g.engravingSlots, (x) => isInt(x, 1, MAX_ENGRAVING_SLOT)),
+		gems: only(g.gems, (x) => isInt(x, 1, MAX_GEM))
+	};
+}
+
 /** Edits kept in this browser; dropped when the character converts differently (gear or rules changed). */
 const storageKey = (character: string) => `loa-sim:part2:${character}`;
 export function loadBuild(character: string, base: Part2Build): Part2Build | null {
 	try {
 		const saved = JSON.parse(localStorage.getItem(storageKey(character)) ?? 'null');
 		const converted = (b: Part2Build) => JSON.stringify({ ...b, growth: null });
-		// Edits saved before a kind of upgrade was added lack its field.
-		return saved && converted(saved.base) === converted(base) ? { ...saved.build, growth: { ...noGrowth(), ...saved.build.growth } } : null;
+		if (!saved?.build || converted(saved.base) !== converted(base)) return null;
+		const build: Part2Build = { ...base, ...saved.build, growth: cleanGrowth(saved.build.growth, base.engravings.length) };
+		if (build.engravings.length !== base.engravings.length || !Array.isArray(build.arkGrid)) return null;
+		// Throws on gear that can't be read, which drops the save.
+		grownSlots(build);
+		grownEngravings(build);
+		return build;
 	} catch {
 		return null;
 	}

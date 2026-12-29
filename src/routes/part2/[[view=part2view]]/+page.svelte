@@ -7,7 +7,7 @@
 	import CharacterSkeleton from '$lib/character/CharacterSkeleton.svelte';
 	import { loadCharacter } from '$lib/load-character';
 	import Part2View from '$lib/part2/Part2View.svelte';
-	import { characterKey, loadSavedCharacter } from '$lib/saved-character';
+	import { characterKey, loadSavedCharacter, rememberViewed } from '$lib/saved-character';
 	import { className } from '$lib/upgrade-planner/class-names';
 
 	const view = $derived(page.params.view === 'sim' ? 'simulate' : 'conversion');
@@ -15,6 +15,9 @@
 	const wanted = $derived(page.url.searchParams.get('c'));
 	let loaded = $state(0);
 	const saved = $derived((void loaded, loadSavedCharacter(wanted)));
+
+	// The tabs come back to this character, also after others of its roster are loaded.
+	$effect(() => { if (saved) rememberViewed(characterKey(saved)); });
 
 	// Shared links also open characters this browser hasn't saved yet.
 	let loading = $state<{ region: string; name: string } | null>(null);

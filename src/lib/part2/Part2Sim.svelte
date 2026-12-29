@@ -6,7 +6,7 @@
 	import ItemIcon from '../upgrade-planner/sim/ItemIcon.svelte';
 	import LinePicker from '../upgrade-planner/sim/LinePicker.svelte';
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
-	import { btn, btnAccent, ROLL_COLORS, type PickOption, type SectionDelta } from '../upgrade-planner/sim/ui';
+	import { btn, btnAccent, ROLL_COLORS, type PickOption } from '../upgrade-planner/sim/ui';
 	import type { Loadout } from '../upgrade-planner/types';
 	import { convertSlots, roleOf, type Part2Slot, type Part2SlotId } from './convert';
 	import { GRADES, part2Icon } from './looks';
@@ -19,10 +19,10 @@
 		canRefine, gemLook, grownGems, grownSlots, MAX_GEM, MAX_HONING, MAX_REFINE,
 		NEW_GRADES, newGrades, SPECIAL_BONUSES, startSlots, type NewGrade, type Part2Build
 	} from './sim';
-	import { ACCESSORIES, bumpAll, EQUIPMENT, grow, infuse, maxSection, raiseGrade, resetSection, setGrade, setRefineLines, setSpecial, type SectionId } from './steps';
+	import { ACCESSORIES, bumpAll, EQUIPMENT, grow, infuse, maxSection, raiseGrade, resetSection, setGrade, setRefineLines, setSpecial, type Part2Delta, type SectionId } from './steps';
 
 	let { loadout, build = $bindable(), base, gems, sections, preview }: {
-		loadout: Loadout; build: Part2Build; /** Before any edit. */ base: Part2Build; /** What each section's changes add. */ sections: Record<SectionId, SectionDelta>; /** The levels the roster's gems fill the 11 slots with. */ gems: readonly number[];
+		loadout: Loadout; build: Part2Build; /** Before any edit. */ base: Part2Build; /** What each section's changes add. */ sections: Record<SectionId, Part2Delta>; /** The levels the roster's gems fill the 11 slots with. */ gems: readonly number[];
 		/** % CP of an edit. */ preview: (mutate: (b: Part2Build) => void) => number;
 	} = $props();
 
@@ -80,7 +80,7 @@
 
 {#snippet cardActions(onmax: () => void, section: SectionId)}
 	<button type="button" class="{btnAccent} cursor-pointer" onclick={onmax}>Max</button>
-	<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={Math.abs(sections[section].pct) < 0.00005} onclick={() => resetSection(build, base, section)}>Reset</button>
+	<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!sections[section].changed} onclick={() => resetSection(build, base, section)}>Reset</button>
 {/snippet}
 
 {#snippet item(s: Part2Slot)}

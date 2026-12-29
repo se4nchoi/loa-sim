@@ -1,13 +1,13 @@
 <!-- The Part 2 simulator's totals: today, converted and simulated; undo, and what each section's changes add. -->
 <script lang="ts">
 	import Delta from '../upgrade-planner/sim/Delta.svelte';
-	import { btn, type SectionDelta } from '../upgrade-planner/sim/ui';
-	import { SECTIONS, type SectionId } from './steps';
+	import { btn } from '../upgrade-planner/sim/ui';
+	import { SECTIONS, type Part2Delta, type SectionId } from './steps';
 
 	interface Total { itemLevel: number | null; cp: number | null }
 	let { current, converted, simulated, sections, support, canUndo, canRedo, onundo, onredo, onreset }: {
 		current: Total; converted: Total; simulated: Total;
-		sections: Record<SectionId, SectionDelta>;
+		sections: Record<SectionId, Part2Delta>;
 		support: boolean;
 		canUndo: boolean; canRedo: boolean;
 		onundo: () => void; onredo: () => void;
@@ -15,7 +15,6 @@
 		onreset: (section?: SectionId) => void;
 	} = $props();
 
-	const changed = (id: SectionId) => Math.abs(sections[id].pct) > 0.00005;
 	const cp = (v: number | null, estimate = true) => (v ? (estimate ? `≈${Math.round(v).toLocaleString('en-US')}` : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) : '–');
 	const level = (v: number | null) => v?.toFixed(2) ?? '–';
 	const gain = $derived(converted.cp && simulated.cp ? { cp: simulated.cp - converted.cp, pct: (simulated.cp / converted.cp - 1) * 100 } : null);
@@ -40,8 +39,8 @@
 	<ul class="px-3 py-1.5 text-sm">
 		{#each SECTIONS as { id, name } (id)}
 			<li class="flex h-7 items-center gap-2">
-				<span class={changed(id) ? 'text-surface-100' : 'text-surface-400'}>{name}</span>
-				{#if changed(id)}
+				<span class={sections[id].changed ? 'text-surface-100' : 'text-surface-400'}>{name}</span>
+				{#if sections[id].changed}
 					<Delta pct={sections[id].pct} cp={sections[id].cp} class="ml-auto text-xs font-semibold tabular-nums" />
 					<button type="button" class="-mr-1 flex size-6 cursor-pointer items-center justify-center rounded-xs text-surface-400 transition hover:bg-surface-700 hover:text-surface-50" aria-label="Reset {name}" title="Reset {name}" onclick={() => onreset(id)}>×</button>
 				{:else}<span class="ml-auto pr-6 text-xs text-surface-500">–</span>{/if}

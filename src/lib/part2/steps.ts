@@ -3,6 +3,7 @@
 import type { AccessoryRole, Part2SlotId } from './convert';
 import { slotLevel, STONE_SLOTS } from './convert';
 import { DEFAULT_REFINE_LINE, isFocusLine, refineLines, type RefineLine } from './refine';
+import type { SectionDelta } from '../upgrade-planner/sim/ui';
 import { emptyInfusion, INFUSION_LINES, infusionsOf, MAX_PHASE, scrollInfusions, type Infusion, type InfusionSlot } from './scrolls';
 import { canRefine, grownEngravings, grownGems, grownSlots, MAX_BOOKS, MAX_ENGRAVING_SLOT, MAX_GEM, MAX_HONING, MAX_REFINE, NEW_ITEM_LEVEL, newGrades, noGrowth, startSlots, type Growth, type NewGrade, type Part2Build } from './sim';
 
@@ -15,6 +16,7 @@ export const SECTIONS = [
 	{ id: 'gems', name: 'Gems' }, { id: 'arkGrid', name: 'Ark Grid' }
 ] as const;
 export type SectionId = (typeof SECTIONS)[number]['id'];
+export interface Part2Delta extends SectionDelta { changed: boolean }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -36,6 +38,10 @@ export function onlySection(build: Part2Build, base: Part2Build, section: Sectio
 	const growth = noGrowth();
 	copySection(build.growth, growth, section);
 	return { ...build, growth, arkGrid: section === 'arkGrid' ? build.arkGrid : base.arkGrid };
+}
+/** Whether a section was edited, also when that moves no CP. */
+export function sectionChanged(build: Part2Build, base: Part2Build, section: SectionId): boolean {
+	return section === 'arkGrid' ? !same(build.arkGrid, base.arkGrid) : !same(onlySection(build, base, section).growth, noGrowth());
 }
 export function resetSection(build: Part2Build, base: Part2Build, section: SectionId) {
 	copySection(noGrowth(), build.growth, section);
@@ -112,8 +118,10 @@ export function bumpAll(build: Part2Build, role: AccessoryRole, what: 'refine' |
 	}
 	for (const s of startSlots(build)) {
 		if (!own.has(s.id)) continue;
-		if (what === 'refine' && canRefine(s)) grow(build.growth.refine, s.id, Math.min(MAX_REFINE - s.piece!.refine, (build.growth.refine[s.id] ?? 0) + by));
-		if (what === 'honing' && typeof s.honing === 'number') grow(build.growth.honing, s.id, Math.min(MAX_HONING - s.honing, (build.growth.honing[s.id] ?? 0) + by));
+		// What was added can pass the cap when the converted level went up since; it's cut first, so −1 always lowers the item.
+		const raise = (added: Partial<Record<Part2SlotId, number>>, left: number) => grow(added, s.id, Math.min(left, Math.min(left, added[s.id] ?? 0) + by));
+		if (what === 'refine' && canRefine(s)) raise(build.growth.refine, MAX_REFINE - s.piece!.refine);
+		if (what === 'honing' && typeof s.honing === 'number') raise(build.growth.honing, MAX_HONING - s.honing);
 	}
 }
 

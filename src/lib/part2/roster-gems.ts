@@ -93,11 +93,12 @@ export interface RosterGemEdits {
 export const noEdits = (): RosterGemEdits => ({ off: [], adjust: noGems() });
 
 /** `roster`: its id, or the character's key when that's unknown. */
+const MAX_ADJUST = 999;
 const storageKey = (roster: string) => `loa-sim:part2-gems:${roster}`;
 export function loadGemEdits(roster: string): RosterGemEdits {
 	try {
 		const saved = JSON.parse(localStorage.getItem(storageKey(roster)) ?? 'null');
-		if (Array.isArray(saved?.off) && Array.isArray(saved.adjust) && saved.adjust.length === MAX_GEM + 1 && saved.adjust.every(Number.isInteger)) return { off: saved.off.map(String), adjust: saved.adjust.map((n: number, level: number) => (level > MAX_CURRENT_GEM ? 0 : n)) };
+		if (Array.isArray(saved?.off) && Array.isArray(saved.adjust) && saved.adjust.length === MAX_GEM + 1 && saved.adjust.every(Number.isInteger)) return { off: saved.off.map(String), adjust: saved.adjust.map((n: number, level: number) => (level > MAX_CURRENT_GEM ? 0 : Math.min(MAX_ADJUST, Math.max(-MAX_ADJUST, n)))) };
 	} catch {
 		// Unreadable: start over.
 	}

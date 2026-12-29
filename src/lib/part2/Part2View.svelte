@@ -6,7 +6,7 @@
 	import HScroll from '../upgrade-planner/sim/HScroll.svelte';
 	import MobileSummaryBar from '../upgrade-planner/sim/MobileSummaryBar.svelte';
 	import SimArkGrid from '../upgrade-planner/sim/SimArkGrid.svelte';
-	import type { PreviewEdit, SectionDelta } from '../upgrade-planner/sim/ui';
+	import type { PreviewEdit } from '../upgrade-planner/sim/ui';
 	import { initSimState, itemLevel, simulate, type SimState } from '../upgrade-planner/simulate';
 	import { coreStates } from '../upgrade-planner/upgrades';
 	import type { Loadout } from '../upgrade-planner/types';
@@ -22,7 +22,7 @@
 	import Part2Summary from './Part2Summary.svelte';
 	import RosterGems from './RosterGems.svelte';
 	import { averageItemLevel, grownSlots, initBuild, loadBuild, noGrowth, saveBuild, type Part2Build } from './sim';
-	import { onlySection, resetSection, SECTIONS, type SectionId } from './steps';
+	import { onlySection, resetSection, sectionChanged, SECTIONS, type Part2Delta, type SectionId } from './steps';
 
 	/** Mounted anew for each character. */
 	let { view, loadout, character, onreload }: { view: 'conversion' | 'simulate'; loadout: Loadout; character: string; onreload: () => void } = $props();
@@ -76,8 +76,8 @@
 		const from = convertedCp;
 		return Object.fromEntries(SECTIONS.map(({ id }) => {
 			const cp = simulating ? cpOf(onlySection(build, { ...build, arkGrid: base.arkGrid }, id)) : from;
-			return [id, { pct: pct(cp, from), cp: cp - from }];
-		})) as Record<SectionId, SectionDelta>;
+			return [id, { pct: pct(cp, from), cp: cp && from ? cp - from : 0, changed: simulating && sectionChanged(build, base, id) }];
+		})) as Record<SectionId, Part2Delta>;
 	});
 	setContext('loa-sim:role', () => roleTables(loadout));
 	setContext('loa-sim:cp', () => cpThen);
@@ -86,21 +86,20 @@
 	const MERGE_MS = 400;
 	const edits = () => JSON.stringify({ growth: build.growth, arkGrid: build.arkGrid });
 	let past = $state<string[]>([]), future = $state<string[]>([]);
-	let last = untrack(edits), lastAt = 0, restoring = false;
+	let last = untrack(edits), lastAt = 0;
 	$effect(() => {
 		const now = edits();
 		untrack(() => {
 			if (now === last) return;
-			if (restoring) restoring = false;
-			else {
-				if (Date.now() - lastAt > MERGE_MS) past = [...past.slice(-99), last];
-				future = [];
-				lastAt = Date.now();
-			}
+			if (Date.now() - lastAt > MERGE_MS) past = [...past.slice(-99), last];
+			// Merged clicks that end where they began leave nothing to undo.
+			else if (past.at(-1) === now) past = past.slice(0, -1);
+			future = [];
+			lastAt = Date.now();
 			last = now;
 		});
 	});
-	function restore(json: string) { restoring = true; Object.assign(build, JSON.parse(json)); }
+	function restore(json: string) { last = json; lastAt = 0; Object.assign(build, JSON.parse(json)); }
 	function undo() { const to = past.at(-1); if (to === undefined) return; past = past.slice(0, -1); future = [...future, last]; restore(to); }
 	function redo() { const to = future.at(-1); if (to === undefined) return; future = future.slice(0, -1); past = [...past, last]; restore(to); }
 	function onkeydown(e: KeyboardEvent) {
@@ -171,6 +170,7 @@
 {/snippet}
 
 <EstimateNote />
+{#if simulating && 'missing' in cp}<p class="mt-3 text-sm text-yellow-400">No CP estimate: {cp.missing}</p>{/if}
 
 <!-- Stays in view while editing; the cards' own sticky headers stop below it. Its page-colored backing hides what scrolls past. -->
 <div class={simulating ? '' : '[--sim-sticky-top:6.5rem] max-sm:[--sim-sticky-top:8.5rem]'} style:--sim-sticky-top={simulating ? `${stickyTop}px` : undefined}>

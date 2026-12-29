@@ -5,7 +5,7 @@ import type { Loadout } from '../upgrade-planner/types';
 import { roleOf } from './convert';
 import { part2Cp } from './cp';
 import { grownEngravings, grownGems, grownSlots, initBuild, MAX_GEM, MAX_HONING, MAX_REFINE, noGrowth, type Part2Build } from './sim';
-import { bumpAll, maxSection, nextSteps, onlySection, raiseGrade, resetSection, setBooks, setEngraving, setGrade, setSpecial, swapEngravings, SECTIONS } from './steps';
+import { bumpAll, maxSection, nextSteps, onlySection, raiseGrade, resetSection, sectionChanged, setBooks, setEngraving, setGrade, setSpecial, swapEngravings, SECTIONS } from './steps';
 
 const GEMS = [10, 10, 10, 9, 9, 9, 9, 8, 8, 8, 7];
 describe.each([['dealer', soulshan], ['support', brushann]])('%s', (_, json) => {
@@ -61,6 +61,20 @@ describe.each([['dealer', soulshan], ['support', brushann]])('%s', (_, json) => 
 		raiseGrade(b, 'equipment', 'ancient');
 		raiseGrade(b, 'equipment', 'relic');
 		expect(at(b).piece!.grade).toBe('ancient');
+	});
+	it('knows a changed section without its CP', () => {
+		const b = initBuild(l);
+		expect(SECTIONS.some(({ id }) => sectionChanged(b, base, id))).toBe(false);
+		swapEngravings(b, 0, 1);
+		expect(SECTIONS.filter(({ id }) => sectionChanged(b, base, id)).map(({ id }) => id)).toEqual(['engravings']);
+		resetSection(b, base, 'engravings');
+		expect(sectionChanged(b, base, 'engravings')).toBe(false);
+	});
+	it('lowers honing with one −1, also when the converted level rose after Max', () => {
+		const b = initBuild(l);
+		b.growth.honing.head = 25;
+		bumpAll(b, roleOf(l), 'honing', 'equipment', -1);
+		expect(grownSlots(b).find((s) => s.id === 'head')!.honing).toBe(24);
 	});
 	it('swaps two engravings with their relic levels; the slots keep theirs', () => {
 		const b = initBuild(l), before = grownEngravings(b);

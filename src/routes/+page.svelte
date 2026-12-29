@@ -324,7 +324,8 @@
 	{:else if searched}
 		<p class="-mt-2 text-sm text-surface-300">
 			✓ Loaded {searched.name}{#if searched.region !== 'NA'} ({searched.region}){/if} ·
-			<a href={openUrl(searched)} class="text-accent-300 underline hover:text-accent-200">Open in simulator</a>
+			<a href={openUrl(searched)} class="text-accent-300 underline hover:text-accent-200">Open in simulator</a> ·
+			<a href={`/part2?c=${encodeURIComponent(characterKey(searched))}`} class="text-accent-300 underline hover:text-accent-200">Part 2</a>
 		</p>
 	{/if}
 
