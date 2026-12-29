@@ -37,10 +37,14 @@
 	const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 </script>
 
+<div role="note" class="flex w-fit max-w-full items-center gap-2.5 rounded-xs border border-amber-400/40 bg-surface-900 px-3 py-1.5 text-xs text-surface-200">
+	<span class="font-semibold text-amber-300">Estimate</span>
+	<span>KR rules, CP ±{CP_ERROR}%</span>
+</div>
+
 <!-- Stays in view while editing; the cards' own sticky headers stop below it. Its page-colored backing hides what scrolls past. -->
-<div class="[--sim-sticky-top:7.75rem] max-sm:[--sim-sticky-top:9.75rem]">
+<div class="[--sim-sticky-top:6.5rem] max-sm:[--sim-sticky-top:8.5rem]">
 <div class="sticky top-12 z-30 -mx-1 mb-2 bg-neutral-950 px-1 py-2">
-	<p class="mb-1 h-4 truncate px-4 text-[11px] leading-4 text-surface-400 max-sm:px-3">Estimate: KR part 2 rules, community CP formula (±{CP_ERROR}%)</p>
 	<dl class="grid h-10 grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 rounded-xs bg-surface-900 px-4 shadow-sm shadow-neutral-800 max-sm:h-18 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:px-3 max-sm:py-1.5">
 		<dt class="text-sm text-surface-400">Item level</dt>
 		<dd class="flex items-baseline gap-x-2.5 tabular-nums max-sm:gap-x-2">

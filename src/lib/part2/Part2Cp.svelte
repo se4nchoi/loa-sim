@@ -2,7 +2,6 @@
 <script lang="ts">
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import type { CpPart, Part2Cp } from './cp';
-	import { SIGIL_ERROR } from './scrolls';
 
 	let { cp }: { cp: Part2Cp } = $props();
 
@@ -18,7 +17,7 @@
 	const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 </script>
 
-<SimCard title="Part 2 CP by source" footnote="The game doesn’t publish its formula. This is a community one fitted to 90 KR characters: 9 in 10 were within 3%, the worst 5% off. The Sigil scroll’s grade is estimated too; {SIGIL_ERROR} grades either way change CP by about 2%. Item stats are the base and the other parts multiply it, so what they add together is split between them. Counts every scroll as used.">
+<SimCard title="Part 2 CP by source" footnote="Community formula, checked on 90 KR characters: 9 in 10 within 3%. Counts every scroll as used.">
 	{#if 'cp' in cp}
 		{@const top = Math.max(...cp.parts.map((p) => p.cp))}
 		<ul class="grid grid-cols-1 gap-x-8 gap-y-1.5 text-sm tabular-nums lg:grid-cols-2">

@@ -117,7 +117,7 @@
 	}
 </script>
 
-<SimCard title="Roster gems" footnote="Counted as the Brilliant gems they become: T4 gems keep their level, T3 gems lose two. Part 2 fills 11 slots, then fuses what’s left into the lowest ones: 3 gems make the next level, 2 for Lv. 12.">
+<SimCard title="Roster gems" footnote="T4 gems keep their level, T3 gems lose two. Spares fuse 3 to 1, or 2 to 1 for Lv. 12.">
 	{#snippet actions()}
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!edited} onclick={() => (edits = noEdits())}>Reset</button>
 	{/snippet}
@@ -125,7 +125,7 @@
 	<div class="grid grid-cols-1 gap-x-7 gap-y-7 @lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
 		<section aria-label="Current gems" class="min-w-0">
 			<h3 class="text-sm font-bold text-surface-300">Current</h3>
-			<p class="mt-2 text-xs text-surface-400">Only tradeable gems seen in a snapshot are loaded. Adjust the counts to what you own.</p>
+			<p class="mt-2 text-xs text-surface-400">Tradeable gems seen in snapshots. Adjust to what you own.</p>
 			<div class="mt-3 grid grid-cols-3 gap-x-1.5 gap-y-3 @lg:grid-cols-2">
 				{#each LEVELS as lv (lv)}
 					{@const look = gemLook(lv)}

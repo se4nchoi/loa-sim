@@ -83,7 +83,7 @@
 	{#each effects(scroll) as e (e.name)}<div class="flex flex-wrap justify-between gap-x-2 text-accent-200"><span>{e.name}</span><span>{e.values}</span></div>{/each}
 {/snippet}
 
-<SimCard title="Infusion scrolls" footnote="Grade 1 is the best. Accessory grades need quality 67 or higher, which lostark.bible doesn’t list; below 67 an accessory becomes silver. Faded lines don’t affect the grade. Only your best bracelet becomes a scroll, for the new Sigil slot; the rest are dismantled. KR published which bracelet effects count most but not their points, so its grade is estimated from scrolls KR players posted, usually within {SIGIL_ERROR}.">
+<SimCard title="Infusion scrolls" footnote="Grade 1 is best. Accessories below quality 67 become silver. Only your best bracelet becomes a scroll; its grade is estimated, usually within {SIGIL_ERROR}.">
 	{#snippet actions()}
 		<button type="button" class={btn} onclick={max}>Max</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={onreset}>Reset</button>
