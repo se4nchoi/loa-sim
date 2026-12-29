@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import type { Loadout } from '../upgrade-planner/types';
-import { addGems, bestGems, characterGems, countGems, noGems } from './roster-gems';
+import { addGems, characterGems, countGems, fuseGems, noGems } from './roster-gems';
 
 const l = soulshan as unknown as Loadout;
 /** The fixture with its first gem swapped for another item id. */
@@ -31,17 +31,35 @@ describe('addGems', () => {
 	});
 });
 
-describe('bestGems', () => {
-	it('fills 11 slots from the highest and keeps the rest', () => {
-		const gems = noGems();
-		gems[10] = 2; gems[8] = 12;
-		const { best, spare } = bestGems(gems);
-		expect(best).toEqual([10, 10, ...Array(9).fill(8)]);
-		expect([spare[10], spare[8], countGems(spare)]).toEqual([0, 3, 3]);
+describe('fuseGems', () => {
+	const of = (counts: Record<number, number>) => noGems().map((_, level) => counts[level] ?? 0);
+	const kept = (spare: number[]) => Object.fromEntries(spare.flatMap((n, level) => (n ? [[level, n]] : [])));
+	it('leaves missing slots empty rather than fusing', () => {
+		expect(fuseGems(of({ 10: 3 })).best).toEqual([10, 10, 10, ...Array(8).fill(0)]);
+		expect(fuseGems(of({ 10: 11 }))).toMatchObject({ best: Array(11).fill(10), spare: noGems() });
 	});
-	it('leaves missing slots empty', () => {
-		const gems = noGems();
-		gems[10] = 2;
-		expect(bestGems(gems).best).toEqual([10, 10, ...Array(9).fill(0)]);
+	it('fuses the rest through several levels into the lowest slots', () => {
+		// 9 Lv. 8 = 3 Lv. 9; 12 of those 13 = 4 Lv. 10; 16 Lv. 10 fill 9 slots and make 2 Lv. 11.
+		const { best, spare } = fuseGems(of({ 10: 12, 9: 10, 8: 9 }));
+		expect(best).toEqual([11, 11, ...Array(9).fill(10)]);
+		expect(kept(spare)).toEqual({ 9: 1, 10: 1 });
+	});
+	it('makes Lv. 12 only once every slot is Lv. 11', () => {
+		expect(fuseGems(of({ 10: 33 })).best).toEqual(Array(11).fill(11));
+		expect(fuseGems(of({ 10: 36 })).best).toEqual([12, ...Array(10).fill(11)]);
+		const all = fuseGems(of({ 10: 72 }));
+		expect(all.best).toEqual(Array(11).fill(12));
+		expect(kept(all.spare)).toEqual({ 12: 1 });
+	});
+	it('uses every gem: nothing is lost or made up', () => {
+		const worth = (level: number) => (level === 0 ? 0 : level === 12 ? 2 * 3 ** 10 : 3 ** (level - 1));
+		const total = (counts: number[]) => counts.reduce((sum, n, level) => sum + n * worth(level), 0);
+		for (let seed = 1; seed < 200; seed++) {
+			const gems = noGems().map((_, level) => (level > 0 && level < 11 ? (seed * (level + 7)) % 23 : 0));
+			const { best, spare } = fuseGems(gems);
+			expect(best.reduce((sum, level) => sum + worth(level), 0) + total(spare)).toBe(total(gems));
+			expect(best).toEqual(best.toSorted((a, b) => b - a));
+			expect(spare.every((n) => n >= 0)).toBe(true);
+		}
 	});
 });

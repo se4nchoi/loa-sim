@@ -1,7 +1,7 @@
 // Part 1 loadout (lostark.bible) → the part 2 loadout it is replaced with, by the published replacement rules.
 //
 // Rules: playlostark.com "Lost Ark Part 2: Changes to Gear, Growth, and Other Systems" (2026-12-04), and the KR notice
-// it translates (lostark.game.onstove.com/News/Notice/Views/13608). Where they differ the KR table wins: the Western
+// it translates (lostark.game.onstove.com/News/Notice/Views/13608), checked against the release tables of 2026-12-23 (.../Views/13623). Where they differ the KR table wins: the Western
 // page drops the second main line of each accessory (Necklace is Additional Damage *and* Damage to Enemies).
 //
 // Only what the character has equipped is known here. The game looks at everything owned (the best bracelet, stone and
@@ -151,9 +151,9 @@ export const SLOT_SOURCES: readonly { id: Part2SlotId; name: string; group: Part
 // --- Accessories → Magick Infusion Scrolls ------------------------------------------------------
 
 export type ScrollResult =
-	/** Grade 1 is the best. Holds for quality 67+; below that the accessory becomes Luminous Gem Shards. */
+	/** Grade 1 is the best. Holds for quality 67+; below that the accessory becomes silver. */
 	| { kind: 'scroll'; grade: number }
-	| { kind: 'shards' }
+	| { kind: 'silver' }
 	| { kind: 'unclear' };
 
 export type AccessoryRole = 'dps' | 'support';
@@ -179,10 +179,10 @@ export function scrollFor(role: AccessoryRole, family: AccessoryFamily, grade: '
 	const { main, third } = VALID[role][family];
 	const [a, b] = main.map((key) => lines.find((l) => l.key === key));
 	// The rules grade pairs of main lines only; what one of them alone becomes isn't stated.
-	if (!a && !b) return { kind: 'shards' };
+	if (!a && !b) return { kind: 'silver' };
 	if (!a || !b || !a.tier || !b.tier) return { kind: 'unclear' };
 	const highs = [a, b].filter((l) => l.tier === 'high').length;
-	if (grade === 'relic') return role === 'support' && family !== 'ear' && highs === 2 ? { kind: 'scroll', grade: 5 } : { kind: 'shards' };
+	if (grade === 'relic') return role === 'support' && family !== 'ear' && highs === 2 ? { kind: 'scroll', grade: 5 } : { kind: 'silver' };
 	const extra = highs === 2 ? lines.find((l) => third.includes(l.key)) : undefined;
 	const supportEar = role === 'support' && family === 'ear';
 	if (highs === 2) {

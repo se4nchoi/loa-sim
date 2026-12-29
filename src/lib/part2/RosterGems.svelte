@@ -15,14 +15,14 @@
 	import { cachedRoster } from '../bible-oauth';
 	import { loadCharacter } from '../load-character';
 	import { characterKey, listSavedCharacters } from '../saved-character';
-	import { iconUrl, itemLook } from '../upgrade-planner/icons';
+	import { iconUrl } from '../upgrade-planner/icons';
 	import ItemIcon from '../upgrade-planner/sim/ItemIcon.svelte';
-	import { gemItemId } from '../upgrade-planner/simulate';
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import { btn } from '../upgrade-planner/sim/ui';
+	import Part2Side from './Part2Side.svelte';
 	import PillStepper from './PillStepper.svelte';
-	import { addGems, bestGems, characterGems, loadGemEdits, MAX_CURRENT_GEM, noEdits, saveGemEdits, type RosterGemEdits } from './roster-gems';
-	import { gemLook } from './sim';
+	import { addGems, characterGems, fuseGems, loadGemEdits, MAX_CURRENT_GEM, noEdits, saveGemEdits, type RosterGemEdits } from './roster-gems';
+	import { gemLook, MAX_GEM } from './sim';
 
 	let { character, onreload }: { /** Its key, region first. */ character: string; /** This character was loaded again. */ onreload: () => void } = $props();
 	const region = $derived(character.split('/')[0]);
@@ -54,9 +54,8 @@
 	const gems = $derived(seen.map((n, i) => Math.max(0, n + edits.adjust[i])));
 	const edited = $derived(edits.off.length > 0 || edits.adjust.some(Boolean));
 	const LEVELS = Array.from({ length: MAX_CURRENT_GEM }, (_, i) => MAX_CURRENT_GEM - i);
-	/** Damage and cooldown gems are counted together: both become the same gem. */
-	const currentLook = (lv: number) => itemLook(gemItemId('T4', 'damage', lv));
-	const part2 = $derived(bestGems(gems));
+	const part2 = $derived(fuseGems(gems));
+	const spare = $derived(Array.from({ length: MAX_GEM }, (_, i) => MAX_GEM - i).filter((lv) => part2.spare[lv]));
 
 	const count = (key: string, on: boolean) => { edits.off = on ? edits.off.filter((k) => k !== key) : [...edits.off, key]; };
 	/** One character per click, like every other load. */
@@ -77,19 +76,20 @@
 	}
 </script>
 
-<SimCard title="Roster gems" info="Damage and cooldown gems of a level become the same Brilliant gem. T3 gems are counted at the T4 level they become.">
+<SimCard title="Roster gems" info="Counted as the Brilliant gems they become: T4 gems keep their level, T3 gems lose two. Part 2 fills 11 slots, then fuses what’s left into the lowest ones: 3 gems make the next level, 2 for Lv. 12.">
 	{#snippet actions()}
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!edited} onclick={() => (edits = noEdits())}>Reset</button>
 	{/snippet}
-	<div class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-[minmax(0,1fr)_1rem_10.5rem] lg:max-xl:grid-cols-1">
+	<div class="@container">
+	<div class="grid grid-cols-1 gap-x-7 gap-y-7 @lg:grid-cols-[minmax(0,1fr)_13.5rem]">
 		<section aria-label="Current gems" class="min-w-0">
-			<h3 class="border-b border-neutral-950 pb-1.5 text-xs font-semibold text-surface-400">Current</h3>
+			<h3 class="text-sm font-bold text-surface-300">Current</h3>
 			<p class="mt-2 text-xs text-surface-400">Only tradeable gems seen in a snapshot are loaded. Adjust the counts to what you own.</p>
-			<div class="mt-3 grid grid-cols-3 gap-x-1.5 gap-y-3 sm:grid-cols-4">
+			<div class="mt-3 grid grid-cols-3 gap-x-1.5 gap-y-3">
 				{#each LEVELS as lv (lv)}
-					{@const look = currentLook(lv)}
+					{@const look = gemLook(lv)}
 					<div class="flex flex-col items-center gap-1.5">
-						<div class={gems[lv] ? '' : 'opacity-35'}><ItemIcon src={look.icon} grade={look.grade} size="size-14" badge={lv} title={`Lv. ${lv} gems`} /></div>
+						<div class={gems[lv] ? '' : 'opacity-35'}><ItemIcon src={iconUrl(look.icon)} grade={look.grade} size="size-14" badge={lv} title={look.name} /></div>
 						<PillStepper compact class="w-full max-w-24" prefix="×" bind:value={() => gems[lv], (v) => (edits.adjust[lv] = v - seen[lv])} min={0} max={999} changed={edits.adjust[lv] !== 0} label={`Lv. ${lv} gem count`} />
 					</div>
 				{/each}
@@ -103,7 +103,7 @@
 							<span class="min-w-0 flex-1 truncate text-sm font-semibold {on ? '' : 'text-surface-500'}">{m.name}</span>
 							<span class="flex shrink-0 flex-wrap justify-end gap-x-2.5 gap-y-1 {on ? '' : 'opacity-35'}">
 								{#each LEVELS.filter((lv) => m.gems[lv]) as lv (lv)}
-									<span class="flex items-center gap-1 text-xs font-semibold tabular-nums"><ItemIcon src={currentLook(lv).icon} grade={currentLook(lv).grade} size="size-9" badge={lv} title={`Lv. ${lv} gems`} />×{m.gems[lv]}</span>
+									<span class="flex items-center gap-1 text-xs font-semibold tabular-nums"><ItemIcon src={iconUrl(gemLook(lv).icon)} grade={gemLook(lv).grade} size="size-9" badge={lv} title={gemLook(lv).name} />×{m.gems[lv]}</span>
 								{:else}
 									<span class="text-xs text-surface-500">None</span>
 								{/each}
@@ -121,18 +121,18 @@
 			</ul>
 			{#if error}<p role="alert" class="mt-2 text-xs text-red-400">{error}</p>{/if}
 		</section>
-		<span aria-hidden="true" class="pt-24 text-center text-surface-500 max-sm:hidden lg:max-xl:hidden">→</span>
-		<section aria-label="Part 2 gems" class="min-w-0">
-			<h3 class="border-b border-neutral-950 pb-1.5 text-xs font-semibold text-surface-400">Part 2, whole roster</h3>
-			<ul class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] justify-items-center gap-1.5">
+		<Part2Side stack label="Part 2 gems">
+			<h3 class="text-sm font-bold text-accent-200">Part 2, whole roster</h3>
+			<ul class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] justify-items-center gap-1.5">
 				{#each part2.best as lv, i (i)}
-					<li><ItemIcon src={lv ? iconUrl(gemLook(lv).icon) : undefined} grade={lv ? gemLook(lv).grade : undefined} size="size-12" badge={lv || undefined} title={lv ? gemLook(lv).name : 'Empty'} /></li>
+					<li><ItemIcon src={lv ? iconUrl(gemLook(lv).icon) : undefined} grade={lv ? gemLook(lv).grade : undefined} size="size-14" badge={lv || undefined} title={lv ? gemLook(lv).name : 'Empty'} /></li>
 				{/each}
 			</ul>
-			<div class="mt-3 flex justify-between gap-2 border-t border-neutral-950 pt-2 text-xs">
-				<span class="text-surface-400">Spare</span>
-				<span class="text-right font-semibold tabular-nums">{#each LEVELS.filter((lv) => part2.spare[lv]) as lv (lv)}<span class="block">Lv. {lv} ×{part2.spare[lv]}</span>{:else}None{/each}</span>
+			<div class="mt-3 flex justify-between gap-2 text-xs">
+				<span class="text-surface-300">Spare</span>
+				<span class="text-right font-semibold tabular-nums">{#each spare as lv (lv)}<span class="block">Lv. {lv} ×{part2.spare[lv]}</span>{:else}None{/each}</span>
 			</div>
-		</section>
+		</Part2Side>
+	</div>
 	</div>
 </SimCard>

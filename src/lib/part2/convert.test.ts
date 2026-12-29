@@ -115,12 +115,12 @@ describe('accessory scrolls', () => {
 	it('replaces relic accessories only for support high/high necklaces and rings', () => {
 		const hh = lines(['s_brand', 'high'], ['s_identity', 'high']);
 		expect(scrollFor('support', 'neck', 'relic', hh)).toEqual({ kind: 'scroll', grade: 5 });
-		expect(scrollFor('dps', 'neck', 'relic', lines(['add_dmg', 'high'], ['outgoing_dmg', 'high']))).toEqual({ kind: 'shards' });
+		expect(scrollFor('dps', 'neck', 'relic', lines(['add_dmg', 'high'], ['outgoing_dmg', 'high']))).toEqual({ kind: 'silver' });
 	});
 	it('does not guess for one main line or an unknown roll', () => {
 		expect(scrollFor('dps', 'ear', 'ancient', lines(['atk_pct', 'high']))).toEqual({ kind: 'unclear' });
 		expect(scrollFor('dps', 'neck', 'ancient', lines(['add_dmg', 'high'], ['outgoing_dmg', null]))).toEqual({ kind: 'unclear' });
-		expect(scrollFor('dps', 'ear', 'ancient', lines(['max_hp', 'high']))).toEqual({ kind: 'shards' });
+		expect(scrollFor('dps', 'ear', 'ancient', lines(['max_hp', 'high']))).toEqual({ kind: 'silver' });
 	});
 });
 

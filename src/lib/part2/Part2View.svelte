@@ -53,6 +53,14 @@
 	<div class="grid min-w-0 grid-cols-1 gap-4">
 		<Part2Equipment {loadout} bind:build {base} {slots} changed={!same('gear', 'sidereal', 'vambraces')} onreset={() => reset('gear', 'sidereal', 'vambraces')} />
 
+		{#if out.scrolls.length || build.bracelet}
+			<Part2Scrolls {loadout} bind:build {base} changed={!same('accessories', 'bracelet')} onreset={() => reset('accessories', 'bracelet')} />
+		{/if}
+	</div>
+
+	<div class="grid min-w-0 grid-cols-1 gap-4">
+		<RosterGems {character} {onreload} />
+
 		<SimCard title="Engravings" info="The stone’s nodes decide how many slots are raised and how far. Slots fill from the top, whichever engravings the stone has, and keep their level when you swap engravings. The game uses the best stone you own.">
 			{#snippet actions()}
 				<button type="button" class={btn} onclick={maxEngravings}>Max</button>
@@ -79,14 +87,6 @@
 				{/each}
 			</ul>
 		</SimCard>
-	</div>
-
-	<div class="grid min-w-0 grid-cols-1 gap-4">
-		<RosterGems {character} {onreload} />
-
-		{#if out.scrolls.length || build.bracelet}
-			<Part2Scrolls {loadout} bind:build {base} changed={!same('accessories', 'bracelet')} onreset={() => reset('accessories', 'bracelet')} />
-		{/if}
 	</div>
 </div>
 </div>

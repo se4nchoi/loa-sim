@@ -10,6 +10,7 @@
 	import type { Loadout } from '../upgrade-planner/types';
 	import type { CurrentGear, Part2Slot } from './convert';
 	import { equippedLook, GRADES, part2Icon } from './looks';
+	import Part2Side from './Part2Side.svelte';
 	import PillStepper from './PillStepper.svelte';
 	import { MAX_ADVANCED, MAX_HONING } from './sim';
 
@@ -53,15 +54,18 @@
 		<button type="button" class={btn} onclick={max}>Max</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={onreset}>Reset</button>
 	{/snippet}
-	{@const cols = 'grid grid-cols-[minmax(0,7rem)_0.75rem_minmax(0,1fr)] gap-x-2.5 sm:grid-cols-[10rem_1.25rem_minmax(0,1fr)] sm:gap-x-4 lg:max-xl:grid-cols-[8rem_1rem_minmax(0,1fr)]'}
-	<div class="{cols} border-b border-neutral-950 pb-1.5 text-xs font-semibold text-surface-400"><span>Current</span><span></span><span>Part 2</span></div>
-	<ul class="divide-y divide-neutral-950">
+	{@const cols = 'grid grid-cols-[7rem_minmax(0,1fr)] gap-x-5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-7 lg:max-xl:grid-cols-[7.5rem_minmax(0,1fr)]'}
+	<div class={cols}>
+		<span class="self-center text-sm font-bold text-surface-300">Current</span>
+		<Part2Side arrow={false}><span class="text-sm font-bold text-accent-200">Part 2</span></Part2Side>
+	</div>
+	<ul class="divide-y divide-neutral-950 border-t border-neutral-950">
 		{#each ROWS as row (row.slot)}
 			{@const g = build.gear[row.slot]}
 			{@const b = base.gear[row.slot]}
 			{@const w = row.slot === 'weapon' ? build.sidereal : null}
-			<li class="{cols} py-3 last:pb-0">
-				<div class="flex min-w-0 flex-col gap-1.5">
+			<li class={cols}>
+				<div class="flex min-w-0 flex-col gap-1.5 py-3">
 					{#if w && base.sidereal}
 						{@const look = equippedLook(loadout, 'weapon', w.infusion - base.sidereal.infusion)}
 						{@render item(look.icon, 7, row.name, siderealItemLevel(w))}
@@ -93,8 +97,8 @@
 						</div>
 					{/if}
 				</div>
-				<span aria-hidden="true" class="pt-2.5 text-center text-surface-500">→</span>
-				<ul class="grid min-w-0 grid-cols-1 content-start gap-x-4 gap-y-3 sm:grid-cols-2 lg:max-xl:grid-cols-1" aria-label={`${row.name} in part 2`}>
+				<Part2Side label={`${row.name} in part 2`}>
+				<ul class="grid min-w-0 grid-cols-1 content-start gap-x-4 gap-y-3 sm:grid-cols-2 lg:max-xl:grid-cols-1">
 					{#each results(row.slot) as s (s.id)}
 						<li class="flex min-w-0 gap-2.5 max-sm:gap-2">
 							<ItemIcon src={part2Icon(loadout, s)} grade={s.piece ? GRADES[s.piece.grade].index : undefined} size="size-10 max-sm:size-9" />
@@ -110,6 +114,7 @@
 						</li>
 					{/each}
 				</ul>
+				</Part2Side>
 			</li>
 		{/each}
 	</ul>

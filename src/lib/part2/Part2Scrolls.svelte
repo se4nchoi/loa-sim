@@ -10,6 +10,7 @@
 	import { btn, ROLL_COLORS, type PickOption } from '../upgrade-planner/sim/ui';
 	import { bestLines, convertAccessory, isImbued, lineChoices, lineName, roleOf, type CurrentGear, type RolledLine, type ScrollResult } from './convert';
 	import { equippedLook, scrollIcon } from './looks';
+	import Part2Side from './Part2Side.svelte';
 	import { braceletChoices, braceletKey, braceletRow, SCROLL_RULES, scrollContents } from './scrolls';
 
 	let { loadout, build = $bindable(), base, changed, onreset }: { loadout: Loadout; build: CurrentGear; base: CurrentGear; changed: boolean; onreset: () => void } = $props();
@@ -50,12 +51,10 @@
 		const { lines } = scrollContents(grade, role);
 		return [...new Set(lines.map((l) => l.name))].map((name) => ({ name, values: lines.filter((l) => l.name === name).map((l) => `+${l.pct.toFixed(2)}%`).join(' ') }));
 	};
-	const label = (r: ScrollResult) => (r.kind === 'scroll' ? `Grade ${r.grade}` : r.kind === 'shards' ? 'Gem Shards' : 'Unclear');
-	const title = (r: ScrollResult) => (r.kind === 'unclear' ? 'The published rules don’t cover these effects' : r.kind === 'shards' ? 'Luminous Gem Shards' : 'Grade 1 is the best of 6');
+	const label = (r: ScrollResult) => (r.kind === 'scroll' ? `Grade ${r.grade}` : r.kind === 'silver' ? 'Silver' : 'Unclear');
+	const title = (r: ScrollResult) => (r.kind === 'unclear' ? 'The published rules don’t cover these effects' : r.kind === 'silver' ? 'An accessory without two graded effects becomes silver' : 'Grade 1 is the best of 6. Holds for quality 67+');
 
-	const split = 'xl:grid-cols-[minmax(0,1fr)_1rem_15rem] sm:max-lg:grid-cols-[minmax(0,1fr)_1rem_15rem]';
-	const row = `grid grid-cols-1 gap-x-3 gap-y-2 py-3 ${split}`;
-	const arrow = 'pt-1.5 text-center text-surface-500 max-sm:hidden lg:max-xl:hidden';
+	const row = 'grid grid-cols-1 gap-x-7 gap-y-6 @max-lg:py-3 @lg:grid-cols-[minmax(0,1fr)_16rem]';
 	const side = 'h-8 w-29 shrink-0';
 </script>
 
@@ -66,17 +65,21 @@
 	</div>
 {/snippet}
 
-<SimCard title="Infusion scrolls" info="Grades need quality 67 or higher, which lostark.bible doesn’t list. Below 67 an accessory becomes Luminous Gem Shards.">
+<SimCard title="Infusion scrolls" info="Grades need quality 67 or higher, which lostark.bible doesn’t list. Below 67 an accessory becomes silver.">
 	{#snippet actions()}
 		<button type="button" class={btn} onclick={max}>Max</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={onreset}>Reset</button>
 	{/snippet}
-	<div class="grid grid-cols-[1fr_0_auto] gap-x-3 border-b border-neutral-950 pb-1.5 text-xs text-surface-400 {split}"><span class="font-semibold">Current</span><span></span><span class="flex justify-between gap-3"><span class="font-semibold">Part 2</span><span>Quality 67+</span></span></div>
-	<ul class="divide-y divide-neutral-950">
+	<div class="@container">
+	<div class="grid grid-cols-[minmax(0,1fr)_16rem] gap-x-7 @max-lg:hidden">
+		<span class="self-center text-sm font-bold text-surface-300">Current</span>
+		<Part2Side arrow={false}><div class="flex items-baseline justify-between"><span class="text-sm font-bold text-accent-200">Part 2</span><span class="text-xs text-surface-300">Quality 67+</span></div></Part2Side>
+	</div>
+	<ul class="divide-y divide-neutral-950 @lg:border-t @lg:border-neutral-950">
 		{#each slots as slot (slot)}
 			{@const s = convertAccessory(slot, build.accessories[slot]!, role)}
 			<li class={row}>
-				<div class="flex min-w-0 flex-col gap-1">
+				<div class="flex min-w-0 flex-col gap-1 @lg:py-3">
 					{@render head(slot, s.name)}
 					{#each build.accessories[slot]!.lines as line, i (i)}
 						{@const counts = s.lines[i].counts}
@@ -86,8 +89,7 @@
 						</div>
 					{/each}
 				</div>
-				<span aria-hidden="true" class={arrow}>→</span>
-				<div class="flex min-w-0 gap-2.5 rounded-xs bg-surface-950/60 p-2.5">
+				<Part2Side stack label={`${s.name} in part 2`} class="flex items-center gap-2.5">
 					<ItemIcon src={s.result.kind === 'scroll' ? scrollIcon(slot, s.result.grade) : undefined} grade={s.result.kind === 'scroll' ? 6 : undefined} size="size-9" />
 					<div class="min-h-17 min-w-0 flex-1 text-xs tabular-nums">
 						<div class="text-sm font-bold" title={title(s.result)}>{label(s.result)}</div>
@@ -96,12 +98,12 @@
 							{#each effects(s.result.grade) as e (e.name)}<div class="flex flex-wrap justify-between gap-x-2 text-accent-200"><span>{e.name}</span><span>{e.values}</span></div>{/each}
 						{/if}
 					</div>
-				</div>
+				</Part2Side>
 			</li>
 		{/each}
 		{#if build.bracelet}
 			<li class={row}>
-				<div class="flex min-w-0 flex-col gap-1">
+				<div class="flex min-w-0 flex-col gap-1 @lg:py-3">
 					{@render head('bracelet', 'Bracelet')}
 					{#each build.bracelet as stat, i (i)}
 						{@const line = braceletRow(stat, role)}
@@ -111,18 +113,18 @@
 						</div>
 					{/each}
 				</div>
-				<span aria-hidden="true" class={arrow}>→</span>
-				<div class="self-start rounded-xs bg-surface-950/60 p-2.5 text-xs">
+				<Part2Side stack label="Bracelet in part 2" class="flex flex-col justify-center text-xs">
 					{#if isImbued(build.bracelet)}
 						<div class="text-sm font-bold">Sigil scroll</div>
 						<div class="mt-0.5 text-surface-400"><span class="cursor-help underline decoration-dotted underline-offset-2" title="The tiers decide the grade; how they add up isn’t published. Only your best bracelet is replaced; the rest are dismantled.">Grade 1–21</span></div>
 					{:else}
 						<div class="text-sm font-bold" title="A bracelet without imbued effects gives no scroll">Dismantled</div>
 					{/if}
-				</div>
+				</Part2Side>
 			</li>
 		{/if}
 	</ul>
+	</div>
 	<details class="border-t border-neutral-950 pt-2 text-xs">
 		<summary class="cursor-pointer font-semibold text-surface-300 transition hover:text-surface-50">Grade rules</summary>
 		<table class="mt-2 w-full tabular-nums">

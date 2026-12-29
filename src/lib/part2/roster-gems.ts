@@ -24,11 +24,44 @@ export function characterGems(l: Loadout): GemCounts {
 export const addGems = (lists: GemCounts[]): GemCounts => lists.reduce((sum, l) => sum.map((n, i) => n + l[i]), noGems());
 export const countGems = (l: GemCounts) => l.reduce((a, b) => a + b, 0);
 
-/** The highest gems, one per slot (0 is empty), which every character on the roster can use; and what stays over. */
-export function bestGems(gems: GemCounts): { best: number[]; spare: GemCounts } {
-	const best = gems.flatMap((n, level) => Array<number>(n).fill(level)).reverse().slice(0, GEM_SLOTS);
-	const spare = [...gems];
-	for (const level of best) spare[level]--;
+/** Gems of a level that fuse into one of the next: 3, but 2 Radiant ones (notice; the ratio below Lv. 10 is unchanged). */
+const FUSE = (level: number) => (level > 10 ? 2 : 3);
+
+/** What's left after fusing `gems` into the `wanted` levels; null when there aren't enough. Fuses only what is short. */
+function fuseInto(gems: GemCounts, wanted: readonly number[]): GemCounts | null {
+	const left = [...gems];
+	for (const level of wanted) left[level]--;
+	for (let level = MAX_GEM; level > 1; level--) {
+		if (left[level] >= 0) continue;
+		left[level - 1] += left[level] * FUSE(level - 1);
+		left[level] = 0;
+	}
+	return left[1] < 0 ? null : left;
+}
+
+/**
+ * The best gems for the 11 slots every character on the roster shares (0 is an empty slot), and what stays over, fused up.
+ * An empty slot costs more than a level gains, so the slots fill first and only the rest is fused, always into the
+ * lowest slot: a level is worth about the same everywhere up to Lv. 11 and less for Lv. 12 (loasplit.co.kr/guides/gem-value).
+ */
+export function fuseGems(gems: GemCounts): { best: number[]; spare: GemCounts } {
+	let best = gems.flatMap((n, level) => Array<number>(n).fill(level)).reverse().slice(0, GEM_SLOTS);
+	let spare = fuseInto(gems, best)!;
+	for (;;) {
+		const lowest = best.at(-1);
+		if (lowest === undefined || best.length < GEM_SLOTS || lowest === MAX_GEM) break;
+		// Best first, so raising the first gem of the lowest level keeps the order.
+		const at = best.indexOf(lowest);
+		const raised = best.with(at, lowest + 1);
+		const left = fuseInto(gems, raised);
+		if (!left) break;
+		best = raised;
+		spare = left;
+	}
+	for (let level = 1; level < MAX_GEM; level++) {
+		spare[level + 1] += Math.floor(spare[level] / FUSE(level));
+		spare[level] %= FUSE(level);
+	}
 	return { best: [...best, ...Array<number>(GEM_SLOTS - best.length).fill(0)], spare };
 }
 
