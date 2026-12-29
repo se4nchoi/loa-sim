@@ -1,34 +1,21 @@
-// What can be changed on a converted loadout, and by how much. Pure; the page holds the state.
+// What can be changed before the conversion, and by how much. Pure; the page holds the state.
 
-import type { Part2Grade, Part2Loadout, Part2Piece } from './convert';
+import type { Loadout } from '../upgrade-planner/types';
+import { convertLoadout, readCurrent, type CurrentGear, type Part2Loadout } from './convert';
 
-/** T4 gear runs from Uncommon to Ancient, five refine levels of 5 item levels each. */
-export const MIN_ITEM_LEVEL = 1675;
-export const MAX_ITEM_LEVEL = 1825;
 export const MAX_HONING = 25;
+export const MAX_ADVANCED = 40;
 export const MAX_BOOKS = 4;
 export const MAX_SLOT_LEVEL = 7;
+export const GEM_SLOTS = 11;
 /** 11 and 12 are Radiant. */
 export const MAX_GEM = 12;
 
-const GRADES: Part2Grade[] = ['uncommon', 'rare', 'epic', 'legendary', 'relic', 'ancient'];
+/** The current gear, plus the part 2 engravings. */
+export interface Part2Build extends CurrentGear, Pick<Part2Loadout, 'engravings'> {}
 
-/** T4 gear at an item level. A grade's Refine 5 equals the next grade's Refine 0 in level and stats; this names the latter. */
-export function gearAt(itemLevel: number): Part2Piece {
-	const level = Math.min(MAX_ITEM_LEVEL, Math.max(MIN_ITEM_LEVEL, MIN_ITEM_LEVEL + Math.round((itemLevel - MIN_ITEM_LEVEL) / 5) * 5));
-	const steps = (level - MIN_ITEM_LEVEL) / 5;
-	const grade = Math.min(GRADES.length - 1, Math.floor(steps / 5));
-	return { tier: 4, grade: GRADES[grade], refine: steps - grade * 5, itemLevel: level };
-}
-
-export type Part2Build = Pick<Part2Loadout, 'slots' | 'engravings'>;
-
-export function initBuild(out: Part2Loadout): Part2Build {
-	return {
-		slots: out.slots.map((s) => ({ ...s })),
-		engravings: out.engravings.map((e) => ({ ...e }))
-	};
-}
+/** A copy, so edits don't reach the loadout. */
+export const initBuild = (l: Loadout): Part2Build => structuredClone({ ...readCurrent(l), engravings: convertLoadout(l).engravings });
 
 /** Average of the 16 slots; null while any is unknown. */
 export const averageItemLevel = (slots: Part2Loadout['slots']): number | null =>

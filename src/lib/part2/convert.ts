@@ -13,7 +13,7 @@ import type { HoningSlot } from '../upgrade-planner/honing-data';
 import { PartType, partHigh } from '../upgrade-planner/cp';
 import { siderealItemLevel, type SimSidereal } from '../upgrade-planner/sidereal';
 import {
-	ACCESSORY_SLOTS, familyOf, gearItemLevel, initSimState, lineOf, type AccessorySlot, type GemPart
+	ACCESSORY_SLOTS, familyOf, gearItemLevel, initSimState, lineOf, type AccessorySlot, type GemPart, type SimState
 } from '../upgrade-planner/simulate';
 import { STONE_LEVEL_NODES } from '../upgrade-planner/stones';
 import { engravingStates } from '../upgrade-planner/upgrades';
@@ -30,6 +30,36 @@ export interface Part2Piece {
 	grade: Part2Grade;
 	refine: number;
 	itemLevel: number;
+}
+
+/** The part 1 gear that is converted; editable on the page. */
+export interface CurrentGear extends Pick<SimState, 'gear' | 'sidereal'> {
+	/** Honing; 0 without Vambraces, null when bible's data doesn't tell. */
+	vambraces: number | null;
+	accessories: Partial<Record<AccessorySlot, CurrentAccessory>>;
+	bracelet: BraceletStat[] | null;
+}
+export interface CurrentAccessory {
+	/** Null when the rules don't cover it. */
+	grade: 'relic' | 'ancient' | null;
+	lines: RolledLine[];
+}
+/** `fixed` is false on the imbued effects. */
+export type BraceletStat = ItemStat & { fixed?: boolean };
+
+export function readCurrent(l: Loadout): CurrentGear {
+	const { gear, sidereal, bracer } = initSimState(l);
+	const bracelet = l.items?.find((i) => i.slot === 'bracelet');
+	return {
+		gear,
+		sidereal,
+		vambraces: vambracesHoning(l, bracer?.honing),
+		accessories: Object.fromEntries(ACCESSORY_SLOTS.flatMap((slot) => {
+			const read = readAccessory(l, slot);
+			return read ? [[slot, read]] : [];
+		})),
+		bracelet: bracelet ? (bracelet.data.stats ?? []) : null
+	};
 }
 
 // --- Gear by item level -------------------------------------------------------------------------
@@ -91,7 +121,6 @@ export interface Part2Slot {
 	group: 'gear' | 'accessory';
 	/** The part 1 piece whose item level sets this one. */
 	source: HoningSlot;
-	sourceItemLevel: number | null;
 	piece: Part2Piece | null;
 	/** Slot honing level; undefined for artifacts and accessories, which have none, null when it isn't known. */
 	honing?: number | null;
@@ -189,21 +218,39 @@ export interface Part2Scroll {
 	result: ScrollResult;
 }
 
-const lineName = (key: string) => (key === 'max_hp' ? 'Max HP' : (lineOf(key)?.name ?? 'Other'));
+/** Lines an accessory can have that some rule looks at, and which role they are a main line for. */
+export function lineChoices(family: AccessoryFamily): { key: string; name: string; main: AccessoryRole | null }[] {
+	const keys = (['dps', 'support'] as const).flatMap((role) => [...VALID[role][family].main, ...VALID[role][family].third]);
+	const extra = LINES.filter((x) => x.slots.includes(family)).map((x) => x.key);
+	return [...new Set([...keys, ...extra])].map((key) => ({
+		key,
+		name: lineName(key),
+		main: VALID.dps[family].main.includes(key) ? 'dps' : VALID.support[family].main.includes(key) ? 'support' : null
+	}));
+}
+/** The lines that give a role's best scroll. */
+export const bestLines = (family: AccessoryFamily, role: AccessoryRole): RolledLine[] =>
+	[...VALID[role][family].main, role === 'support' ? 'max_hp' : VALID[role][family].third[0]].map((key) => ({ key, tier: 'high' }));
 
-function convertAccessory(l: Loadout, slot: AccessorySlot): Part2Scroll | null {
+export const lineName = (key: string) => (key === 'max_hp' ? 'Max HP' : (lineOf(key)?.name ?? 'Other'));
+
+function readAccessory(l: Loadout, slot: AccessorySlot): CurrentAccessory | null {
 	const item = l.items?.find((i) => i.slot === slot);
 	if (!item) return null;
+	const grade = item.data.type === 'tier4_accessory' ? itemLook(item.id).grade : undefined;
+	return {
+		grade: grade === 6 ? 'ancient' : grade === 5 ? 'relic' : null,
+		lines: (item.data.stats ?? []).filter((s) => !s.base).map((s) => readLine(l, slot, s))
+	};
+}
+
+export function convertAccessory(slot: AccessorySlot, { grade, lines }: CurrentAccessory, own: AccessoryRole): Part2Scroll {
 	const family = familyOf(slot);
-	const lines = (item.data.stats ?? []).filter((s) => !s.base).map((s) => readLine(l, slot, s));
-	const itemGrade = itemLook(item.id).grade;
-	const grade = itemGrade === 6 ? 'ancient' : itemGrade === 5 ? 'relic' : null;
-	const own: AccessoryRole = l.battlePoint.isSupport ? 'support' : 'dps';
 	// Accessories are graded by their effects, not by who wears them: the better role counts.
 	const order: AccessoryRole[] = own === 'dps' ? ['dps', 'support'] : ['support', 'dps'];
 	const rank = (r: ScrollResult) => (r.kind === 'scroll' ? r.grade : r.kind === 'unclear' ? 7 : 8);
 	const best = order
-		.map((role) => ({ role, result: grade && item.data.type === 'tier4_accessory' ? scrollFor(role, family, grade, lines) : ({ kind: 'unclear' } as ScrollResult) }))
+		.map((role) => ({ role, result: grade ? scrollFor(role, family, grade, lines) : ({ kind: 'unclear' } as ScrollResult) }))
 		.reduce((a, b) => (rank(b.result) < rank(a.result) ? b : a));
 	const { main, third } = VALID[best.role][family];
 	const mains = lines.filter((x) => main.includes(x.key));
@@ -293,33 +340,40 @@ export interface Part2Loadout {
 	stone: Part2Stone | null;
 }
 
-export function convertLoadout(l: Loadout): Part2Loadout {
-	const state = initSimState(l);
-	const sidereal = state.sidereal ? convertSidereal(state.sidereal) : null;
-	const from = (slot: HoningSlot) => (slot === 'weapon' && state.sidereal ? siderealItemLevel(state.sidereal) : state.gear[slot] ? gearItemLevel(state.gear[slot]) : null);
-	const slots = SLOT_SOURCES.map((s): Part2Slot => {
-		const sourceItemLevel = from(s.source);
-		const base = { ...s, sourceItemLevel };
-		if (s.id === 'weapon' && sidereal) return { ...base, piece: sidereal.piece, honing: sidereal.honing, elgic: sidereal.elgic };
-		const level = s.source === 'weapon' && sidereal ? sidereal.from : sourceItemLevel;
+/** The 16 slots the current gear turns into. */
+export function convertSlots(current: Pick<CurrentGear, 'gear' | 'sidereal' | 'vambraces'>): Part2Slot[] {
+	const { gear } = current;
+	const sidereal = current.sidereal ? convertSidereal(current.sidereal) : null;
+	return SLOT_SOURCES.map((s): Part2Slot => {
+		const g = gear[s.source];
+		if (s.id === 'weapon' && sidereal) return { ...s, piece: sidereal.piece, honing: sidereal.honing, elgic: sidereal.elgic };
+		const level = s.source === 'weapon' && sidereal ? sidereal.from : g ? gearItemLevel(g) : null;
 		const piece = level === null ? null : convertItemLevel(level);
-		if (s.group === 'accessory') return { ...base, piece };
+		if (s.group === 'accessory') return { ...s, piece };
 		// The belt starts from scratch; Vambraces keep their own honing, not the weapon's.
-		const honing = s.id === 'belt' ? 0 : s.id === 'vambraces' ? vambracesHoning(l, state.bracer?.honing) : (state.gear[s.source]?.honing ?? null);
-		return { ...base, piece, honing };
+		const honing = s.id === 'belt' ? 0 : s.id === 'vambraces' ? current.vambraces : (g?.honing ?? null);
+		return { ...s, piece, honing };
 	});
+}
+
+export const roleOf = (l: Loadout): AccessoryRole => (l.battlePoint.isSupport ? 'support' : 'dps');
+/** Only a bracelet with imbued effects becomes a Sigil scroll. */
+export const isImbued = (stats: readonly BraceletStat[]) => stats.some((s) => s.fixed === false);
+
+export function convertLoadout(l: Loadout): Part2Loadout {
+	const current = readCurrent(l);
+	const slots = convertSlots(current);
 	const stone = convertStone(l);
 	const order = (l.engravings ?? []).map((e) => e.id);
 	const engravings = engravingStates(l)
 		.toSorted((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
 		.map((e, i): Part2Engraving => ({ id: e.id, name: e.name, books: Math.max(0, e.col), slot: stone?.result && i < stone.result.slots ? stone.result.level : 0 }));
-	const rolled = l.items?.find((i) => i.slot === 'bracelet')?.data.stats?.some((s) => (s as { fixed?: boolean }).fixed === false);
 	return {
 		slots,
 		itemLevel: averageItemLevel(slots),
 		engravings,
-		scrolls: ACCESSORY_SLOTS.flatMap((slot) => convertAccessory(l, slot) ?? []),
-		sigilScroll: l.items?.some((i) => i.slot === 'bracelet') ? !!rolled : null,
+		scrolls: ACCESSORY_SLOTS.flatMap((slot) => { const a = current.accessories[slot]; return a ? [convertAccessory(slot, a, roleOf(l))] : []; }),
+		sigilScroll: current.bracelet && isImbued(current.bracelet),
 		stone
 	};
 }

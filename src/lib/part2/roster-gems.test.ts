@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import type { Loadout } from '../upgrade-planner/types';
-import { addGems, characterGems, countGems, noGems } from './roster-gems';
+import { addGems, bestGems, characterGems, countGems, noGems } from './roster-gems';
 
 const l = soulshan as unknown as Loadout;
 /** The fixture with its first gem swapped for another item id. */
@@ -28,5 +28,20 @@ describe('addGems', () => {
 		a[9] = 12; a[12] = 1; b[9] = 2;
 		const sum = addGems([a, b]);
 		expect([sum[9], sum[12], countGems(sum)]).toEqual([14, 1, 15]);
+	});
+});
+
+describe('bestGems', () => {
+	it('fills 11 slots from the highest and keeps the rest', () => {
+		const gems = noGems();
+		gems[10] = 2; gems[8] = 12;
+		const { best, spare } = bestGems(gems);
+		expect(best).toEqual([10, 10, ...Array(9).fill(8)]);
+		expect([spare[10], spare[8], countGems(spare)]).toEqual([0, 3, 3]);
+	});
+	it('leaves missing slots empty', () => {
+		const gems = noGems();
+		gems[10] = 2;
+		expect(bestGems(gems).best).toEqual([10, 10, ...Array(9).fill(0)]);
 	});
 });

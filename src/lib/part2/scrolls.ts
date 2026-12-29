@@ -6,8 +6,8 @@
 
 import { BRACELET_EFFECTS } from '../upgrade-planner/game-data';
 import { SUPPORT_BRACELET_EFFECTS } from '../upgrade-planner/support-data';
-import type { ItemStat, Loadout } from '../upgrade-planner/types';
-import type { AccessoryRole } from './convert';
+import type { ItemStat } from '../upgrade-planner/types';
+import type { AccessoryRole, BraceletStat } from './convert';
 
 type Effect = 'power' | 'damage';
 /** [effect, roll from best (0) to worst (4)] per line. */
@@ -67,38 +67,59 @@ const EFFECT_TIERS: Record<string, readonly [dps: string, support: string | null
 	'3:1111': ['3+', '3+'], '3:1112': ['3+', '3+'], '4:60510010': ['3', '3'],
 	'3:1106': ['4', '1'], '3:1107': ['4', '1'], '3:1108': ['4', '1'], '3:1109': ['4', '1']
 };
-const MAIN_STAT: (typeof STATS)[string] = { name: 'Main stat', dps: '5', support: '4' };
-/** Lines stored as stats, by "type:index"; `percent` ones are in 1/100 %. */
-const STATS: Record<string, { name: string; percent?: boolean; dps: string | null; support: string | null }> = {
-	'2:15': { name: 'Crit', dps: '2+', support: null },
-	'2:16': { name: 'Specialization', dps: '2+', support: '2' },
-	'2:18': { name: 'Swiftness', dps: '2+', support: '2' },
-	'2:17': { name: 'Domination', dps: null, support: null },
-	'2:19': { name: 'Endurance', dps: null, support: null },
-	'2:20': { name: 'Expertise', dps: null, support: null },
-	'2:6': { name: 'Vitality', dps: null, support: null },
-	'2:74': { name: 'Crit Rate', percent: true, dps: '2', support: null },
-	'2:76': { name: 'Crit Damage', percent: true, dps: '2', support: null },
-	'2:50': { name: 'Additional Damage', percent: true, dps: '2', support: null },
-	'2:151': { name: 'Weapon Power', dps: '3', support: '3' },
-	'2:27': { name: 'Max HP', dps: null, support: null },
-	'54:0': { name: 'Ally Atk. Power Enhancement Effect', percent: true, dps: null, support: '2' },
-	'59:0': { name: 'Ally Damage Enhancement Effect', percent: true, dps: null, support: '2' }
+const MAIN_STAT: (typeof STATS)[string] = { name: 'Main stat', value: 12000, dps: '5', support: '4' };
+/** Lines stored as stats, by "type:index"; `percent` ones are in 1/100 %. `value` is a high roll, for a line picked by hand. */
+const STATS: Record<string, { name: string; value: number; percent?: boolean; dps: string | null; support: string | null }> = {
+	'2:15': { name: 'Crit', value: 120, dps: '2+', support: null },
+	'2:16': { name: 'Specialization', value: 120, dps: '2+', support: '2' },
+	'2:18': { name: 'Swiftness', value: 120, dps: '2+', support: '2' },
+	'2:17': { name: 'Domination', value: 120, dps: null, support: null },
+	'2:19': { name: 'Endurance', value: 120, dps: null, support: null },
+	'2:20': { name: 'Expertise', value: 120, dps: null, support: null },
+	'2:6': { name: 'Vitality', value: 4000, dps: null, support: null },
+	'2:74': { name: 'Crit Rate', value: 500, percent: true, dps: '2', support: null },
+	'2:76': { name: 'Crit Damage', value: 1000, percent: true, dps: '2', support: null },
+	'2:50': { name: 'Additional Damage', value: 400, percent: true, dps: '2', support: null },
+	'2:151': { name: 'Weapon Power', value: 9000, dps: '3', support: '3' },
+	'2:27': { name: 'Max HP', value: 16800, dps: null, support: null },
+	'54:0': { name: 'Ally Atk. Power Enhancement Effect', value: 600, percent: true, dps: null, support: '2' },
+	'59:0': { name: 'Ally Damage Enhancement Effect', value: 900, percent: true, dps: null, support: '2' }
 };
 
-function braceletRow(s: ItemStat, role: AccessoryRole): BraceletRow {
+const isMainStat = (s: ItemStat) => s.type === 2 && [3, 4, 5, 11].includes(s.index);
+/** The same for every roll of an effect. */
+export const braceletKey = (s: ItemStat) =>
+	s.type === 3 || s.type === 4 ? `${s.type}:${s.index}`.slice(0, -1) : isMainStat(s) ? 'main' : `${s.type}:${s.type === 2 ? s.index : 0}`;
+
+const EFFECTS = [...BRACELET_EFFECTS, ...SUPPORT_BRACELET_EFFECTS];
+
+export function braceletRow(s: ItemStat, role: AccessoryRole): BraceletRow {
+	const key = braceletKey(s);
 	if (s.type === 3 || s.type === 4) {
-		const key = `${s.type}:${s.index}`;
-		const text = [...BRACELET_EFFECTS, ...SUPPORT_BRACELET_EFFECTS].find((e) => e.key === key)?.text ?? 'Other effect';
-		return { text, tier: EFFECT_TIERS[key.slice(0, -1)]?.[role === 'dps' ? 0 : 1] ?? null };
+		const text = EFFECTS.find((e) => e.key === `${s.type}:${s.index}`)?.text ?? 'Other effect';
+		return { text, tier: EFFECT_TIERS[key]?.[role === 'dps' ? 0 : 1] ?? null };
 	}
-	const stat = s.type === 2 && [3, 4, 5, 11].includes(s.index ?? -1) ? MAIN_STAT : STATS[`${s.type}:${s.type === 2 ? s.index : 0}`];
+	const stat = key === 'main' ? MAIN_STAT : STATS[key];
 	if (!stat) return { text: 'Other stat', tier: null };
 	return { text: `${stat.name} +${stat.percent ? `${Number((s.value / 100).toFixed(2))}%` : s.value.toLocaleString('en-US')}`, tier: stat[role] };
 }
 
-/** The equipped bracelet's lines in game order. */
-export function braceletRows(l: Loadout): BraceletRow[] {
-	const role = l.battlePoint.isSupport ? 'support' : 'dps';
-	return (l.items?.find((i) => i.slot === 'bracelet')?.data.stats ?? []).map((s) => braceletRow(s, role));
+/** "2+" sits between tiers 1 and 2; no tier comes last. */
+const tierRank = (tier: string | null) => (tier === null ? 9 : parseInt(tier) - (tier.endsWith('+') ? 0.5 : 0));
+
+/** Every line a bracelet can have, at a high roll, best tier for the role first. */
+export function braceletChoices(role: AccessoryRole): (BraceletRow & { key: string; stat: BraceletStat })[] {
+	const effects = EFFECTS.filter((e) => e.t4 && e.grade === 0).map((e) => {
+		const [type, index] = e.key.split(':').map(Number);
+		return { type, index, value: 0 };
+	});
+	const stats = Object.entries(STATS).map(([key, { value }]) => {
+		const [type, index] = key.split(':').map(Number);
+		return { type, index, value };
+	});
+	const seen = new Set<string>();
+	return [...effects, ...stats, { type: 2, index: 11, value: MAIN_STAT.value }]
+		.map((stat) => ({ key: braceletKey(stat), stat, ...braceletRow(stat, role) }))
+		.filter((c) => !seen.has(c.key) && seen.add(c.key))
+		.sort((a, b) => tierRank(a.tier) - tierRank(b.tier));
 }

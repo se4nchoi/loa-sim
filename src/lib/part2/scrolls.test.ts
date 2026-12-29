@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
-import type { Loadout } from '../upgrade-planner/types';
-import { braceletRows, scrollContents } from './scrolls';
+import { braceletChoices, braceletRow, scrollContents } from './scrolls';
 
 const pcts = (grade: number, role: 'dps' | 'support') => scrollContents(grade, role).lines.map((l) => l.pct);
 
@@ -14,24 +12,22 @@ describe('scrollContents', () => {
 	});
 });
 
-describe('braceletRows', () => {
-	const withStats = (isSupport: boolean, stats: { type: number; index: number; value: number }[]) => {
-		const l = structuredClone(soulshan) as unknown as Loadout;
-		l.battlePoint.isSupport = isSupport;
-		l.items = [{ slot: 'bracelet', id: 213400033, data: { type: 'bracelet', stats } }] as unknown as Loadout['items'];
-		return braceletRows(l);
-	};
+describe('bracelet lines', () => {
+	const rows = (role: 'dps' | 'support', stats: [number, number, number][]) => stats.map(([type, index, value]) => braceletRow({ type, index, value }, role));
 	it('puts each line in its published tier', () => {
-		expect(withStats(false, [
-			{ type: 2, index: 15, value: 86 }, { type: 4, index: 605100173, value: 0 }, { type: 3, index: 11043, value: 5 }, { type: 3, index: 11061, value: 5 }, { type: 2, index: 76, value: 680 }, { type: 2, index: 11, value: 12000 }
-		]).map((r) => r.tier)).toEqual(['2+', '2', '1', '4', '2', '5']);
+		expect(rows('dps', [[2, 15, 86], [4, 605100173, 0], [3, 11043, 5], [3, 11061, 5], [2, 76, 680], [2, 11, 12000]]).map((r) => r.tier)).toEqual(['2+', '2', '1', '4', '2', '5']);
 	});
 	it('uses the support list for supports', () => {
-		const rows = withStats(true, [{ type: 3, index: 11081, value: 5 }, { type: 54, index: 0, value: 400 }, { type: 3, index: 11123, value: 5 }, { type: 2, index: 15, value: 90 }]);
-		expect(rows.map((r) => r.tier)).toEqual(['1', '2', '3+', null]);
-		expect(rows[1].text).toBe('Ally Atk. Power Enhancement Effect +4%');
+		const list = rows('support', [[3, 11081, 5], [54, 0, 400], [3, 11123, 5], [2, 15, 90]]);
+		expect(list.map((r) => r.tier)).toEqual(['1', '2', '3+', null]);
+		expect(list[1].text).toBe('Ally Atk. Power Enhancement Effect +4%');
 	});
-	it('has text for every line it is given', () => {
-		expect(braceletRows(soulshan as unknown as Loadout).every((r) => r.text && !r.text.startsWith('Other'))).toBe(true);
+	it('offers every tiered line once, best first', () => {
+		for (const role of ['dps', 'support'] as const) {
+			const list = braceletChoices(role);
+			expect(new Set(list.map((c) => c.key)).size).toBe(list.length);
+			expect(list.every((c) => !c.text.startsWith('Other'))).toBe(true);
+			expect([...new Set(list.map((c) => c.tier))]).toEqual(role === 'dps' ? ['1', '2+', '2', '3+', '3', '4', '5', null] : ['1', '2', '3+', '3', '4', null]);
+		}
 	});
 });

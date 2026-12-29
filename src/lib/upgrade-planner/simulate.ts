@@ -369,7 +369,7 @@ const gearStat = (slot: HoningSlot, g: SimGear) => {
 };
 
 /** Item level as bible shows it: the mean of the six pieces' honing item levels. */
-export function itemLevel(state: SimState): number | null {
+export function itemLevel(state: Pick<SimState, 'gear' | 'sidereal'>): number | null {
 	const slots = HONING_SLOTS.filter((s) => state.gear[s] || (s === 'weapon' && state.sidereal));
 	if (slots.length !== HONING_SLOTS.length) return null;
 	return slots.reduce((sum, s) => sum + (s === 'weapon' && state.sidereal

@@ -8,6 +8,7 @@
 		prefix = '',
 		color,
 		changed = false,
+		compact = false,
 		label,
 		class: cls = ''
 	}: {
@@ -18,6 +19,8 @@
 		prefix?: string;
 		color?: string;
 		changed?: boolean;
+		/** Narrower buttons, for a grid of steppers. */
+		compact?: boolean;
 		label: string;
 		class?: string;
 	} = $props();
@@ -28,7 +31,7 @@
 		if (input.value.trim() && Number.isFinite(typed)) set(typed);
 		input.value = String(value);
 	}
-	const btn = 'flex h-full w-7 shrink-0 cursor-pointer items-center justify-center text-base leading-none text-surface-400 transition hover:bg-surface-700 hover:text-surface-50 disabled:pointer-events-none disabled:opacity-25 max-sm:w-6.5';
+	const btn = $derived(`${compact ? 'w-6' : 'w-7 max-sm:w-6.5'} flex h-full shrink-0 cursor-pointer items-center justify-center text-base leading-none text-surface-400 transition hover:bg-surface-700 hover:text-surface-50 disabled:pointer-events-none disabled:opacity-25`);
 </script>
 
 <div role="group" aria-label={label} class="flex h-7 items-stretch overflow-hidden rounded-full border bg-surface-950/70 max-sm:h-8 {changed ? 'border-accent-500/70' : 'border-transparent'} {cls}">

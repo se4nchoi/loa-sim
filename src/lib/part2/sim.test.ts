@@ -1,34 +1,53 @@
 import { describe, expect, it } from 'vitest';
+import mira from '../upgrade-planner/fixtures/na-mira.json';
 import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
+import { itemLevel } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
-import { convertItemLevel, convertLoadout } from './convert';
-import { averageItemLevel, gearAt, gemLook, initBuild } from './sim';
+import { bestLines, convertAccessory, convertLoadout, convertSlots, type Part2SlotId } from './convert';
+import { averageItemLevel, gemLook, initBuild } from './sim';
 
-describe('gearAt', () => {
-	it('names every converted T4 piece as the official table does', () => {
-		for (let lv = 1601; lv <= 1800; lv++) {
-			const piece = convertItemLevel(lv)!;
-			expect(gearAt(piece.itemLevel)).toEqual(piece);
-		}
+const dealer = soulshan as unknown as Loadout;
+
+describe('initBuild', () => {
+	const out = convertLoadout(dealer);
+	it('converts to the same as the loadout until edited', () => {
+		const b = initBuild(dealer);
+		expect(convertSlots(b)).toEqual(out.slots);
+		expect(averageItemLevel(convertSlots(b))).toBe(out.itemLevel);
+		expect(itemLevel(b)).toBeCloseTo(dealer.itemLevel, 2);
 	});
-	it('stops at Uncommon and at Ancient Refine 5', () => {
-		expect(gearAt(100)).toMatchObject({ grade: 'uncommon', refine: 0, itemLevel: 1675 });
-		expect(gearAt(9999)).toMatchObject({ grade: 'ancient', refine: 5, itemLevel: 1825 });
+	it('doesn’t touch the loadout when edited', () => {
+		const b = initBuild(dealer);
+		b.gear.head!.honing = 0;
+		b.bracelet!.length = 0;
+		b.accessories.neck!.lines.length = 0;
+		b.engravings[0].slot = 0;
+		expect(convertLoadout(dealer)).toEqual(out);
 	});
 });
 
-describe('initBuild', () => {
-	const out = convertLoadout(soulshan as unknown as Loadout);
-	it('starts at the converted loadout', () => {
-		const b = initBuild(out);
-		expect(averageItemLevel(b.slots)).toBe(out.itemLevel);
+describe('edited gear', () => {
+	const at = (b: ReturnType<typeof initBuild>, id: Part2SlotId) => convertSlots(b).find((s) => s.id === id)!;
+	it('moves the pieces its item level sets, and no others', () => {
+		const b = initBuild(dealer);
+		const before = convertSlots(b);
+		b.gear.head!.honing = 25;
+		const moved = convertSlots(b).filter((s, i) => s.piece!.itemLevel !== before[i].piece!.itemLevel);
+		expect(moved.map((s) => s.id).sort()).toEqual(['head', 'neck']);
+		expect(at(b, 'head')).toMatchObject({ honing: 25, piece: { grade: 'ancient', itemLevel: 1815 } });
 	});
-	it('doesn’t touch the converted loadout when edited', () => {
-		const b = initBuild(out);
-		b.slots[0].piece = gearAt(1825);
-		b.engravings[0].slot = 0;
-		expect(initBuild(out).slots[0].piece).toEqual(out.slots[0].piece);
-		expect(out.engravings[0].slot).toBe(7);
+	it('follows a Sidereal weapon’s evolution', () => {
+		const b = initBuild(mira as unknown as Loadout);
+		b.sidereal!.evolution = 10;
+		expect(at(b, 'weapon')).toMatchObject({ honing: 25, elgic: 4, piece: { itemLevel: 1865 } });
+	});
+	it('gives the best scroll for the best lines', () => {
+		const grade = (role: 'dps' | 'support', slot: 'neck' | 'ear1' | 'finger1', family: 'neck' | 'ear' | 'finger') =>
+			convertAccessory(slot, { grade: 'ancient', lines: bestLines(family, role) }, role).result;
+		for (const [slot, family] of [['neck', 'neck'], ['ear1', 'ear'], ['finger1', 'finger']] as const) {
+			expect(grade('dps', slot, family)).toEqual({ kind: 'scroll', grade: 1 });
+			expect(grade('support', slot, family)).toEqual({ kind: 'scroll', grade: family === 'ear' ? 2 : 1 });
+		}
 	});
 });
 
