@@ -5,7 +5,7 @@ import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import { SIDEREAL_STAGES } from '../upgrade-planner/sidereal-data';
 import { gemParts } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
-import { convertGems, convertItemLevel, convertLoadout, honeFirst, scrollFor, STONE_SLOTS, type Part2SlotId, type RolledLine } from './convert';
+import { convertGems, convertItemLevel, convertLoadout, scrollFor, STONE_SLOTS, type Part2SlotId, type RolledLine } from './convert';
 
 const dealer = soulshan as unknown as Loadout;
 const slot = (l: Loadout, id: Part2SlotId) => convertLoadout(l).slots.find((s) => s.id === id)!;
@@ -54,14 +54,6 @@ describe('a real dealer', () => {
 		l.items!.at(-1)!.id = 1;
 		expect(slot(l, 'vambraces').honing).toBeNull();
 	});
-	it('previews one more honing level per piece', () => {
-		const steps = honeFirst(dealer);
-		expect(steps[0]).toMatchObject({ source: 'weapon', honing: 25, slots: 6, now: { itemLevel: 1810 }, next: { itemLevel: 1815 }, gain: 30 / 16 });
-		expect(steps.find((s) => s.source === 'hand')).toMatchObject({ next: { grade: 'ancient', itemLevel: 1800 }, slots: 2 });
-		const maxed = structuredClone(dealer);
-		maxed.items!.find((i) => i.slot === 'weapon')!.data.honing = 25;
-		expect(honeFirst(maxed).some((s) => s.source === 'weapon')).toBe(false);
-	});
 	it('averages the 16 slots into the new item level', () => {
 		const { slots, itemLevel } = convertLoadout(dealer);
 		expect(itemLevel).toBeCloseTo(slots.reduce((n, s) => n + s.piece!.itemLevel, 0) / 16, 9);
@@ -92,7 +84,6 @@ describe('Sidereal weapons', () => {
 		const l = mira as unknown as Loadout;
 		expect(slot(l, 'weapon')).toMatchObject({ honing: 20, elgic: 3, piece: { grade: 'sidereal', itemLevel: 1735 } });
 		expect(slot(l, 'belt').piece).toMatchObject({ grade: 'relic', itemLevel: 1785 });
-		expect(honeFirst(l).some((s) => s.source === 'weapon')).toBe(false);
 	});
 	it('gives the other pieces as a +25 weapon from item level 1800', () => {
 		const l = structuredClone(mira) as unknown as Loadout;

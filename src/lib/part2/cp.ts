@@ -9,7 +9,8 @@
 import { astrogemTotals, coreStates } from '../upgrade-planner/upgrades';
 import { initSimState } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
-import type { Part2Loadout, Part2SlotId } from './convert';
+import type { Part2SlotId } from './convert';
+import type { Part2Build } from './sim';
 
 const SCALE = 0.001781;
 /** Error to show with an estimate, in %. */
@@ -46,8 +47,8 @@ const ENGRAVINGS: Record<number, readonly [number, number, number]> = {
 	1299: [13.2, 17.33, 22.23], 1253: [13.98, 16.98, 22.23], 1288: [14.64, 17.43, 22.12], 1297: [13.81, 16.81, 22.05], 1249: [14.48, 17.26, 21.95],
 	1141: [13.99, 16.95, 21.82], 1121: [14.82, 17.23, 21.44], 1300: [14.32, 16.71, 20.91]
 };
-/** CP % per gem. Lower levels aren't published. */
-const GEMS: Record<number, number> = { 7: 4, 8: 4.62, 9: 5.27, 10: 5.9 };
+/** CP % per gem, whichever slot it's in; an empty slot adds nothing. Lower levels aren't published. */
+const GEMS: Record<number, number> = { 7: 4, 8: 4.62, 9: 5.27, 10: 5.9, 11: 6.5, 12: 6.87 };
 /** Astrogem option id → % per level: Attack Power, Additional Damage, Boss Damage. */
 const ASTROGEMS: Record<number, number> = { 2001: 6.5 / 120, 2002: 9.7 / 120, 2003: 13 / 120 };
 const CORE = { order: { base: 2.486, ancient: 0.99, point: 0.15 }, chaos: { base: 3.99, ancient: 0.77, point: 0.23 } };
@@ -60,11 +61,11 @@ export type Part2Cp =
 	| { missing: string };
 
 /** Without infusion scrolls: they're items, applied by hand after the update. */
-export function part2Cp(l: Loadout, out: Part2Loadout): Part2Cp {
+export function part2Cp(l: Loadout, out: Part2Build): Part2Cp {
 	if (l.battlePoint.isSupport) return { missing: 'support values' };
 	const state = initSimState(l);
 	if (state.sidereal) return { missing: 'Sidereal weapon stats' };
-	if (out.itemLevel === null || out.slots.some((s) => s.honing === null)) return { missing: 'gear in this snapshot' };
+	if (out.slots.some((s) => !s.piece || s.honing === null)) return { missing: 'gear in this snapshot' };
 	if (state.skins.bonus === null) return { missing: 'skins in this snapshot' };
 
 	let mainStat = OTHER_MAIN_STAT, weaponPower = 0, amp = 0;
@@ -84,9 +85,10 @@ export function part2Cp(l: Loadout, out: Part2Loadout): Part2Cp {
 		if (!v) return { missing: `${e.name} value` };
 		cp *= factor(v[0] + ((v[1] - v[0]) * e.books) / 4 + ((v[2] - v[1]) * e.slot) / 7);
 	}
-	for (const g of out.gems.brilliant) {
-		if (!GEMS[g.level]) return { missing: `Lv. ${g.level} gem value` };
-		cp *= factor(GEMS[g.level]) ** g.count;
+	for (const level of out.gems) {
+		if (!level) continue;
+		if (!GEMS[level]) return { missing: `Lv. ${level} gem value` };
+		cp *= factor(GEMS[level]);
 	}
 	const cores = coreStates(l);
 	if (cores.length < 6) return { missing: 'cores in this snapshot' };

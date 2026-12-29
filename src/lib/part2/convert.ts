@@ -20,6 +20,7 @@ import { engravingStates } from '../upgrade-planner/upgrades';
 import { ACCESSORY_LINES, TIERS, type AccessoryFamily, type Tier } from '../upgrade-planner/tables';
 import { SUPPORT_ACCESSORY_LINES } from '../upgrade-planner/support';
 import type { ItemStat, Loadout } from '../upgrade-planner/types';
+import { averageItemLevel } from './sim';
 
 export type Part2Grade = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'relic' | 'ancient' | 'sidereal';
 
@@ -316,7 +317,7 @@ export function convertLoadout(l: Loadout): Part2Loadout {
 	const rolled = l.items?.find((i) => i.slot === 'bracelet')?.data.stats?.some((s) => (s as { fixed?: boolean }).fixed === false);
 	return {
 		slots,
-		itemLevel: slots.every((s) => s.piece) ? slots.reduce((sum, s) => sum + s.piece!.itemLevel, 0) / slots.length : null,
+		itemLevel: averageItemLevel(slots),
 		engravings,
 		scrolls: ACCESSORY_SLOTS.flatMap((slot) => convertAccessory(l, slot) ?? []),
 		sigilScroll: l.items?.some((i) => i.slot === 'bracelet') ? !!rolled : null,
@@ -332,38 +333,4 @@ export function convertLoadout(l: Loadout): Part2Loadout {
 function vambracesHoning(l: Loadout, read: number | undefined): number | null {
 	if (read !== undefined) return read;
 	return l.items?.some((i) => i.slot === 'bracer' || i.slot === 'vambrace') ? null : 0;
-}
-
-export interface HoneFirst {
-	source: HoningSlot;
-	/** Honing level after the step. */
-	honing: number;
-	now: Part2Piece;
-	next: Part2Piece;
-	/** Slots this piece sets, and what one step adds to the average item level. */
-	slots: number;
-	gain: number;
-}
-
-const MAX_HONING = 25;
-
-/** The loadout with one piece honed a level further. */
-export const withHoning = (l: Loadout, slot: HoningSlot, honing: number): Loadout => ({
-	...l,
-	items: l.items?.map((i) => (i.slot === slot ? { ...i, data: { ...i.data, honing } } : i))
-});
-
-/** One more honing level per piece before the update: what its slots become, biggest item level gain first. */
-export function honeFirst(l: Loadout): HoneFirst[] {
-	const { gear, sidereal } = initSimState(l);
-	return [...new Set(SLOT_SOURCES.map((s) => s.source))]
-		.flatMap((source): HoneFirst[] => {
-			const g = gear[source];
-			if (!g || g.honing >= MAX_HONING || (source === 'weapon' && sidereal)) return [];
-			const [now, next] = [g, { ...g, honing: g.honing + 1 }].map((x) => convertItemLevel(gearItemLevel(x)));
-			if (!now || !next || next.itemLevel <= now.itemLevel) return [];
-			const slots = SLOT_SOURCES.filter((s) => s.source === source).length;
-			return [{ source, honing: g.honing + 1, now, next, slots, gain: ((next.itemLevel - now.itemLevel) * slots) / SLOT_SOURCES.length }];
-		})
-		.sort((a, b) => b.gain - a.gain);
 }

@@ -64,7 +64,7 @@
 		</div>
 	</div>
 	{#if saved.loadout}
-		<Part2View loadout={saved.loadout} />
+		{#key saved}<Part2View loadout={saved.loadout} character={characterKey(saved)} />{/key}
 	{:else}
 		<p class="text-surface-300">This character has no Ark Passive loadout with combat power data yet.</p>
 	{/if}
