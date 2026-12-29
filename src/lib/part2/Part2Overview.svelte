@@ -47,7 +47,6 @@
 		if (sigil) out.sigil = sigilContents(sigil, role);
 		return out;
 	});
-	const effects = (c: ScrollContents) => c.lines.map((l) => `${l.name} +${l.pct.toFixed(2)}%`).join('\n');
 
 	const stone = $derived(STONE_SLOTS[build.stone]);
 	/** Slot 1 at the top, then clockwise. */
@@ -68,9 +67,9 @@
 
 {#snippet slot(s: Part2Slot, right: boolean)}
 	{@const infusion = infusions[s.id]}
-	<li class="flex h-13 min-w-0 items-center gap-2.5 max-sm:gap-2 {right ? 'flex-row-reverse text-right' : ''} {s.id === 'weapon' || s.id === 'sigil' ? 'mt-3 box-content border-t border-surface-700/70 pt-3' : ''}" title={infusion && effects(infusion)}>
+	<li class="flex min-h-13 min-w-0 flex-wrap content-start items-center gap-x-2.5 gap-y-1 max-sm:gap-x-2 lg:flex-nowrap {right ? 'flex-row-reverse text-right' : ''} {s.id === 'weapon' || s.id === 'sigil' ? 'mt-3 border-t border-surface-700/70 pt-3' : ''}">
 		<ItemIcon src={part2Icon(loadout, s)} grade={s.piece ? GRADES[s.piece.grade].index : undefined} size="size-11 max-sm:size-10" />
-		<div class="min-w-0 flex-1 leading-tight">
+		<div class="min-w-0 flex-1 leading-tight {right ? 'lg:w-28 lg:flex-none' : ''}">
 			<div class="truncate text-xs text-surface-300">{s.name}</div>
 			{#if s.piece}
 				<div class="text-sm font-bold tabular-nums"><span style:color={GRADES[s.piece.grade].color}>{s.piece.itemLevel}</span>{#if typeof s.honing === 'number'}<span class="ml-1.5">+{s.honing}</span>{/if}</div>
@@ -79,6 +78,11 @@
 				<div class="text-sm font-bold">–</div>
 			{/if}
 		</div>
+		{#if infusion}
+			<ul class="basis-full text-[11px] leading-tight text-accent-200 tabular-nums lg:w-40 lg:basis-auto" aria-label="{s.name} infusion">
+				{#each infusion.lines as line, i (i)}<li class="flex justify-end gap-2 lg:justify-between"><span>{line.name}</span><span class="font-semibold">+{line.pct.toFixed(2)}%</span></li>{/each}
+			</ul>
+		{/if}
 	</li>
 {/snippet}
 
@@ -93,9 +97,10 @@
 	<!-- All panels share one cell, so switching tabs doesn't change the height. -->
 	<div class="grid px-4 py-4 *:col-start-1 *:row-start-1 *:min-w-0 max-sm:px-3">
 		<div role="tabpanel" id="part2-panel-0" aria-labelledby="part2-tab-0" class={tab === 'Equipment' ? '' : 'invisible'}>
-			<div class="mx-auto grid max-w-4xl grid-cols-2 gap-x-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
-				<ul class="flex min-w-0 flex-col gap-1.5" aria-label="Weapons and armor">{#each side(LEFT) as s (s.id)}{@render slot(s, false)}{/each}</ul>
-				<div class="flex flex-col items-center justify-center gap-3 text-center max-md:col-span-2 max-md:row-start-1 max-md:mb-3 max-md:flex-row">
+			<!-- Both sides share rows, so an accessory's effects keep its neighbour in line. -->
+			<div class="mx-auto grid max-w-5xl grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1fr)]">
+				<ul class="row-span-8 grid min-w-0 grid-rows-subgrid" aria-label="Weapons and armor">{#each side(LEFT) as s (s.id)}{@render slot(s, false)}{/each}</ul>
+				<div class="flex flex-col items-center justify-center gap-3 text-center max-md:col-span-2 max-md:row-start-1 max-md:mb-2 max-md:flex-row md:row-span-8">
 					{#if classIconUrl(loadout.classId)}<img src={classIconUrl(loadout.classId)} alt="" class="size-40 opacity-80 max-md:size-12" />{/if}
 					<div class="text-lg font-bold max-md:hidden">{className(loadout.classId)}</div>
 					<dl class="grid grid-cols-[auto_auto] gap-x-3 text-left text-xs whitespace-nowrap tabular-nums">
@@ -103,7 +108,7 @@
 						<dt class="text-surface-400">Accessories, artifacts</dt><dd class="text-right font-semibold">{average(RIGHT)}</dd>
 					</dl>
 				</div>
-				<ul class="flex min-w-0 flex-col gap-1.5" aria-label="Accessories and artifacts">{#each side(RIGHT) as s (s.id)}{@render slot(s, true)}{/each}</ul>
+				<ul class="row-span-8 grid min-w-0 grid-rows-subgrid" aria-label="Accessories and artifacts">{#each side(RIGHT) as s (s.id)}{@render slot(s, true)}{/each}</ul>
 			</div>
 		</div>
 
