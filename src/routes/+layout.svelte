@@ -26,7 +26,7 @@
 	const tabs = [
 		{ href: '/', label: 'Characters', active: (p: string) => p === '/' },
 		{ href: '/sim', label: 'Simulator', active: (p: string) => p.startsWith('/sim') || p.startsWith('/character') || p.startsWith('/s/') },
-		{ href: '/part2', label: 'Part 2', active: (p: string) => p.startsWith('/part2') }
+		{ href: '/part2', label: 'Part 2', isNew: true, active: (p: string) => p.startsWith('/part2') }
 	];
 </script>
 
@@ -45,16 +45,17 @@
 	<!-- Fixed height: the phone CP bar docks right under it (top-12). -->
 	<header class="sticky top-0 z-50 h-12 bg-neutral-900/80 shadow-sm shadow-neutral-800 backdrop-blur">
 		<nav class="mx-auto flex h-full max-w-[1680px] items-stretch gap-1 px-4 text-sm font-semibold">
-			<a href="/" class="mr-4 flex items-center text-base whitespace-nowrap hover:opacity-80">loa-sim</a>
+			<a href="/" class="mr-4 flex items-center text-base max-sm:mr-1 whitespace-nowrap hover:opacity-80">loa-sim</a>
 			{#each tabs as t (t.href)}
 				{@const on = t.active(page.url.pathname)}
 				<a
 					href={t.href}
 					onclick={(event) => openTab(event, t.href)}
-					class="flex items-center border-b-2 px-3 transition {on ? 'border-accent-500 text-surface-50' : 'border-transparent text-surface-300 hover:text-surface-50'}"
+					class="flex items-center border-b-2 px-3 whitespace-nowrap transition max-sm:px-2 {on ? 'border-accent-500 text-surface-50' : 'border-transparent text-surface-300 hover:text-surface-50'}"
 					aria-current={on ? 'page' : undefined}
 				>
 					{t.label}
+					{#if t.isNew}<span class="ml-1.5 rounded-full bg-yellow-400 px-1.5 py-0.5 text-[10px] leading-none font-bold text-neutral-950 max-sm:ml-1">New</span>{/if}
 				</a>
 			{/each}
 		</nav>
