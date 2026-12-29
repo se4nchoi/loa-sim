@@ -1,5 +1,6 @@
 // What can be changed before the conversion, and by how much. Pure; the page holds the state.
 
+import { initSimState, type SimCore } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
 import { convertLoadout, readCurrent, STONE_SLOTS, type CurrentGear, type Part2Engraving, type Part2Loadout } from './convert';
 
@@ -10,11 +11,13 @@ export const GEM_SLOTS = 11;
 /** 11 and 12 are Radiant. */
 export const MAX_GEM = 12;
 
-/** The current gear, stone and engraving books. */
+/** The current gear, stone, engraving books and Ark Grid. */
 export interface Part2Build extends CurrentGear {
 	/** Index in STONE_SLOTS; -1 raises no slot. */
 	stone: number;
 	engravings: Omit<Part2Engraving, 'slot'>[];
+	/** Carries over; edited with the simulator's own card. */
+	arkGrid: SimCore[];
 }
 
 /** A copy, so edits don't reach the loadout. */
@@ -23,7 +26,8 @@ export function initBuild(l: Loadout): Part2Build {
 	return structuredClone({
 		...readCurrent(l),
 		stone: stone?.result ? STONE_SLOTS.indexOf(stone.result) : -1,
-		engravings: engravings.map(({ id, name, books }) => ({ id, name, books }))
+		engravings: engravings.map(({ id, name, books }) => ({ id, name, books })),
+		arkGrid: initSimState(l).arkGrid
 	});
 }
 

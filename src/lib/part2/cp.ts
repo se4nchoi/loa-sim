@@ -7,7 +7,8 @@
 //   16 supports: median 0.7%, 90% within 2.5%, worst 2.7%
 // KR has a balance patch on 2027-01-06: check the values again after it.
 
-import { ACCESSORY_SLOTS } from '../upgrade-planner/simulate';
+import { ACCESSORY_SLOTS, initSimState, optionLevel, simCoreInfo, simCorePoints, type SimCore } from '../upgrade-planner/simulate';
+import { CORE_BREAKPOINTS } from '../upgrade-planner/tables';
 import { astrogemTotals, coreStates } from '../upgrade-planner/upgrades';
 import type { Loadout } from '../upgrade-planner/types';
 import { convertAccessory, convertSlots, roleOf, slotLevel, STONE_SLOTS, type AccessoryRole, type Part2SlotId } from './convert';
@@ -64,7 +65,7 @@ const ASTROGEMS: Record<number, readonly [pct: number, exponent: number]> = {
 	2001: [6.5 / 120, 1], 2002: [9.7 / 120, 1], 2003: [13 / 120, 1],
 	2011: [6.3 / 120, 1.11], 2012: [20 / 120, 0.5295], 2013: [15.6 / 120, 0.8273]
 };
-/** Per core point and per ancient core (ln). */
+/** Per core point and per ancient core (ln). The points were fitted on active cores; below 10P a core does nothing. */
 const CORES = { order: { point: 0.001453, ancient: 0.009879 }, chaos: { point: 0.002302, ancient: 0.007684 }, support: { point: 0.00234, ancient: 0.00817 } };
 /** A dealer's Chaos Star core other than Weapon. */
 const ATTACK_STAR = 0.00865;
@@ -74,6 +75,14 @@ const PHASE_PCT = { accessory: 0.0778, sigil: 0.233 };
 
 const ln = (pct: number) => Math.log1p(pct / 100);
 const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
+
+/** The equipped Ark Grid; kept, as the grid card's previews ask for it many times per edit. */
+const equippedGrids = new WeakMap<Loadout, SimCore[]>();
+function equippedGrid(l: Loadout): SimCore[] {
+	let grid = equippedGrids.get(l);
+	if (!grid) equippedGrids.set(l, (grid = initSimState(l).arkGrid));
+	return grid;
+}
 
 export type CpPart = 'gear' | 'honing' | 'gems' | 'engravings' | 'stone' | 'arkGrid' | 'scrolls';
 export type Part2Cp =
@@ -128,11 +137,16 @@ export function part2Cp(l: Loadout, build: Part2Build, gems: readonly number[]):
 		stone += ln(pct + v[2] * slot) - ln(pct);
 	}
 
-	const { levels } = astrogemTotals(l);
+	const equipped = { arkGrid: equippedGrid(l) };
+	const levels = Object.fromEntries(Object.entries(astrogemTotals(l).levels)
+		.map(([id, level]) => [id, level + optionLevel(build.arkGrid, Number(id)) - optionLevel(equipped.arkGrid, Number(id))]));
 	// The tooltip cuts to two decimals; the small addend absorbs floating point error.
 	const tooltip = (id: number, pct: number) => Math.floor((levels[id] ?? 0) * pct * 100 + 1e-9) / 100;
 	let arkGrid = sum(Object.keys(levels).map(Number).map((id) => { const o = ASTROGEMS[id]; return o ? o[1] * ln(tooltip(id, o[0])) : 0; }));
-	const cores = coreStates(l);
+	const cores = coreStates(l).map((c) => ({
+		info: simCoreInfo(c.info, build.arkGrid.find((x) => x.id === c.id)),
+		points: simCorePoints(l, build, equipped, c.id)
+	})).filter((c) => c.points >= CORE_BREAKPOINTS[0]);
 	for (const { info, points } of cores) {
 		const v = CORES[support ? 'support' : info.attr];
 		arkGrid += points * v.point + (info.grade === 'ancient' ? v.ancient : 0);

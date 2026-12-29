@@ -49,6 +49,16 @@ describe('part 2 CP', () => {
 		const grudge = (stone: number) => ok(run(dealer, (b) => { b.engravings = [{ id: 1118, name: 'Grudge', books: 4 }]; b.stone = stone; })).cp;
 		expect(grudge(0) / grudge(-1)).toBeCloseTo(1.2625 / 1.21, 6);
 	});
+	it('follows the Ark Grid', () => {
+		for (const l of [dealer, support]) {
+			const own = ok(run(l)).cp;
+			const cut = ok(run(l, (b) => { for (const c of b.arkGrid) for (const g of c.gems) g.opts = []; }));
+			expect(cut.cp).toBeLessThan(own);
+			// Without astrogems every core falls below 10P and does nothing.
+			expect(part(run(l, (b) => { for (const c of b.arkGrid) c.gems = []; }), 'arkGrid')).toBe(0);
+			expect(ok(run(l, (b) => { for (const c of b.arkGrid) c.grade = 'relic'; })).cp).toBeLessThanOrEqual(own);
+		}
+	});
 	it('names what it can’t count', () => {
 		const swap = (id: number, name: string) => run(dealer, (b) => { b.engravings[4] = { id, name, books: 4 }; });
 		expect(ok(swap(1303, 'Precise Dagger')).gaps).toEqual(['Precise Dagger counted as a typical engraving']);

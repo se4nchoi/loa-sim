@@ -7,7 +7,7 @@ import { CORE_WILLPOWER } from './tables';
 import type { Loadout } from './types';
 import type { CoreState } from './upgrades';
 
-type ScoreEdit = (edit: (s: SimState) => void) => number;
+export type ScoreEdit = (edit: (s: SimState) => void) => number;
 
 /** Candidate searches replace the same field each time; snapshot the UI only once per search. */
 export function maxScore(l: Loadout, snapshot: SimState, base: SimState): ScoreEdit {

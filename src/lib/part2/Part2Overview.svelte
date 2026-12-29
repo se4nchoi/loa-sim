@@ -5,9 +5,10 @@
 	import { className } from '../upgrade-planner/class-names';
 	import { coreLook, engravingIcon, iconUrl } from '../upgrade-planner/icons';
 	import ItemIcon from '../upgrade-planner/sim/ItemIcon.svelte';
-	import { ACCESSORY_SLOTS } from '../upgrade-planner/simulate';
+	import { initSimState, ACCESSORY_SLOTS, optionLevel, simCoreInfo, simCorePoints } from '../upgrade-planner/simulate';
+	import { ASTROGEM_OPTION_NAMES } from '../upgrade-planner/tables';
 	import type { Loadout } from '../upgrade-planner/types';
-	import { coreStates } from '../upgrade-planner/upgrades';
+	import { astrogemTotals, coreLabel, coreStates } from '../upgrade-planner/upgrades';
 	import { convertAccessory, roleOf, slotLevel, STONE_SLOTS, type Part2Slot, type Part2SlotId } from './convert';
 	import { GRADES, part2Icon } from './looks';
 	import { scrollContents, sigilContents, sigilGrade, type ScrollContents } from './scrolls';
@@ -53,7 +54,15 @@
 	const PENTAGON = ['left-1/2 top-0', 'left-[84%] top-[27%]', 'left-[72%] top-[66%]', 'left-[28%] top-[66%]', 'left-[16%] top-[27%]'];
 	const GEM_ROWS = [[0, 4], [4, 7], [7, 11]] as const;
 	const filled = $derived(Array.from({ length: GEM_SLOTS }, (_, i) => gems[i] ?? 0));
-	const cores = $derived(coreStates(loadout));
+	const equipped = $derived(initSimState(loadout));
+	const cores = $derived(coreStates(loadout).map((c) => {
+		const info = simCoreInfo(c.info, build.arkGrid.find((x) => x.id === c.id));
+		return { id: c.id, info, label: coreLabel(info), points: simCorePoints(loadout, build, equipped, c.id) };
+	}));
+	/** The astrogem options that count for this role. */
+	const options = $derived(Object.entries(astrogemTotals(loadout).levels).map(([id, level]) => ({
+		name: ASTROGEM_OPTION_NAMES[Number(id)], level: level + optionLevel(build.arkGrid, Number(id)) - optionLevel(equipped.arkGrid, Number(id))
+	})));
 	const COLUMNS = [{ attr: 'order', name: 'Order', color: 'text-amber-300' }, { attr: 'chaos', name: 'Chaos', color: 'text-sky-300' }] as const;
 </script>
 
@@ -143,6 +152,9 @@
 							{/each}
 						</ul>
 					{/each}
+					<dl class="col-span-2 mt-6 grid gap-x-6 gap-y-2 border-t border-surface-700/70 pt-4 text-sm sm:grid-cols-3">
+						{#each options as o (o.name)}<div class="flex justify-between gap-2"><dt class="text-surface-300">{o.name}</dt><dd class="font-bold tabular-nums">Lv. {o.level}</dd></div>{/each}
+					</dl>
 				</div>
 			{:else}
 				<p class="text-sm text-surface-400">No cores</p>

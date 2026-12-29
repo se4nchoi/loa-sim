@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import { astrogemWillpower } from '../arkgrid-optimize';
-	import { maxArkGridCore, maxScore } from '../sim-max';
+	import { maxArkGridCore, maxScore, type ScoreEdit } from '../sim-max';
 	import { astrogemEfficiencyChoices, astrogemTypeChoices, setAstrogemEfficiency, setAstrogemType } from '../astrogem-edit';
 	import { formatPct } from '../format';
 	import { ASTROGEM_ITEMS, ASTROGEM_KINDS } from '../game-data';
@@ -30,7 +30,8 @@
 		cores,
 		loadout,
 		delta,
-		preview
+		preview,
+		score = () => maxScore(loadout, $state.snapshot(sim), $state.snapshot(base))
 	}: {
 		sim: SimState;
 		base: SimState;
@@ -38,12 +39,14 @@
 		loadout: Loadout;
 		delta: SectionDelta;
 		preview: PreviewEdit;
+		/** What Max searches by; the simulated CP unless given. */
+		score?: () => ScoreEdit;
 	} = $props();
 
 	const role = getContext<() => RoleTables>('loa-sim:role');
 	const support = $derived(role().support);
 	function maxCore(core: CoreState, gi?: number) {
-		maxArkGridCore(loadout, sim, core, maxScore(loadout, $state.snapshot(sim), $state.snapshot(base)), gi);
+		maxArkGridCore(loadout, sim, core, score(), gi);
 	}
 	/** Astrogem options that score for this role (dealer: Atk./Add./Boss; support: Ally Dmg / Brand / Ally Atk.). */
 	const SCORING = $derived(new Set(role().astrogemOptions));

@@ -11,7 +11,8 @@
 			'Item stats are the base. The other parts multiply it and share what they add together.',
 			'Damage engravings too rare to measure count as a typical one.',
 			'A Sidereal weapon’s bonus counts only at Elgic 4 +5.',
-			'The Ark Grid stays as it is.'
+			'The Ark Grid carries over. Core points count evenly from 10P up.',
+			'Core options count the same, except a dealer’s Chaos Star.'
 		] },
 		{ part: 'Equipment', points: [
 			'Your equipped gear is the best you own. The game takes the highest item level per slot.',

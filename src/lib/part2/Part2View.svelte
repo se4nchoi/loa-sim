@@ -1,8 +1,12 @@
 <!-- A character's gear and what part 2 replaces it with (convert.ts). The current side is editable. -->
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { setContext, untrack } from 'svelte';
 	import Segmented from '../upgrade-planner/sim/Segmented.svelte';
-	import { itemLevel } from '../upgrade-planner/simulate';
+	import { roleOf as roleTables } from '../upgrade-planner/roles';
+	import SimArkGrid from '../upgrade-planner/sim/SimArkGrid.svelte';
+	import type { PreviewEdit } from '../upgrade-planner/sim/ui';
+	import { initSimState, itemLevel, simulate, type SimState } from '../upgrade-planner/simulate';
+	import { coreStates } from '../upgrade-planner/upgrades';
 	import type { Loadout } from '../upgrade-planner/types';
 	import { convertLoadout, convertSlots, roleOf } from './convert';
 	import { part2Cp } from './cp';
@@ -33,7 +37,29 @@
 	const cpNow = $derived(loadout.combatPower?.score);
 	const cpColor = $derived(roleOf(loadout) === 'support' ? 'text-green-400' : 'text-red-400');
 
-	let tab = $state<'convert' | 'overview'>('convert');
+	// The simulator's Ark Grid card, scored by part 2 CP.
+	const sim = $derived(initSimState(loadout));
+	const cores = $derived(coreStates(loadout));
+	const gridSim: SimState = { ...untrack(() => sim), get arkGrid() { return build.arkGrid; }, set arkGrid(v) { build.arkGrid = v; } };
+	const cpOf = (b: Part2Build) => { const r = part2Cp(loadout, b, gems); return 'cp' in r ? r.cp : 0; };
+	const cpThen = $derived('cp' in cp ? cp.cp : 0);
+	/** % CP over `from`; 0 without an estimate. */
+	const pct = (to: number, from: number) => (from ? (to / from - 1) * 100 : 0);
+	const preview: PreviewEdit = (mutate) => {
+		const s = { ...sim, arkGrid: $state.snapshot(build.arkGrid) };
+		mutate(s);
+		return pct(cpOf({ ...build, arkGrid: s.arkGrid }), cpThen);
+	};
+	/** Part 2 CP can't tell most core options apart, so part 1 CP breaks ties. */
+	const gridScore = () => {
+		const b = $state.snapshot(build), s = { ...sim, arkGrid: b.arkGrid };
+		return (edit: (s: SimState) => void) => { edit(s); return cpOf({ ...b, arkGrid: s.arkGrid }) + simulate(loadout, s, sim).cp * 1e-6; };
+	};
+	const gridDelta = $derived.by(() => { const from = cpOf({ ...build, arkGrid: base.arkGrid }); return { pct: pct(cpThen, from), cp: cpThen - from }; });
+	setContext('loa-sim:role', () => roleTables(loadout));
+	setContext('loa-sim:cp', () => cpThen);
+
+	let tab = $state<'simulate' | 'overview'>('simulate');
 
 	type Part = keyof Part2Build;
 	/** Puts parts of the build back to the loaded character. */
@@ -68,12 +94,12 @@
 	</dl>
 </div>
 
-<div class="mb-4 w-fit"><Segmented label="View" value={tab} options={[{ value: 'convert', label: 'Convert' }, { value: 'overview', label: 'Overview' }]} onselect={(v) => (tab = v)} size="h-8 min-w-24 px-3 text-sm" /></div>
+<div class="mb-4 w-fit"><Segmented label="View" value={tab} options={[{ value: 'simulate', label: 'Simulate' }, { value: 'overview', label: 'Overview' }]} onselect={(v) => (tab = v)} size="h-8 min-w-24 px-3 text-sm" /></div>
 
 {#if tab === 'overview'}<Part2Overview {loadout} {build} {slots} {gems} />{/if}
 
 <!-- Hidden, not removed: the roster gem card supplies the overview's gems. -->
-<div class={tab === 'convert' ? '' : 'hidden'}>
+<div class={tab === 'simulate' ? '' : 'hidden'}>
 <div class="mb-4"><Part2Cp {cp} /></div>
 
 <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -91,5 +117,8 @@
 		<RosterGems {character} {onreload} bind:best={gems} />
 	</div>
 </div>
+{#if cores.length}
+	<div class="mt-4"><SimArkGrid bind:sim={() => gridSim, () => {}} base={{ ...sim, arkGrid: base.arkGrid }} {cores} {loadout} {preview} delta={gridDelta} score={gridScore} /></div>
+{/if}
 </div>
 </div>
