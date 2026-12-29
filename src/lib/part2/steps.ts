@@ -21,11 +21,11 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** Moves one section's changes from `from` to `to`; the Ark Grid isn't part of the growth. */
 function copySection(from: Growth, to: Growth, section: SectionId) {
-	if (section === 'engravings') Object.assign(to, { books: from.books, engravingSlots: from.engravingSlots });
+	if (section === 'engravings') Object.assign(to, { engravingOrder: from.engravingOrder, engravingAs: from.engravingAs, books: from.books, engravingSlots: from.engravingSlots });
 	else if (section === 'gems') to.gems = from.gems;
 	else if (section !== 'arkGrid') {
 		const own = new Set<string>(section === 'equipment' ? EQUIPMENT : ACCESSORIES);
-		for (const part of ['grade', 'refine', 'honing', 'refineLines', 'infusion'] as const) {
+		for (const part of ['grade', 'refine', 'honing', 'refineLines', 'special', 'infusion'] as const) {
 			const others = Object.entries(to[part]).filter(([slot]) => !own.has(slot));
 			to[part] = Object.fromEntries([...others, ...Object.entries(from[part]).filter(([slot]) => own.has(slot))]);
 		}
@@ -69,6 +69,33 @@ export function setGrade(build: Part2Build, slot: Part2SlotId, grade: NewGrade |
 	else delete build.growth.grade[slot];
 	delete build.growth.refine[slot];
 	delete build.growth.refineLines[slot];
+	delete build.growth.special[slot];
+}
+/** The special bonus of every Ancient item of a section; 0 for none. */
+export function setSpecial(build: Part2Build, section: 'equipment' | 'accessories', bonus: number) {
+	const own = new Set<string>(section === 'equipment' ? EQUIPMENT : ACCESSORIES);
+	for (const s of startSlots(build)) if (own.has(s.id) && s.piece?.grade === 'ancient') grow(build.growth.special, s.id, bonus);
+}
+
+/** Trades the engravings of two slots. Their relic levels go with them; the slots keep their levels. */
+export function swapEngravings(build: Part2Build, a: number, b: number) {
+	const order = grownEngravings(build).map((e) => e.row);
+	[order[a], order[b]] = [order[b], order[a]];
+	build.growth.engravingOrder = order.every((row, slot) => row === slot) ? [] : order;
+}
+/** `row`: the engraving's index in the character's own. */
+export function setBooks(build: Part2Build, row: number, level: number) {
+	const by = level - build.engravings[row].books;
+	if (by) build.growth.books[row] = by;
+	else delete build.growth.books[row];
+}
+/** Changes an engraving to another one at the same relic level. */
+export function setEngraving(build: Part2Build, row: number, id: number) {
+	if (id !== build.engravings[row].id) build.growth.engravingAs[row] = id;
+	else {
+		delete build.growth.engravingAs[row];
+		if ((build.growth.books[row] ?? 0) < 0) delete build.growth.books[row];
+	}
 }
 /** Every item of a section below this grade. */
 export function raiseGrade(build: Part2Build, section: 'equipment' | 'accessories', grade: NewGrade) {
@@ -130,7 +157,7 @@ export function nextSteps(build: Part2Build, gems: readonly number[], role: Acce
 		if (phase < MAX_PHASE) steps.push({ key: `phase:${slot}`, name: `${names.get(slot)} infusion phase`, from: `${phase}`, to: `${phase + 1}`, apply: (b) => infuse(b, role, slot, (x) => { x.phase = phase + 1; }) });
 	}
 	grownEngravings(build).forEach((e, i) => {
-		if (e.books < MAX_BOOKS) steps.push({ key: `books:${i}`, name: `${e.name} relic level`, from: `${e.books}`, to: `${e.books + 1}`, apply: (b) => grow(b.growth.books, i, e.books + 1 - build.engravings[i].books) });
+		if (e.books < MAX_BOOKS) steps.push({ key: `books:${e.row}`, name: `${e.name} relic level`, from: `${e.books}`, to: `${e.books + 1}`, apply: (b) => setBooks(b, e.row, e.books + 1) });
 		if (e.slot < MAX_ENGRAVING_SLOT) steps.push({ key: `slot:${i}`, name: `${e.name} slot`, from: `Lv. ${e.slot}`, to: `Lv. ${e.slot + 1}`, apply: (b) => grow(b.growth.engravingSlots, i, e.slot + 1 - slotLevel(STONE_SLOTS[build.stone], i)) });
 	});
 	// The lowest gem stands for all of them.

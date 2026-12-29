@@ -4,8 +4,8 @@ import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import type { Loadout } from '../upgrade-planner/types';
 import { roleOf } from './convert';
 import { part2Cp } from './cp';
-import { grownGems, grownSlots, initBuild, MAX_GEM, MAX_HONING, MAX_REFINE, noGrowth, type Part2Build } from './sim';
-import { bumpAll, maxSection, nextSteps, onlySection, raiseGrade, resetSection, setGrade, SECTIONS } from './steps';
+import { grownEngravings, grownGems, grownSlots, initBuild, MAX_GEM, MAX_HONING, MAX_REFINE, noGrowth, type Part2Build } from './sim';
+import { bumpAll, maxSection, nextSteps, onlySection, raiseGrade, resetSection, setBooks, setEngraving, setGrade, setSpecial, swapEngravings, SECTIONS } from './steps';
 
 const GEMS = [10, 10, 10, 9, 9, 9, 9, 8, 8, 8, 7];
 describe.each([['dealer', soulshan], ['support', brushann]])('%s', (_, json) => {
@@ -61,6 +61,44 @@ describe.each([['dealer', soulshan], ['support', brushann]])('%s', (_, json) => 
 		raiseGrade(b, 'equipment', 'ancient');
 		raiseGrade(b, 'equipment', 'relic');
 		expect(at(b).piece!.grade).toBe('ancient');
+	});
+	it('swaps two engravings with their relic levels; the slots keep theirs', () => {
+		const b = initBuild(l), before = grownEngravings(b);
+		swapEngravings(b, 0, 4);
+		const after = grownEngravings(b);
+		expect(after.map((e) => e.id)).toEqual([4, 1, 2, 3, 0].map((i) => before[i].id));
+		expect(after.map((e) => e.slot)).toEqual(before.map((e) => e.slot));
+		expect(after[0].books).toBe(before[4].books);
+		// A level set after the swap follows the engraving back.
+		setBooks(b, after[0].row, 4);
+		swapEngravings(b, 0, 4);
+		expect(b.growth.engravingOrder).toEqual([]);
+		expect(grownEngravings(b)[4]).toMatchObject({ id: before[4].id, books: 4 });
+	});
+	it('changes an engraving at its relic level, which can then go down to 0', () => {
+		const b = initBuild(l), own = grownEngravings(b)[0], to = 1118;
+		setEngraving(b, 0, to);
+		expect(grownEngravings(b)[0]).toMatchObject({ id: to, name: 'Grudge', books: own.books, minBooks: 0 });
+		setBooks(b, 0, 0);
+		expect(grownEngravings(b)[0].books).toBe(0);
+		setEngraving(b, 0, own.id);
+		expect(grownEngravings(b)).toEqual(grownEngravings(base));
+	});
+	it('makes only Ancient items special, not a Sidereal weapon', () => {
+		const b = initBuild(l);
+		raiseGrade(b, 'equipment', 'ancient');
+		const plain = cp(b);
+		b.growth.special.head = 10;
+		// KR's #1 dealer gains 0.42% from it in lopec.kr's simulator, on a similar spread of items.
+		expect((cp(b) / plain - 1) * 100).toBeGreaterThan(0.35);
+		expect((cp(b) / plain - 1) * 100).toBeLessThan(0.5);
+		setSpecial(b, 'equipment', 6);
+		expect(grownSlots(b).filter((s) => s.special).length).toBe(8);
+		setGrade(b, 'head', null);
+		expect(grownSlots(b).find((s) => s.id === 'head')!.special).toBeUndefined();
+		b.sidereal = { evolution: 10, infusion: 3, advanced: 40 };
+		b.growth.special.weapon = 10;
+		expect(grownSlots(b).find((s) => s.id === 'weapon')!.special).toBeUndefined();
 	});
 	it('splits and resets the changes by section', () => {
 		const b = maxed();

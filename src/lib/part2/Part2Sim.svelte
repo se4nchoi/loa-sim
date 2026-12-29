@@ -1,24 +1,25 @@
 <!-- The part 2 character, every part of it upgradable from what the conversion gives. Slots are laid out like the game's
      character window (KR game guide, 2026-12-23): armor and weapons left, accessories and artifacts right. -->
 <script lang="ts">
-	import { engravingIcon, iconUrl } from '../upgrade-planner/icons';
+	import { iconUrl } from '../upgrade-planner/icons';
 	import HScroll from '../upgrade-planner/sim/HScroll.svelte';
 	import ItemIcon from '../upgrade-planner/sim/ItemIcon.svelte';
 	import LinePicker from '../upgrade-planner/sim/LinePicker.svelte';
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import { btn, btnAccent, ROLL_COLORS, type PickOption, type SectionDelta } from '../upgrade-planner/sim/ui';
 	import type { Loadout } from '../upgrade-planner/types';
-	import { convertSlots, roleOf, slotLevel, STONE_SLOTS, type Part2Slot, type Part2SlotId } from './convert';
+	import { convertSlots, roleOf, type Part2Slot, type Part2SlotId } from './convert';
 	import { GRADES, part2Icon } from './looks';
+	import Part2SimEngravings from './Part2SimEngravings.svelte';
 	import PillStepper from './PillStepper.svelte';
 	import { hasRefineEffects, REFINE_ROLLS, refineEffects, refineLines, refineValue, type RefineLine } from './refine';
 	import { emptyInfusion, INFUSION_CHOICES, infusionsOf, infusionValue, KR_AVERAGE, MAX_PHASE, scrollInfusions, type Infusion, type InfusionSlot } from './scrolls';
 	import SetAll from './SetAll.svelte';
 	import {
-		canRefine, gemLook, grownEngravings, grownGems, grownSlots, MAX_BOOKS, MAX_ENGRAVING_SLOT, MAX_GEM, MAX_HONING, MAX_REFINE,
-		NEW_GRADES, newGrades, startSlots, type NewGrade, type Part2Build
+		canRefine, gemLook, grownGems, grownSlots, MAX_GEM, MAX_HONING, MAX_REFINE,
+		NEW_GRADES, newGrades, SPECIAL_BONUSES, startSlots, type NewGrade, type Part2Build
 	} from './sim';
-	import { ACCESSORIES, bumpAll, EQUIPMENT, grow, infuse, maxSection, raiseGrade, resetSection, setGrade, setRefineLines, type SectionId } from './steps';
+	import { ACCESSORIES, bumpAll, EQUIPMENT, grow, infuse, maxSection, raiseGrade, resetSection, setGrade, setRefineLines, setSpecial, type SectionId } from './steps';
 
 	let { loadout, build = $bindable(), base, gems, sections, preview }: {
 		loadout: Loadout; build: Part2Build; /** Before any edit. */ base: Part2Build; /** What each section's changes add. */ sections: Record<SectionId, SectionDelta>; /** The levels the roster's gems fill the 11 slots with. */ gems: readonly number[];
@@ -61,6 +62,7 @@
 	type Gear = 'equipment' | 'accessories';
 	const bump = (what: 'refine' | 'honing' | 'phase', section: Gear, name: string) => [-1, 1].map((by) => ({ label: by < 0 ? '−1' : '+1', title: `Every ${name} ${by < 0 ? '−1' : '+1'}`, run: () => bumpAll(build, role, what, section, by) }));
 	const grades = (section: Gear) => NEW_GRADES.map((g) => ({ label: GRADES[g].label, title: `Every item to at least ${GRADES[g].label}`, color: GRADES[g].color, run: () => raiseGrade(build, section, g) }));
+	const specials = (section: Gear) => [0, ...SPECIAL_BONUSES].map((bonus) => ({ label: bonus ? `${bonus}%` : 'Off', title: bonus ? `Every Ancient item special, +${bonus}% base stats` : 'No special items', run: () => setSpecial(build, section, bonus) }));
 	const refineRolls = (ids: readonly Part2SlotId[]) => REFINE_ROLLS.map((label, roll) => ({
 		label, title: `Every refine effect to ${label}`, color: INFUSION_COLORS[roll],
 		run: () => { for (const id of ids) setRefineLines(build, id, (line) => ({ effect: line?.effect ?? 'attack', roll })); }
@@ -69,15 +71,6 @@
 		label, title: `Every infusion effect to ${label}`, color: INFUSION_COLORS[roll],
 		run: () => { for (const id of ACCESSORIES) infuse(build, role, id, (x) => { x.lines = x.lines.map((line) => ({ effect: line?.effect ?? 'power', roll })); }); }
 	}));
-
-	const engravings = $derived(grownEngravings(build));
-	const stone = $derived(STONE_SLOTS[build.stone]);
-	function maxEngravings() {
-		for (const [i, e] of build.engravings.entries()) {
-			grow(build.growth.books, i, MAX_BOOKS - e.books);
-			grow(build.growth.engravingSlots, i, MAX_ENGRAVING_SLOT - slotLevel(stone, i));
-		}
-	}
 
 	const GEM_ROWS = [[0, 4], [4, 7], [7, 11]] as const;
 	const gemLevels = $derived(grownGems(build, gems));
@@ -130,15 +123,27 @@
 		{@const lines = refineLines(s, build.growth.refineLines[s.id])}
 		{@const open = !!opened[s.id]}
 		<div class="col-span-full flex min-w-0 flex-col gap-1">
+			<div class="flex gap-2">
 			<button type="button" aria-expanded={open} aria-label="{s.name} refine effects"
-				class="flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-xs border px-2.5 text-xs text-surface-300 transition hover:border-surface-500 hover:bg-surface-800 hover:text-surface-50 {build.growth.refineLines[s.id] ? 'border-accent-500/70' : 'border-surface-800'}"
+				class="flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xs border px-2.5 text-xs whitespace-nowrap max-sm:gap-1.5 max-sm:px-2 text-surface-300 transition hover:border-surface-500 hover:bg-surface-800 hover:text-surface-50 {build.growth.refineLines[s.id] ? 'border-accent-500/70' : 'border-surface-800'}"
 				onclick={() => (opened[s.id] = !open)}>
 				Refine effects
 				<span class="ml-auto flex gap-1" aria-hidden="true">
-					{#each { length: MAX_REFINE }, i (i)}<span class="h-2 w-4 rounded-full {i < lines.length ? '' : 'border border-surface-700'}" style:background-color={i < lines.length ? (lines[i] ? INFUSION_COLORS[lines[i].roll] : ROLL_COLORS.none) : undefined}></span>{/each}
+					{#each { length: MAX_REFINE }, i (i)}<span class="h-2 w-4 rounded-full max-sm:w-2 {i < lines.length ? '' : 'border border-surface-700'}" style:background-color={i < lines.length ? (lines[i] ? INFUSION_COLORS[lines[i].roll] : ROLL_COLORS.none) : undefined}></span>{/each}
 				</span>
 				<svg class="size-3 text-surface-400 transition-transform {open ? 'rotate-180' : ''}" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 4l4 4 4-4z" /></svg>
 			</button>
+			{#if s.piece?.grade === 'ancient'}
+				<span class="-mr-0.5 self-center text-xs text-surface-400 max-sm:hidden">Special</span>
+				<div role="group" aria-label="{s.name} special item" class="flex shrink-0 divide-x divide-surface-700 overflow-hidden rounded-xs border {s.special ? 'border-accent-500/70' : 'border-surface-800'}">
+					{#each SPECIAL_BONUSES as bonus (bonus)}
+						<button type="button" aria-pressed={s.special === bonus} title="Special item, +{bonus}% base stats"
+							class="w-10 cursor-pointer text-xs tabular-nums transition max-sm:w-9 {s.special === bonus ? 'bg-accent-500/20 font-semibold text-accent-200 hover:bg-accent-500/30' : 'text-surface-400 hover:bg-surface-800 hover:text-surface-50'}"
+							onclick={() => grow(build.growth.special, s.id, s.special === bonus ? 0 : bonus)}>{bonus}%</button>
+					{/each}
+				</div>
+			{/if}
+			</div>
 			{#if open}
 				{#each lines as line, i (i)}
 					{@const v = line && refineValue(s.id, i, line, role)}
@@ -164,17 +169,22 @@
 <SimCard title="Equipment" delta={sections.equipment}>
 	{#snippet actions()}{@render cardActions(() => maxSection(build, role, 'equipment'), 'equipment')}{/snippet}
 	{#snippet toolbar()}
-		<HScroll class="gap-x-4 gap-y-1.5 sm:flex-wrap">
-			<SetAll name="Grade" actions={grades('equipment')} />
-			<SetAll name="Refine" actions={bump('refine', 'equipment', 'refine')} />
-			<SetAll name="Honing" actions={bump('honing', 'equipment', 'honing')} />
-			<SetAll name="Refine effects" actions={refineRolls(EQUIPMENT)} />
-		</HScroll>
+		<div class="flex min-w-0 flex-col gap-1.5">
+			<HScroll class="gap-x-4 gap-y-1.5 sm:flex-wrap">
+				<SetAll name="Grade" actions={grades('equipment')} />
+				<SetAll name="Special" actions={specials('equipment')} />
+				<SetAll name="Refine effects" actions={refineRolls(EQUIPMENT)} />
+			</HScroll>
+			<HScroll class="gap-x-4 gap-y-1.5 sm:flex-wrap">
+				<SetAll name="Refine" actions={bump('refine', 'equipment', 'refine')} />
+				<SetAll name="Honing" actions={bump('honing', 'equipment', 'honing')} />
+			</HScroll>
+		</div>
 	{/snippet}
 	<ul class="-my-2.5 divide-y divide-neutral-950">
 		{#each EQUIPMENT as id (id)}
 			{@const s = slots.get(id)!}
-			<li class="grid grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-x-3 gap-y-2 py-2.5">
+			<li class="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] items-center gap-x-2 sm:grid-cols-[minmax(0,1fr)_6.5rem_6.5rem] sm:gap-x-3 gap-y-2 py-2.5">
 				{@render item(s)}
 				{@render refine(s)}
 				{#if typeof s.honing === 'number'}
@@ -189,20 +199,7 @@
 </section>
 
 <section id="part2-engravings" aria-label="Engravings" class="min-w-0 scroll-mt-(--sim-sticky-top) max-xl:order-3">
-<SimCard title="Engravings" delta={sections.engravings}>
-	{#snippet actions()}{@render cardActions(maxEngravings, 'engravings')}{/snippet}
-	<ul class="-my-2.5 divide-y divide-neutral-950">
-		{#each engravings as e, i (e.id)}
-			{@const books = build.engravings[i].books}
-			{@const slot = slotLevel(stone, i)}
-			<li class="grid grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-x-3 py-2.5">
-				<div class="flex min-w-0 items-center gap-2.5"><img src={engravingIcon(e.id)} alt="" class="size-10 rounded-full" /><span class="min-w-0 truncate text-sm font-semibold max-sm:whitespace-normal" title={e.name}>{e.name}</span></div>
-				<div class={label}>Relic Lv.<PillStepper compact class="mt-0.5" bind:value={() => e.books, (v) => grow(build.growth.books, i, v - books)} min={books} max={MAX_BOOKS} changed={e.books !== books} label={`${e.name} relic level`} /></div>
-				<div class={label}>Slot Lv.<PillStepper compact class="mt-0.5" bind:value={() => e.slot, (v) => grow(build.growth.engravingSlots, i, v - slot)} min={slot} max={MAX_ENGRAVING_SLOT} changed={e.slot !== slot} label={`${e.name} slot level`} /></div>
-			</li>
-		{/each}
-	</ul>
-</SimCard>
+<Part2SimEngravings bind:build {role} {base} delta={sections.engravings} {preview} />
 </section>
 
 <section id="part2-gems" aria-label="Gems" class="min-w-0 scroll-mt-(--sim-sticky-top) max-xl:order-4">
@@ -219,7 +216,7 @@
 				{#each gemLevels.slice(from, to) as lv, j (j)}
 					{@const i = from + j}
 					{@const own = gems[i] ?? 0}
-					<li class="flex w-19 flex-col items-center gap-1.5">
+					<li class="flex w-19 flex-col items-center gap-1.5 sm:w-22">
 						<ItemIcon src={lv ? iconUrl(gemLook(lv).icon) : undefined} grade={lv ? gemLook(lv).grade : undefined} size="size-12" title={lv ? gemLook(lv).name : 'Empty'} />
 						<PillStepper compact class="w-full" bind:value={() => lv, (v) => grow(build.growth.gems, i, v - own)} min={own} max={MAX_GEM} changed={lv !== own} label={`Gem ${i + 1} level`} />
 					</li>
@@ -235,20 +232,25 @@
 <SimCard title="Accessories" delta={sections.accessories}>
 	{#snippet actions()}{@render cardActions(() => maxSection(build, role, 'accessories'), 'accessories')}{/snippet}
 	{#snippet toolbar()}
-		<HScroll class="gap-x-4 gap-y-1.5 sm:flex-wrap">
-			<SetAll name="Grade" actions={grades('accessories')} />
-			<SetAll name="Refine" actions={bump('refine', 'accessories', 'refine')} />
-			<SetAll name="Phase" actions={bump('phase', 'accessories', 'infusion phase')} />
-			<SetAll name="Infusion" actions={infusionRolls} />
-			<SetAll name="Refine effects" actions={refineRolls(ACCESSORIES)} />
-		</HScroll>
+		<div class="flex min-w-0 flex-col gap-1.5">
+			<HScroll class="gap-x-4 gap-y-1.5 sm:flex-wrap">
+				<SetAll name="Grade" actions={grades('accessories')} />
+				<SetAll name="Special" actions={specials('accessories')} />
+				<SetAll name="Refine effects" actions={refineRolls(ACCESSORIES)} />
+				<SetAll name="Infusion" actions={infusionRolls} />
+			</HScroll>
+			<HScroll class="gap-x-4 gap-y-1.5 sm:flex-wrap">
+				<SetAll name="Refine" actions={bump('refine', 'accessories', 'refine')} />
+				<SetAll name="Phase" actions={bump('phase', 'accessories', 'infusion phase')} />
+			</HScroll>
+		</div>
 	{/snippet}
 	<ul class="-my-2.5 divide-y divide-neutral-950">
 		{#each ACCESSORIES as slot (slot)}
 			{@const s = slots.get(slot)!}
 			{@const x = infused[slot] ?? EMPTY}
 			{@const from = given[slot] ?? EMPTY}
-			<li class="grid grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-x-3 gap-y-2 py-2.5">
+			<li class="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] items-center gap-x-2 sm:grid-cols-[minmax(0,1fr)_6.5rem_6.5rem] sm:gap-x-3 gap-y-2 py-2.5">
 				{@render item(s)}
 				{@render refine(s)}
 				<div class={label}>Phase<PillStepper compact class="mt-0.5" bind:value={() => x.phase, (v) => infuse(build, role, slot, (n) => (n.phase = v))} min={1} max={MAX_PHASE} changed={x.phase !== from.phase} label={`${s.name} infusion phase`} /></div>

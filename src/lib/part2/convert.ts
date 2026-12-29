@@ -126,6 +126,8 @@ export interface Part2Slot {
 	honing?: number | null;
 	/** New Elgic Infusion level, on a Sidereal weapon. */
 	elgic?: number | null;
+	/** % added to a special Ancient item's base stats. */
+	special?: number;
 }
 
 /** In the order of the game's equipment window: armor, then the weapons; accessories, then the artifacts. */
@@ -263,7 +265,7 @@ export function convertAccessory(slot: AccessorySlot, { grade, lines }: CurrentA
 // --- Ability stone → engraving slots ------------------------------------------------------------
 
 const DPS_ENGRAVINGS = new Set([1255, 1288, 1249, 1238, 1254, 1168, 1253, 1245, 1300, 1121, 1298, 1299, 1111, 1107, 1110, 1141, 1118, 1247, 1303, 1295, 1296, 1297]);
-const SUPPORT_ENGRAVINGS = new Set([1255, 1134, 1142, 1251, 1236, 1140, 1301, 1109, 1240, 1167, 1241]);
+export const SUPPORT_ENGRAVINGS = new Set([1255, 1134, 1142, 1251, 1236, 1140, 1301, 1109, 1240, 1167, 1241]);
 
 /** Every stone result the rules list, best first: levels of its two engravings → slots raised, and to which level. */
 export const STONE_SLOTS: readonly { levels: readonly [number, number]; slots: number; level: number; extra?: boolean }[] = [

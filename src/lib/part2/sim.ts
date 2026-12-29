@@ -2,6 +2,7 @@
 
 import { initSimState, type SimCore } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
+import { engravingName } from '../upgrade-planner/upgrades';
 import { convertLoadout, convertSlots, readCurrent, slotLevel, STONE_SLOTS, type CurrentGear, type Part2Engraving, type Part2Loadout, type Part2Slot, type Part2SlotId } from './convert';
 import type { RefineLine } from './refine';
 import type { Infusion, InfusionSlot } from './scrolls';
@@ -26,6 +27,10 @@ export const NEW_GRADES = Object.keys(NEW_ITEM_LEVEL) as NewGrade[];
 export const newGrades = (s: Part2Slot): NewGrade[] =>
 	!s.piece || s.piece.grade === 'sidereal' || s.piece.grade === 'ancient' ? [] : s.piece.grade === 'relic' ? ['ancient'] : NEW_GRADES;
 
+/** Base stat bonuses a special Ancient item can have, in % (KR items and lopec.kr's simulator, 2026-12-29). A Sidereal weapon can't
+ *  have one. Refining a normal item with a special one passes the bonus on (KR notice 13623). */
+export const SPECIAL_BONUSES = [3, 6, 10] as const;
+
 /** What is upgraded after the update: levels on top of what the conversion gives. */
 export interface Growth {
 	/** Slots whose converted item is replaced; `refine` then counts from the new item's 0. */
@@ -36,13 +41,20 @@ export interface Growth {
 	refineLines: Partial<Record<Part2SlotId, (RefineLine | null)[]>>;
 	/** Slots infused by hand, instead of what their scroll gives. */
 	infusion: Partial<Record<InfusionSlot, Infusion>>;
-	/** Relic levels and slot levels, by engraving slot. */
+	/** Special Ancient items' bonus in %; ignored on other grades. */
+	special: Partial<Record<Part2SlotId, number>>;
+	/** Which of the character's engravings (index in `engravings`) sits in each slot; empty for the order they came in. */
+	engravingOrder: number[];
+	/** Engravings changed to another one: index → engraving id. */
+	engravingAs: Record<number, number>;
+	/** Relic levels by engraving (index); below 0 only on a changed one, whose own books aren't known. */
 	books: Record<number, number>;
+	/** Slot levels by engraving slot; they stay when engravings swap. */
 	engravingSlots: Record<number, number>;
 	/** By gem slot. */
 	gems: Record<number, number>;
 }
-export const noGrowth = (): Growth => ({ grade: {}, refine: {}, honing: {}, refineLines: {}, infusion: {}, books: {}, engravingSlots: {}, gems: {} });
+export const noGrowth = (): Growth => ({ grade: {}, refine: {}, honing: {}, refineLines: {}, infusion: {}, special: {}, engravingOrder: [], engravingAs: {}, books: {}, engravingSlots: {}, gems: {} });
 
 /** The current gear, stone, engraving books and Ark Grid. */
 export interface Part2Build extends CurrentGear {
@@ -86,15 +98,31 @@ export function grownSlots(build: Part2Build): Part2Slot[] {
 			grown.piece = { ...s.piece!, refine: level, itemLevel: s.piece!.itemLevel + (level - s.piece!.refine) * REFINE_ITEM_LEVEL };
 		}
 		if (typeof s.honing === 'number' && honing[s.id]) grown.honing = Math.min(MAX_HONING, s.honing + honing[s.id]!);
+		const special = build.growth.special[s.id];
+		if (special && grown.piece?.grade === 'ancient') grown.special = special;
 		return grown;
 	});
 }
-/** Relic level of each engraving and level of its slot. */
-export const grownEngravings = (build: Part2Build) => build.engravings.map((e, i) => ({
-	...e,
-	books: Math.min(MAX_BOOKS, e.books + (build.growth.books[i] ?? 0)),
-	slot: Math.min(MAX_ENGRAVING_SLOT, slotLevel(STONE_SLOTS[build.stone], i) + (build.growth.engravingSlots[i] ?? 0))
-}));
+export interface GrownEngraving extends Part2Engraving {
+	/** Its index in the character's engravings. */
+	row: number;
+	/** The lowest relic level it can be set to. */
+	minBooks: number;
+}
+/** By slot: the engraving in it, its relic level and the slot's level. */
+export function grownEngravings(build: Part2Build): GrownEngraving[] {
+	const { engravingOrder: order, engravingAs, books, engravingSlots } = build.growth;
+	return build.engravings.map((_, slot) => {
+		const row = order.length === build.engravings.length ? order[slot] : slot;
+		const own = build.engravings[row], id = engravingAs[row] ?? own.id;
+		return {
+			id, row, name: id === own.id ? own.name : engravingName(id),
+			books: Math.min(MAX_BOOKS, Math.max(0, own.books + (books[row] ?? 0))),
+			minBooks: id === own.id ? own.books : 0,
+			slot: Math.min(MAX_ENGRAVING_SLOT, slotLevel(STONE_SLOTS[build.stone], slot) + (engravingSlots[slot] ?? 0))
+		};
+	});
+}
 /** `gems`: the 11 levels the roster's gems fill. */
 export const grownGems = (build: Part2Build, gems: readonly number[]) =>
 	Array.from({ length: GEM_SLOTS }, (_, i) => Math.min(MAX_GEM, (gems[i] ?? 0) + (build.growth.gems[i] ?? 0)));

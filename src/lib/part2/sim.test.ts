@@ -61,7 +61,7 @@ describe('growth', () => {
 	it('changes nothing until something is upgraded', () => {
 		const b = initBuild(dealer);
 		expect(grownSlots(b)).toEqual(convertSlots(b));
-		expect(grownEngravings(b)).toEqual(convertLoadout(dealer).engravings);
+		expect(grownEngravings(b)).toMatchObject(convertLoadout(dealer).engravings);
 	});
 	it('adds to what the conversion gives, up to the caps', () => {
 		const b = initBuild(dealer);

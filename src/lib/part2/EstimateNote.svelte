@@ -20,12 +20,15 @@
 			'Where the NA and KR rules differ, KR’s are used.',
 			'Refining adds 5 item level per level.',
 			'A Relic item can’t be upgraded to Ancient. A new Ancient one replaces it at refine 0; honing and infusion stay on the slot.',
+			'A special item’s +3, +6 or +10% raises its base stats. It’s a rare drop, so Max and Next Upgrades leave it out.',
 			'Each refine level gives Ancient gear and Elgic 4 weapons one effect. A transferred item’s are taken as Low Attack Power, as on nearly all KR ones.'
 		] },
 		{ part: 'Engravings', points: [
 			'Your equipped stone is your best one.',
 			'Its levels fill the slots from the top down.',
-			'You keep the same 5 engravings.'
+			'You keep the same 5 engravings.',
+			'An engraving changed in the simulator keeps the relic level of the one it replaces.',
+			'Every support engraving counts the same.'
 		] },
 		{ part: 'Infusion scrolls', points: [
 			'Accessories are quality 67 or higher. lostark.bible doesn’t list quality.',

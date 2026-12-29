@@ -53,6 +53,8 @@ const ENGRAVINGS: Record<number, readonly [none: number, books: number, slot: nu
 /** Damage engravings too rare in the samples to measure; they count as a typical one. */
 const TYPICAL_ENGRAVING = [14, 17, 5.25, 0] as const;
 const UNMEASURED = new Set([1303, 1238, 1110, 1111]);
+/** Dealer engravings the estimate has a value for. */
+export const DEALER_ENGRAVINGS: readonly number[] = [...Object.keys(ENGRAVINGS).map(Number), ...UNMEASURED];
 /** Any support engraving (ln). */
 const SUPPORT_ENGRAVING = { none: 0.11545, books: 0.0242, slot: 0.04414 };
 
@@ -115,7 +117,7 @@ export function part2Cp(l: Loadout, build: Part2Build, gems: readonly number[]):
 	if (slots.some((s) => s.piece!.itemLevel < MIN_STAT_LEVEL)) return { missing: `Needs every part 2 item at ${MIN_STAT_LEVEL}+` };
 	let mainStat = 0, weaponPower = 0, amp = 0;
 	for (const s of slots) {
-		const stat = slotStat(s.id, s.piece!.itemLevel);
+		const stat = slotStat(s.id, s.piece!.itemLevel) * (1 + (s.special ?? 0) / 100);
 		if (WEAPON_POWER_SLOTS.has(s.id)) weaponPower += stat;
 		else mainStat += stat;
 		amp += (s.id === 'weapon' || s.id === 'vambraces' ? AMP_WEAPON : AMP_ARMOR)[s.honing ?? 0];
