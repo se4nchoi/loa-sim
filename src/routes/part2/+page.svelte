@@ -39,7 +39,7 @@
 </script>
 
 <svelte:head>
-	<title>{saved ? `${saved.name} · ` : ''}Part 2 preview | loa-sim</title>
+	<title>{saved ? `${saved.name} · ` : ''}Part 2 | loa-sim</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -58,9 +58,8 @@
 			<span class="rounded-xs bg-surface-900 px-2 py-0.5">{saved.region === 'NA' ? 'North America' : saved.region}</span>
 			{#if saved.loadout}<span class="rounded-xs bg-surface-900 px-2 py-0.5">{className(saved.loadout.classId)}</span>{/if}
 		</div>
-		<h1 class="text-3xl font-bold">{saved.name} <span class="text-xl font-semibold whitespace-nowrap text-surface-300">after part 2</span></h1>
+		<h1 class="text-3xl font-bold">{saved.name} <span class="text-xl font-semibold whitespace-nowrap text-surface-300">in part 2</span></h1>
 		<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-surface-300">
-			<a class="underline hover:text-surface-50" href={`/sim?c=${encodeURIComponent(characterKey(saved))}`}>Simulator</a>
 			<a class="underline hover:text-surface-50" href="https://www.playlostark.com/en-gb/news/articles/part-2-changes-gear-growth-systems" target="_blank" rel="noopener">Official rules</a>
 		</div>
 	</div>

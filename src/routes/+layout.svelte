@@ -16,7 +16,7 @@
 	let hintTimer: ReturnType<typeof setTimeout>;
 	onDestroy(() => clearTimeout(hintTimer));
 	function openTab(event: MouseEvent, href: string) {
-		if (href !== '/sim' || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || loadSavedCharacter()) return;
+		if (!['/sim', '/part2'].includes(href) || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || loadSavedCharacter()) return;
 		event.preventDefault();
 		loadHint = true;
 		clearTimeout(hintTimer);
@@ -25,7 +25,8 @@
 
 	const tabs = [
 		{ href: '/', label: 'Characters', active: (p: string) => p === '/' },
-		{ href: '/sim', label: 'Simulator', active: (p: string) => p.startsWith('/sim') || p.startsWith('/part2') || p.startsWith('/character') || p.startsWith('/s/') }
+		{ href: '/sim', label: 'Simulator', active: (p: string) => p.startsWith('/sim') || p.startsWith('/character') || p.startsWith('/s/') },
+		{ href: '/part2', label: 'Part 2', active: (p: string) => p.startsWith('/part2') }
 	];
 </script>
 
@@ -59,7 +60,7 @@
 		</nav>
 	</header>
 	<div role="status" aria-live="polite" aria-atomic="true" class="pointer-events-none fixed top-14 left-1/2 z-[60] -translate-x-1/2">
-		{#if loadHint}<p class="whitespace-nowrap rounded-sm border border-neutral-700 bg-surface-900 px-4 py-2 text-sm text-surface-200 shadow-lg shadow-black/30">Load a character first to simulate !</p>{/if}
+		{#if loadHint}<p class="whitespace-nowrap rounded-sm border border-neutral-700 bg-surface-900 px-4 py-2 text-sm text-surface-200 shadow-lg shadow-black/30">Load a character first !</p>{/if}
 	</div>
 
 	<MovedNotice />

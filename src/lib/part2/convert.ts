@@ -16,6 +16,7 @@ import {
 	ACCESSORY_SLOTS, familyOf, gearItemLevel, gemParts, initSimState, lineOf, type AccessorySlot, type GemPart
 } from '../upgrade-planner/simulate';
 import { STONE_LEVEL_NODES } from '../upgrade-planner/stones';
+import { engravingStates } from '../upgrade-planner/upgrades';
 import { ACCESSORY_LINES, TIERS, type AccessoryFamily, type Tier } from '../upgrade-planner/tables';
 import { SUPPORT_ACCESSORY_LINES } from '../upgrade-planner/support';
 import type { ItemStat, Loadout } from '../upgrade-planner/types';
@@ -97,23 +98,24 @@ export interface Part2Slot {
 	elgic?: number | null;
 }
 
+/** In the order of the game's equipment window: armor, then the weapons; accessories, then the artifacts. */
 export const SLOT_SOURCES: readonly { id: Part2SlotId; name: string; group: Part2Slot['group']; source: HoningSlot }[] = [
-	{ id: 'weapon', name: 'Weapon', group: 'gear', source: 'weapon' },
-	{ id: 'vambraces', name: 'Vambraces', group: 'gear', source: 'weapon' },
 	{ id: 'head', name: 'Head', group: 'gear', source: 'head' },
 	{ id: 'shoulder', name: 'Shoulder', group: 'gear', source: 'shoulder' },
 	{ id: 'upper_body', name: 'Chest', group: 'gear', source: 'upper_body' },
 	{ id: 'lower_body', name: 'Pants', group: 'gear', source: 'lower_body' },
-	{ id: 'hand', name: 'Gloves', group: 'gear', source: 'hand' },
 	{ id: 'belt', name: 'Belt', group: 'gear', source: 'weapon' },
-	{ id: 'halidom', name: 'Halidom', group: 'accessory', source: 'weapon' },
-	{ id: 'sigil', name: 'Sigil', group: 'accessory', source: 'weapon' },
+	{ id: 'hand', name: 'Gloves', group: 'gear', source: 'hand' },
+	{ id: 'weapon', name: 'Weapon', group: 'gear', source: 'weapon' },
+	{ id: 'vambraces', name: 'Vambraces', group: 'gear', source: 'weapon' },
 	{ id: 'neck', name: 'Necklace', group: 'accessory', source: 'head' },
-	{ id: 'ear1', name: 'Earrings', group: 'accessory', source: 'shoulder' },
-	{ id: 'ear2', name: 'Earrings', group: 'accessory', source: 'upper_body' },
-	{ id: 'finger1', name: 'Ring', group: 'accessory', source: 'lower_body' },
-	{ id: 'finger2', name: 'Ring', group: 'accessory', source: 'hand' },
-	{ id: 'bracelet', name: 'Bracelet', group: 'accessory', source: 'weapon' }
+	{ id: 'ear1', name: 'Earring 1', group: 'accessory', source: 'shoulder' },
+	{ id: 'ear2', name: 'Earring 2', group: 'accessory', source: 'upper_body' },
+	{ id: 'finger1', name: 'Ring 1', group: 'accessory', source: 'lower_body' },
+	{ id: 'finger2', name: 'Ring 2', group: 'accessory', source: 'hand' },
+	{ id: 'bracelet', name: 'Bracelet', group: 'accessory', source: 'weapon' },
+	{ id: 'sigil', name: 'Sigil', group: 'accessory', source: 'weapon' },
+	{ id: 'halidom', name: 'Halidom', group: 'accessory', source: 'weapon' }
 ];
 
 // --- Accessories → Magick Infusion Scrolls ------------------------------------------------------
@@ -186,7 +188,6 @@ export interface Part2Scroll {
 	result: ScrollResult;
 }
 
-const SCROLL_NAMES: Record<AccessoryFamily, string> = { neck: 'Necklace', ear: 'Earrings', finger: 'Ring' };
 const lineName = (key: string) => (key === 'max_hp' ? 'Max HP' : (lineOf(key)?.name ?? 'Other'));
 
 function convertAccessory(l: Loadout, slot: AccessorySlot): Part2Scroll | null {
@@ -203,7 +204,7 @@ function convertAccessory(l: Loadout, slot: AccessorySlot): Part2Scroll | null {
 	const best = order
 		.map((role) => ({ role, result: grade && item.data.type === 'tier4_accessory' ? scrollFor(role, family, grade, lines) : ({ kind: 'unclear' } as ScrollResult) }))
 		.reduce((a, b) => (rank(b.result) < rank(a.result) ? b : a));
-	return { slot, name: SCROLL_NAMES[family], lines: lines.map((x) => ({ name: lineName(x.key), tier: x.tier })), ...best };
+	return { slot, name: SLOT_SOURCES.find((s) => s.id === slot)!.name, lines: lines.map((x) => ({ name: lineName(x.key), tier: x.tier })), ...best };
 }
 
 // --- Ability stone → engraving slots ------------------------------------------------------------
@@ -269,8 +270,20 @@ const KARMA_TOKENS_FROM = 22;
 
 // --- All of it ----------------------------------------------------------------------------------
 
+export interface Part2Engraving {
+	id: number;
+	name: string;
+	/** Relic level, 0–4 (5 books each); legendary books no longer count. */
+	books: number;
+	/** Slot upgrade level, 0–7. Slots belong to the position, so this is only one way to fill them. */
+	slot: number;
+}
+
 export interface Part2Loadout {
 	slots: Part2Slot[];
+	/** Average of the 16 slots; null while any is unknown. */
+	itemLevel: number | null;
+	engravings: Part2Engraving[];
 	scrolls: Part2Scroll[];
 	/** The equipped bracelet becomes a Sigil scroll (its grade, 1–21, has no published table); false without rolled effects. */
 	sigilScroll: boolean | null;
@@ -295,12 +308,19 @@ export function convertLoadout(l: Loadout): Part2Loadout {
 		const honing = s.id === 'belt' ? 0 : s.id === 'vambraces' ? vambracesHoning(l, state.bracer?.honing) : (state.gear[s.source]?.honing ?? null);
 		return { ...base, piece, honing };
 	});
+	const stone = convertStone(l);
+	const order = (l.engravings ?? []).map((e) => e.id);
+	const engravings = engravingStates(l)
+		.toSorted((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+		.map((e, i): Part2Engraving => ({ id: e.id, name: e.name, books: Math.max(0, e.col), slot: stone?.result && i < stone.result.slots ? stone.result.level : 0 }));
 	const rolled = l.items?.find((i) => i.slot === 'bracelet')?.data.stats?.some((s) => (s as { fixed?: boolean }).fixed === false);
 	return {
 		slots,
+		itemLevel: slots.every((s) => s.piece) ? slots.reduce((sum, s) => sum + s.piece!.itemLevel, 0) / slots.length : null,
+		engravings,
 		scrolls: ACCESSORY_SLOTS.flatMap((slot) => convertAccessory(l, slot) ?? []),
 		sigilScroll: l.items?.some((i) => i.slot === 'bracelet') ? !!rolled : null,
-		stone: convertStone(l),
+		stone,
 		// Not state.gems: those don't carry the tier.
 		gems: convertGems(gemParts(l)),
 		karma: ([['Evolution', state.karma.evolution], ['Enlightenment', state.karma.enlightenment], ['Leap', state.karma.leap]] as const)
@@ -314,9 +334,36 @@ function vambracesHoning(l: Loadout, read: number | undefined): number | null {
 	return l.items?.some((i) => i.slot === 'bracer' || i.slot === 'vambrace') ? null : 0;
 }
 
-/** What one more honing level before the update adds to a slot's new item level; null at the end of the table. */
-export function nextHoning(slot: Part2Slot): Part2Piece | null {
-	if (slot.sourceItemLevel === null || slot.piece?.grade === 'sidereal') return null;
-	const next = convertItemLevel(slot.sourceItemLevel + 5);
-	return next && slot.piece && next.itemLevel > slot.piece.itemLevel ? next : null;
+export interface HoneFirst {
+	source: HoningSlot;
+	/** Honing level after the step. */
+	honing: number;
+	now: Part2Piece;
+	next: Part2Piece;
+	/** Slots this piece sets, and what one step adds to the average item level. */
+	slots: number;
+	gain: number;
+}
+
+const MAX_HONING = 25;
+
+/** The loadout with one piece honed a level further. */
+export const withHoning = (l: Loadout, slot: HoningSlot, honing: number): Loadout => ({
+	...l,
+	items: l.items?.map((i) => (i.slot === slot ? { ...i, data: { ...i.data, honing } } : i))
+});
+
+/** One more honing level per piece before the update: what its slots become, biggest item level gain first. */
+export function honeFirst(l: Loadout): HoneFirst[] {
+	const { gear, sidereal } = initSimState(l);
+	return [...new Set(SLOT_SOURCES.map((s) => s.source))]
+		.flatMap((source): HoneFirst[] => {
+			const g = gear[source];
+			if (!g || g.honing >= MAX_HONING || (source === 'weapon' && sidereal)) return [];
+			const [now, next] = [g, { ...g, honing: g.honing + 1 }].map((x) => convertItemLevel(gearItemLevel(x)));
+			if (!now || !next || next.itemLevel <= now.itemLevel) return [];
+			const slots = SLOT_SOURCES.filter((s) => s.source === source).length;
+			return [{ source, honing: g.honing + 1, now, next, slots, gain: ((next.itemLevel - now.itemLevel) * slots) / SLOT_SOURCES.length }];
+		})
+		.sort((a, b) => b.gain - a.gain);
 }
