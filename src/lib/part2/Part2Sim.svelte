@@ -16,9 +16,9 @@
 	import SetAll from './SetAll.svelte';
 	import {
 		canRefine, gemLook, grownEngravings, grownGems, grownSlots, MAX_BOOKS, MAX_ENGRAVING_SLOT, MAX_GEM, MAX_HONING, MAX_REFINE,
-		type Part2Build
+		NEW_GRADES, newGrades, startSlots, type NewGrade, type Part2Build
 	} from './sim';
-	import { ACCESSORIES, bumpAll, EQUIPMENT, grow, infuse, maxSection, resetSection, setRefineLines, type SectionId } from './steps';
+	import { ACCESSORIES, bumpAll, EQUIPMENT, grow, infuse, maxSection, raiseGrade, resetSection, setGrade, setRefineLines, type SectionId } from './steps';
 
 	let { loadout, build = $bindable(), base, gems, sections, preview }: {
 		loadout: Loadout; build: Part2Build; /** Before any edit. */ base: Part2Build; /** What each section's changes add. */ sections: Record<SectionId, SectionDelta>; /** The levels the roster's gems fill the 11 slots with. */ gems: readonly number[];
@@ -26,7 +26,8 @@
 	} = $props();
 
 	const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-	const start = $derived(new Map(convertSlots(build).map((s) => [s.id, s])));
+	const converted = $derived(new Map(convertSlots(build).map((s) => [s.id, s])));
+	const start = $derived(new Map(startSlots(build).map((s) => [s.id, s])));
 	const slots = $derived(new Map(grownSlots(build).map((s) => [s.id, s])));
 
 	const role = $derived(roleOf(loadout));
@@ -59,6 +60,7 @@
 
 	type Gear = 'equipment' | 'accessories';
 	const bump = (what: 'refine' | 'honing' | 'phase', section: Gear, name: string) => [-1, 1].map((by) => ({ label: by < 0 ? '−1' : '+1', title: `Every ${name} ${by < 0 ? '−1' : '+1'}`, run: () => bumpAll(build, role, what, section, by) }));
+	const grades = (section: Gear) => NEW_GRADES.map((g) => ({ label: GRADES[g].label, title: `Every item to at least ${GRADES[g].label}`, color: GRADES[g].color, run: () => raiseGrade(build, section, g) }));
 	const refineRolls = (ids: readonly Part2SlotId[]) => REFINE_ROLLS.map((label, roll) => ({
 		label, title: `Every refine effect to ${label}`, color: INFUSION_COLORS[roll],
 		run: () => { for (const id of ids) setRefineLines(build, id, (line) => ({ effect: line?.effect ?? 'attack', roll })); }
@@ -95,7 +97,19 @@
 			<div class="truncate text-xs text-surface-300">{s.name}</div>
 			{#if s.piece}
 				<div class="text-sm font-bold tabular-nums" style:color={GRADES[s.piece.grade].color}>{s.piece.itemLevel}</div>
-				<div class="truncate text-[11px] text-surface-400">{s.elgic ? `Elgic ${s.elgic}` : GRADES[s.piece.grade].label}</div>
+				{@const from = converted.get(s.id)!}
+				{@const choices = newGrades(from)}
+				{#if choices.length}
+					<!-- The native picker lies over the label: its own text is 16px on phones and would be cut off. -->
+					<div class="relative -ml-1 flex h-5 w-fit items-center gap-1 rounded-xs border px-1 text-[11px] leading-none transition hover:border-surface-400 hover:bg-surface-800 hover:text-surface-50 has-focus-visible:border-surface-200 {s.piece.grade === from.piece!.grade ? 'border-surface-700 text-surface-300' : 'border-accent-500 text-surface-100'}">
+						{GRADES[s.piece.grade].label}
+						<svg class="size-2.5 text-surface-400" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 4l4 4 4-4z" /></svg>
+						<select aria-label="{s.name} grade" title="A new item starts at refine 0. Honing and infusion stay." class="absolute inset-0 size-full cursor-pointer opacity-0"
+							bind:value={() => s.piece!.grade, (g) => setGrade(build, s.id, g === from.piece!.grade ? null : (g as NewGrade))}>
+							{#each [from.piece!.grade, ...choices] as g (g)}<option value={g}>{GRADES[g].label}</option>{/each}
+						</select>
+					</div>
+				{:else}<div class="h-5 truncate text-[11px] leading-5 text-surface-400">{s.elgic ? `Elgic ${s.elgic}` : GRADES[s.piece.grade].label}</div>{/if}
 			{:else}
 				<div class="text-sm font-bold">–</div>
 			{/if}
@@ -151,6 +165,7 @@
 	{#snippet actions()}{@render cardActions(() => maxSection(build, role, 'equipment'), 'equipment')}{/snippet}
 	{#snippet toolbar()}
 		<HScroll class="gap-x-4 gap-y-1.5 sm:flex-wrap">
+			<SetAll name="Grade" actions={grades('equipment')} />
 			<SetAll name="Refine" actions={bump('refine', 'equipment', 'refine')} />
 			<SetAll name="Honing" actions={bump('honing', 'equipment', 'honing')} />
 			<SetAll name="Refine effects" actions={refineRolls(EQUIPMENT)} />
@@ -221,6 +236,7 @@
 	{#snippet actions()}{@render cardActions(() => maxSection(build, role, 'accessories'), 'accessories')}{/snippet}
 	{#snippet toolbar()}
 		<HScroll class="gap-x-4 gap-y-1.5 sm:flex-wrap">
+			<SetAll name="Grade" actions={grades('accessories')} />
 			<SetAll name="Refine" actions={bump('refine', 'accessories', 'refine')} />
 			<SetAll name="Phase" actions={bump('phase', 'accessories', 'infusion phase')} />
 			<SetAll name="Infusion" actions={infusionRolls} />

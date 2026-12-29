@@ -1,10 +1,10 @@
 // The Part 2 simulator's sections, its set-all edits, and the single levels it can suggest next. Pure.
 
 import type { AccessoryRole, Part2SlotId } from './convert';
-import { convertSlots, slotLevel, STONE_SLOTS } from './convert';
+import { slotLevel, STONE_SLOTS } from './convert';
 import { DEFAULT_REFINE_LINE, isFocusLine, refineLines, type RefineLine } from './refine';
 import { emptyInfusion, INFUSION_LINES, infusionsOf, MAX_PHASE, scrollInfusions, type Infusion, type InfusionSlot } from './scrolls';
-import { canRefine, grownEngravings, grownGems, grownSlots, MAX_BOOKS, MAX_ENGRAVING_SLOT, MAX_GEM, MAX_HONING, MAX_REFINE, noGrowth, type Growth, type Part2Build } from './sim';
+import { canRefine, grownEngravings, grownGems, grownSlots, MAX_BOOKS, MAX_ENGRAVING_SLOT, MAX_GEM, MAX_HONING, MAX_REFINE, NEW_ITEM_LEVEL, newGrades, noGrowth, startSlots, type Growth, type NewGrade, type Part2Build } from './sim';
 
 // The game's order, top to bottom.
 export const EQUIPMENT: readonly Part2SlotId[] = ['head', 'shoulder', 'upper_body', 'belt', 'lower_body', 'hand', 'weapon', 'vambraces'];
@@ -25,7 +25,7 @@ function copySection(from: Growth, to: Growth, section: SectionId) {
 	else if (section === 'gems') to.gems = from.gems;
 	else if (section !== 'arkGrid') {
 		const own = new Set<string>(section === 'equipment' ? EQUIPMENT : ACCESSORIES);
-		for (const part of ['refine', 'honing', 'refineLines', 'infusion'] as const) {
+		for (const part of ['grade', 'refine', 'honing', 'refineLines', 'infusion'] as const) {
 			const others = Object.entries(to[part]).filter(([slot]) => !own.has(slot));
 			to[part] = Object.fromEntries([...others, ...Object.entries(from[part]).filter(([slot]) => own.has(slot))]);
 		}
@@ -62,6 +62,20 @@ export function setRefineLines(build: Part2Build, slot: Part2SlotId, edit: (line
 	else build.growth.refineLines[slot] = lines;
 }
 
+/** Replaces an item; null goes back to the converted one. Its refining doesn't carry over. */
+export function setGrade(build: Part2Build, slot: Part2SlotId, grade: NewGrade | null) {
+	if ((build.growth.grade[slot] ?? null) === grade) return;
+	if (grade) build.growth.grade[slot] = grade;
+	else delete build.growth.grade[slot];
+	delete build.growth.refine[slot];
+	delete build.growth.refineLines[slot];
+}
+/** Every item of a section below this grade. */
+export function raiseGrade(build: Part2Build, section: 'equipment' | 'accessories', grade: NewGrade) {
+	const own = new Set<string>(section === 'equipment' ? EQUIPMENT : ACCESSORIES);
+	for (const s of startSlots(build)) if (own.has(s.id) && newGrades(s).includes(grade)) setGrade(build, s.id, grade);
+}
+
 /** Adds levels to every item of a section. Refine and honing stay at or above the conversion's; phases go down to 1, as on each item. */
 export function bumpAll(build: Part2Build, role: AccessoryRole, what: 'refine' | 'honing' | 'phase', section: 'equipment' | 'accessories', by: number) {
 	const own = new Set<string>(section === 'equipment' ? EQUIPMENT : ACCESSORIES);
@@ -69,7 +83,7 @@ export function bumpAll(build: Part2Build, role: AccessoryRole, what: 'refine' |
 		for (const slot of ACCESSORIES) infuse(build, role, slot, (x) => { x.phase = Math.min(MAX_PHASE, Math.max(1, x.phase + by)); });
 		return;
 	}
-	for (const s of convertSlots(build)) {
+	for (const s of startSlots(build)) {
 		if (!own.has(s.id)) continue;
 		if (what === 'refine' && canRefine(s)) grow(build.growth.refine, s.id, Math.min(MAX_REFINE - s.piece!.refine, (build.growth.refine[s.id] ?? 0) + by));
 		if (what === 'honing' && typeof s.honing === 'number') grow(build.growth.honing, s.id, Math.min(MAX_HONING - s.honing, (build.growth.honing[s.id] ?? 0) + by));
@@ -77,12 +91,15 @@ export function bumpAll(build: Part2Build, role: AccessoryRole, what: 'refine' |
 }
 
 export function maxSection(build: Part2Build, role: AccessoryRole, section: 'equipment' | 'accessories') {
+	raiseGrade(build, section, 'ancient');
 	bumpAll(build, role, 'refine', section, MAX_REFINE);
 	if (section === 'equipment') bumpAll(build, role, 'honing', section, MAX_HONING);
 	for (const slot of section === 'equipment' ? EQUIPMENT : ACCESSORIES) setRefineLines(build, slot, (_, i) => ({ effect: isFocusLine(i) ? 'focus' : 'weapon', roll: 0 }));
 	if (section === 'accessories')
 		for (const slot of ACCESSORIES) infuse(build, role, slot, (x) => { x.phase = MAX_PHASE; x.lines = Array.from({ length: INFUSION_LINES }, () => ({ effect: 'power', roll: 0 })); });
 }
+
+const gradeName = (grade: string) => grade[0].toUpperCase() + grade.slice(1);
 
 export interface Step {
 	/** Stays the same as the level goes up. */
@@ -100,10 +117,13 @@ export function nextSteps(build: Part2Build, gems: readonly number[], role: Acce
 	for (const s of grownSlots(build)) {
 		if (canRefine(s) && s.piece!.refine < MAX_REFINE)
 			steps.push({ key: `refine:${s.id}`, name: `${s.name} refine`, from: `${s.piece!.refine}`, to: `${s.piece!.refine + 1}`, apply: (b) => grow(b.growth.refine, s.id, (growth.refine[s.id] ?? 0) + 1) });
+		// The next grade that beats the refined item it replaces.
+		const grade = newGrades(s).find((g) => NEW_ITEM_LEVEL[g] > s.piece!.itemLevel);
+		if (grade) steps.push({ key: `grade:${s.id}`, name: `${s.name} grade`, from: gradeName(s.piece!.grade), to: gradeName(grade), apply: (b) => setGrade(b, s.id, grade) });
 		if (typeof s.honing === 'number' && s.honing < MAX_HONING)
 			steps.push({ key: `honing:${s.id}`, name: `${s.name} honing`, from: `+${s.honing}`, to: `+${s.honing + 1}`, apply: (b) => grow(b.growth.honing, s.id, (growth.honing[s.id] ?? 0) + 1) });
 	}
-	const names = new Map(convertSlots(build).map((s) => [s.id, s.name]));
+	const names = new Map(startSlots(build).map((s) => [s.id, s.name]));
 	const infused = infusionsOf(build, role);
 	for (const slot of ACCESSORIES) {
 		const phase = infused[slot]?.phase ?? 1;

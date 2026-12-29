@@ -17,8 +17,19 @@ export const MAX_ENGRAVING_SLOT = 7;
 /** Every refine level, up to the last (all gear of 182 KR characters). */
 const REFINE_ITEM_LEVEL = 5;
 
+/** Grades an item can be replaced with, lowest first, and their item level at refine 0. There is no upgrade from one grade to
+ *  the next: the new item starts unrefined, while honing and infusion stay on the slot (KR notice 13623). */
+export const NEW_ITEM_LEVEL = { relic: 1775, ancient: 1800 } as const;
+export type NewGrade = keyof typeof NEW_ITEM_LEVEL;
+export const NEW_GRADES = Object.keys(NEW_ITEM_LEVEL) as NewGrade[];
+/** The grades above this item's. */
+export const newGrades = (s: Part2Slot): NewGrade[] =>
+	!s.piece || s.piece.grade === 'sidereal' || s.piece.grade === 'ancient' ? [] : s.piece.grade === 'relic' ? ['ancient'] : NEW_GRADES;
+
 /** What is upgraded after the update: levels on top of what the conversion gives. */
 export interface Growth {
+	/** Slots whose converted item is replaced; `refine` then counts from the new item's 0. */
+	grade: Partial<Record<Part2SlotId, NewGrade>>;
 	refine: Partial<Record<Part2SlotId, number>>;
 	honing: Partial<Record<Part2SlotId, number>>;
 	/** By line; a missing one is what the conversion gives (refine.ts). */
@@ -31,7 +42,7 @@ export interface Growth {
 	/** By gem slot. */
 	gems: Record<number, number>;
 }
-export const noGrowth = (): Growth => ({ refine: {}, honing: {}, refineLines: {}, infusion: {}, books: {}, engravingSlots: {}, gems: {} });
+export const noGrowth = (): Growth => ({ grade: {}, refine: {}, honing: {}, refineLines: {}, infusion: {}, books: {}, engravingSlots: {}, gems: {} });
 
 /** The current gear, stone, engraving books and Ark Grid. */
 export interface Part2Build extends CurrentGear {
@@ -58,10 +69,17 @@ export function initBuild(l: Loadout): Part2Build {
 /** Tier 4 gear; a Sidereal weapon only from Elgic 4, the tiers before turn into the next one instead. */
 export const canRefine = (s: Part2Slot) => s.piece?.tier === 4 && (s.piece.grade !== 'sidereal' || s.elgic === 4);
 
+/** The 16 slots with the items replaced, before any refining or honing. */
+export function startSlots(build: Part2Build): Part2Slot[] {
+	return convertSlots(build).map((s) => {
+		const grade = build.growth.grade[s.id];
+		return grade && newGrades(s).includes(grade) ? { ...s, piece: { tier: 4, grade, refine: 0, itemLevel: NEW_ITEM_LEVEL[grade] } } : s;
+	});
+}
 /** The 16 slots with what was refined and honed since the conversion. */
 export function grownSlots(build: Part2Build): Part2Slot[] {
 	const { refine, honing } = build.growth;
-	return convertSlots(build).map((s) => {
+	return startSlots(build).map((s) => {
 		const grown = { ...s };
 		if (canRefine(s) && refine[s.id]) {
 			const level = Math.min(MAX_REFINE, s.piece!.refine + refine[s.id]!);
@@ -90,7 +108,9 @@ const storageKey = (character: string) => `loa-sim:part2:${character}`;
 export function loadBuild(character: string, base: Part2Build): Part2Build | null {
 	try {
 		const saved = JSON.parse(localStorage.getItem(storageKey(character)) ?? 'null');
-		return saved && JSON.stringify(saved.base) === JSON.stringify(base) ? saved.build : null;
+		const converted = (b: Part2Build) => JSON.stringify({ ...b, growth: null });
+		// Edits saved before a kind of upgrade was added lack its field.
+		return saved && converted(saved.base) === converted(base) ? { ...saved.build, growth: { ...noGrowth(), ...saved.build.growth } } : null;
 	} catch {
 		return null;
 	}
