@@ -333,7 +333,7 @@
 		<span class="flex min-w-0 flex-1 flex-col items-start gap-1.5">
 			<span class="rounded-full bg-yellow-400 px-2 py-0.5 text-[11px] leading-tight font-bold text-neutral-950">Part 2 Beta</span>
 			<span class="text-xl leading-tight font-bold text-surface-50">What will your character be in Part 2 ?</span>
-			<span class="text-sm text-surface-300">Converts your gear by the KR rules and estimates the new CP. Then refine, hone and infuse from there.</span>
+			<span class="text-sm text-surface-300">Transfers your gear by the KR rules and estimates the new CP. Then refine, hone and infuse from there.</span>
 		</span>
 		<svg class="size-7 shrink-0 text-yellow-400 transition-transform group-hover:translate-x-1" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h13M10.5 4l6 6-6 6" /></svg>
 	</a>

@@ -29,7 +29,7 @@
 		{ href: '/sim', label: 'Simulator', active: (p: string) => p.startsWith('/sim') || p.startsWith('/character') || p.startsWith('/s/') }
 	];
 	const part2Tabs = [
-		{ href: '/part2', label: 'Conversion', active: (p: string) => p === '/part2' },
+		{ href: '/part2', label: 'Transfer', active: (p: string) => p === '/part2' },
 		{ href: '/part2/sim', label: 'Sim', active: (p: string) => p === '/part2/sim' }
 	];
 	/** Between the part 2 tabs the character on screen stays. */

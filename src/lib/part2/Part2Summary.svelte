@@ -32,7 +32,7 @@
 		<thead class="text-[11px] text-surface-400"><tr><td></td><th class="font-normal">Item level</th><th class="font-normal">CP</th></tr></thead>
 		<tbody>
 			<tr class="text-sm text-surface-300"><th class="py-0.5 text-left text-xs font-normal text-surface-400">Current</th><td>{level(current.itemLevel)}</td><td>{cp(current.cp, false)}</td></tr>
-			<tr class="text-sm text-surface-300"><th class="py-0.5 text-left text-xs font-normal text-surface-400">Converted</th><td>{level(converted.itemLevel)}</td><td>{cp(converted.cp)}</td></tr>
+			<tr class="text-sm text-surface-300"><th class="py-0.5 text-left text-xs font-normal text-surface-400">Transferred</th><td>{level(converted.itemLevel)}</td><td>{cp(converted.cp)}</td></tr>
 			<tr class="font-bold"><th class="py-0.5 text-left text-xs font-normal text-surface-400">Simulated</th><td class="text-base">{level(simulated.itemLevel)}</td><td class="text-xl {cpColor}">{cp(simulated.cp)}</td></tr>
 		</tbody>
 	</table>

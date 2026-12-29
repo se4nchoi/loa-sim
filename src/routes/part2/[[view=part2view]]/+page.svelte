@@ -41,7 +41,7 @@
 </script>
 
 <svelte:head>
-	<title>{saved ? `${saved.name} · ` : ''}{view === 'simulate' ? 'Part 2 Sim' : 'Part 2 Conversion'} | loa-sim</title>
+	<title>{saved ? `${saved.name} · ` : ''}{view === 'simulate' ? 'Part 2 Sim' : 'Part 2 Transfer'} | loa-sim</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
