@@ -11,8 +11,9 @@
 </script>
 
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { cachedRoster, hiddenRosterKeys } from '../bible-oauth';
+	import { onMount, untrack } from 'svelte';
+	import { parseCharacterInput, type Region } from '../bible-data';
+	import { bibleToken, cachedRoster, fetchRoster, hiddenRosterKeys, ROSTER_TTL_MS } from '../bible-oauth';
 	import { ordered, readOrder } from '../character-order';
 	import { loadCharacter } from '../load-character';
 	import { characterKey, listSavedCharacters } from '../saved-character';
@@ -22,32 +23,38 @@
 	import { btn } from '../upgrade-planner/sim/ui';
 	import Part2Side from './Part2Side.svelte';
 	import PillStepper from './PillStepper.svelte';
-	import { addGems, characterGems, fuseGems, loadGemEdits, MAX_CURRENT_GEM, noEdits, saveGemEdits, type RosterGemEdits } from './roster-gems';
+	import { addGems, characterGems, fuseGems, loadGemEdits, MAX_CURRENT_GEM, noEdits, rosterId, rosterMates, saveGemEdits, type RosterGemEdits } from './roster-gems';
 	import { gemLook, MAX_GEM } from './sim';
 
 	let { character, onreload }: { /** Its key, region first. */ character: string; /** This character was loaded again. */ onreload: () => void } = $props();
-	const region = $derived(character.split('/')[0]);
+	/** Never changes: the page mounts anew for each character. */
+	const own = untrack(() => listSavedCharacters().find((c) => characterKey(c) === character));
+	const roster = untrack(() => (own && rosterId(own)) ?? character);
 
-	let edits = $state<RosterGemEdits>(untrack(() => loadGemEdits(region)));
-	$effect(() => saveGemEdits(region, edits));
+	let edits = $state<RosterGemEdits>(loadGemEdits(roster));
+	$effect(() => saveGemEdits(roster, edits));
 
 	let loads = $state(0);
 	let loading = $state<string | null>(null);
 	let error = $state<string | null>(null);
-	/** In the Characters page's order, without the ones hidden there: the signed-in roster when this character is on it; otherwise the characters loaded by name. */
+	const onSignedIn = $derived.by(() => {
+		void loads;
+		return (cachedRoster()?.roster ?? []).some((c) => characterKey(c) === character);
+	});
+	/** In the Characters page's order: the signed-in roster without its hidden characters when this one is on it, otherwise the loaded characters of the same roster. */
 	const members = $derived.by(() => {
 		void loads;
-		const saved = new Map(listSavedCharacters().map((c) => [characterKey(c), c]));
-		const roster = (cachedRoster()?.roster ?? []).filter((c) => c.region.toLowerCase() === region);
-		const onRoster = new Set(roster.map(characterKey));
+		const all = listSavedCharacters();
+		const saved = new Map(all.map((c) => [characterKey(c), c]));
 		const hidden = new Set(hiddenRosterKeys());
-		const list = onRoster.has(character)
-			? ordered(roster, readOrder('roster')).filter((c) => !hidden.has(characterKey(c)))
-			: ordered([...saved.values()].filter((c) => c.region.toLowerCase() === region && !onRoster.has(characterKey(c))), readOrder('characters'));
+		const region = character.split('/')[0];
+		const list: { region: string; name: string }[] = onSignedIn
+			? ordered((cachedRoster()?.roster ?? []).filter((c) => c.region.toLowerCase() === region && !hidden.has(characterKey(c))), readOrder('roster'))
+			: ordered(rosterMates(character, all), readOrder('characters'));
 		return list.map((c) => {
 			const key = characterKey(c);
 			const loadout = saved.get(key)?.loadout;
-			return { key, name: c.name, region: c.region as string, gems: loadout ? characterGems(loadout) : null };
+			return { key, name: c.name, region: c.region, gems: loadout ? characterGems(loadout) : null };
 		});
 	});
 	const loaded = $derived(members.flatMap((m) => (m.gems ? [{ ...m, gems: m.gems }] : [])));
@@ -58,6 +65,35 @@
 	const LEVELS = Array.from({ length: MAX_CURRENT_GEM }, (_, i) => MAX_CURRENT_GEM - i);
 	const part2 = $derived(fuseGems(gems));
 	const spare = $derived(Array.from({ length: MAX_GEM }, (_, i) => MAX_GEM - i).filter((lv) => part2.spare[lv]));
+
+	// The signed-in roster's names, when the Characters page hasn't fetched them lately. Gear still loads one character per click.
+	onMount(() => {
+		const cached = cachedRoster();
+		if (bibleToken() && (!cached || Date.now() - cached.at > ROSTER_TTL_MS)) void fetchRoster().then(() => loads++, () => loads++);
+	});
+
+	let name = $state('');
+	/** Loads another character of this roster by name. */
+	async function add(e: SubmitEvent) {
+		e.preventDefault();
+		if (loading || !own) return;
+		error = null;
+		const target = parseCharacterInput(name, own.region as Region);
+		if (!target) return void (error = 'Type one character name.');
+		loading = 'add';
+		try {
+			const data = await loadCharacter(target.region, target.name);
+			loads++;
+			if (rosterId(data) !== roster) return void (error = `${data.name} is on another roster.`);
+			name = '';
+			markDone(characterKey(data));
+			if (characterKey(data) === character) onreload();
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+		} finally {
+			loading = null;
+		}
+	}
 
 	const count = (key: string, on: boolean) => { edits.off = on ? edits.off.filter((k) => k !== key) : [...edits.off, key]; };
 	/** One character per click, like every other load. */
@@ -99,15 +135,15 @@
 			<ul class="mt-4 divide-y divide-neutral-950 border-t border-neutral-950">
 				{#each members as m (m.key)}
 					{#if m.gems}
-					{@const own = m.gems}
+					{@const has = m.gems}
 					{@const on = !edits.off.includes(m.key)}
 					<li class="flex items-center gap-2">
 						<label class="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-1.5 transition hover:bg-surface-800/50" title={on ? 'Leave out' : 'Count'}>
 							<input type="checkbox" class="size-4 shrink-0 cursor-pointer accent-accent-500" checked={on} onchange={(e) => count(m.key, e.currentTarget.checked)} />
 							<span class="min-w-0 flex-1 truncate text-sm font-semibold {on ? '' : 'text-surface-500'}">{m.name}</span>
 							<span class="flex shrink-0 flex-wrap justify-end gap-x-2.5 gap-y-1 {on ? '' : 'opacity-35'}">
-								{#each LEVELS.filter((lv) => own[lv]) as lv (lv)}
-									<span class="flex items-center gap-1 text-xs font-semibold tabular-nums"><ItemIcon src={iconUrl(gemLook(lv).icon)} grade={gemLook(lv).grade} size="size-8" badge={lv} title={gemLook(lv).name} />×{own[lv]}</span>
+								{#each LEVELS.filter((lv) => has[lv]) as lv (lv)}
+									<span class="flex items-center gap-1 text-xs font-semibold tabular-nums"><ItemIcon src={iconUrl(gemLook(lv).icon)} grade={gemLook(lv).grade} size="size-8" badge={lv} title={gemLook(lv).name} />×{has[lv]}</span>
 								{:else}
 									<span class="text-xs text-surface-500">None</span>
 								{/each}
@@ -123,6 +159,12 @@
 					{/if}
 				{/each}
 			</ul>
+			{#if !onSignedIn}
+				<form class="flex gap-2 border-t border-neutral-950 pt-2.5" onsubmit={add}>
+					<input bind:value={name} placeholder="Character on this roster" aria-label="Character on this roster" autocomplete="off" spellcheck="false" class="h-8 min-w-0 flex-1 rounded-xs border border-surface-700 bg-surface-950 px-2.5 text-sm placeholder:text-surface-500 hover:border-surface-600 focus:border-accent-700 focus:outline-none" />
+					<button type="submit" class="{btn} h-8! w-16 disabled:pointer-events-none disabled:opacity-40" disabled={loading !== null || !name.trim()}>{loading === 'add' ? 'Loading' : 'Load'}</button>
+				</form>
+			{/if}
 			{#if error}<p role="alert" class="mt-2 text-xs text-red-400">{error}</p>{/if}
 		</section>
 		<Part2Side stack label="Part 2 gems">

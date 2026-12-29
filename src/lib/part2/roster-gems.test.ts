@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import type { Loadout } from '../upgrade-planner/types';
-import { addGems, characterGems, countGems, fuseGems, noGems } from './roster-gems';
+import { addGems, characterGems, countGems, fuseGems, noGems, rosterId, rosterMates } from './roster-gems';
 
 const l = soulshan as unknown as Loadout;
 /** The fixture with its first gem swapped for another item id. */
@@ -61,5 +61,19 @@ describe('fuseGems', () => {
 			expect(best).toEqual(best.toSorted((a, b) => b - a));
 			expect(spare.every((n) => n >= 0)).toBe(true);
 		}
+	});
+});
+
+describe('rosterMates', () => {
+	const c = (name: string, rid?: number, region = 'NA') => ({ name, region, header: rid === undefined ? null : { rid }, loadout: null });
+	const saved = [c('Brushann', 61325), c('Mira', 19933), c('Soulshan', 61325), c('Abroad', 61325, 'CE'), c('Old')];
+	const names = (key: string) => rosterMates(key, saved).map((x) => x.name);
+	it('keeps other players’ characters out', () => {
+		expect(names('na/mira')).toEqual(['Mira']);
+		expect(names('na/soulshan')).toEqual(['Brushann', 'Soulshan']);
+	});
+	it('leaves a character without a roster id alone', () => {
+		expect(rosterId(saved[4])).toBeNull();
+		expect(names('na/old')).toEqual(['Old']);
 	});
 });

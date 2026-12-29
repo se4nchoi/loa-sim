@@ -1,6 +1,8 @@
 // The tradeable gems a roster has after part 2: they go to a storage all its characters share, where one gem works on
 // several at once. Only equipped gems are known; the player corrects the counts. Bound gems aren't counted.
 
+import type { CharacterData } from '../bible-data';
+import { characterKey } from '../saved-character';
 import { ITEMS } from '../upgrade-planner/game-data';
 import { gemParts, type GemPart } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
@@ -68,6 +70,17 @@ export function fuseGems(gems: GemCounts): { best: number[]; spare: GemCounts } 
 /** Radiant gems only come with part 2, so the roster can't have any yet. */
 export const MAX_CURRENT_GEM = 10;
 
+/** bible's id for a character's roster; null when a load didn't have it. */
+export const rosterId = (c: Pick<CharacterData, 'region' | 'header'>): string | null =>
+	typeof c.header?.rid === 'number' ? `${c.region.toLowerCase()}:${c.header.rid}` : null;
+
+/** The characters on the same roster as `character`, itself included. Without a roster id it stands alone. */
+export function rosterMates<T extends CharacterData>(character: string, saved: T[]): T[] {
+	const own = saved.find((c) => characterKey(c) === character);
+	const id = own && rosterId(own);
+	return saved.filter((c) => c === own || (id && rosterId(c) === id));
+}
+
 /** What the player changed: characters left out, and tradeable gems added or removed per level. */
 export interface RosterGemEdits {
 	off: string[];
@@ -75,20 +88,21 @@ export interface RosterGemEdits {
 }
 export const noEdits = (): RosterGemEdits => ({ off: [], adjust: noGems() });
 
-const storageKey = (region: string) => `loa-sim:part2-gems:${region.toLowerCase()}`;
-export function loadGemEdits(region: string): RosterGemEdits {
+/** `roster`: its id, or the character's key when that's unknown. */
+const storageKey = (roster: string) => `loa-sim:part2-gems:${roster}`;
+export function loadGemEdits(roster: string): RosterGemEdits {
 	try {
-		const saved = JSON.parse(localStorage.getItem(storageKey(region)) ?? 'null');
+		const saved = JSON.parse(localStorage.getItem(storageKey(roster)) ?? 'null');
 		if (Array.isArray(saved?.off) && Array.isArray(saved.adjust) && saved.adjust.length === MAX_GEM + 1 && saved.adjust.every(Number.isInteger)) return { off: saved.off.map(String), adjust: saved.adjust.map((n: number, level: number) => (level > MAX_CURRENT_GEM ? 0 : n)) };
 	} catch {
 		// Unreadable: start over.
 	}
 	return noEdits();
 }
-export function saveGemEdits(region: string, edits: RosterGemEdits): void {
+export function saveGemEdits(roster: string, edits: RosterGemEdits): void {
 	try {
-		if (!edits.off.length && !edits.adjust.some(Boolean)) localStorage.removeItem(storageKey(region));
-		else localStorage.setItem(storageKey(region), JSON.stringify(edits));
+		if (!edits.off.length && !edits.adjust.some(Boolean)) localStorage.removeItem(storageKey(roster));
+		else localStorage.setItem(storageKey(roster), JSON.stringify(edits));
 	} catch {
 		// Storage blocked or full: the edits last until the page closes.
 	}
