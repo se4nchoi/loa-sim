@@ -11,11 +11,11 @@ import { ACCESSORY_SLOTS } from '../upgrade-planner/simulate';
 import { astrogemTotals, coreStates } from '../upgrade-planner/upgrades';
 import type { Loadout } from '../upgrade-planner/types';
 import { convertAccessory, convertSlots, roleOf, slotLevel, STONE_SLOTS, type AccessoryRole, type Part2SlotId } from './convert';
-import { scrollContents } from './scrolls';
+import { scrollContents, sigilContents, sigilGrade, type ScrollContents } from './scrolls';
 import { MAX_BOOKS, type Part2Build } from './sim';
 
-/** 9 in 10 characters are within this, in %. */
-export const CP_ERROR = 3;
+/** In %. The formula is within 3% for 9 in 10 characters; two Sigil scroll grades either way are about 2% more. */
+export const CP_ERROR = 4;
 
 /** ln of the scale; Skill Power and Skill Damage as exponents of 1 + their %. */
 const FIT: Record<AccessoryRole, { scale: number; power: number; damage: number }> = {
@@ -69,8 +69,8 @@ const CORES = { order: { point: 0.001453, ancient: 0.009879 }, chaos: { point: 0
 /** A dealer's Chaos Star core other than Weapon. */
 const ATTACK_STAR = 0.00865;
 
-/** Base Attack % per phase above 1, on an accessory. */
-const PHASE_PCT = 0.0778;
+/** Base Attack % per phase above 1, from KR tooltips. */
+const PHASE_PCT = { accessory: 0.0778, sigil: 0.233 };
 
 const ln = (pct: number) => Math.log1p(pct / 100);
 const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
@@ -140,18 +140,21 @@ export function part2Cp(l: Loadout, build: Part2Build, gems: readonly number[]):
 	const star = cores.find((c) => c.info.attr === 'chaos' && c.info.shape === 'star');
 	if (!support && star && !star.info.weaponCore) arkGrid += ATTACK_STAR;
 
-	let power = 0, damage = 0, phases = 0;
-	for (const slot of ACCESSORY_SLOTS) {
-		const a = build.accessories[slot];
-		const result = a && convertAccessory(slot, a, role).result;
-		if (result?.kind !== 'scroll') continue;
-		const { phase, lines } = scrollContents(result.grade, role);
-		phases += phase - 1;
+	let power = 0, damage = 0, attack = 0;
+	const use = ({ phase, lines }: ScrollContents, phasePct: number) => {
+		attack += (phase - 1) * phasePct;
 		for (const line of lines) {
 			if (line.name.endsWith('Power')) power += line.pct;
 			else damage += line.pct;
 		}
+	};
+	for (const slot of ACCESSORY_SLOTS) {
+		const a = build.accessories[slot];
+		const result = a && convertAccessory(slot, a, role).result;
+		if (result?.kind === 'scroll') use(scrollContents(result.grade, role), PHASE_PCT.accessory);
 	}
+	const sigil = build.bracelet && sigilGrade(build.bracelet, role);
+	if (sigil) use(sigilContents(sigil, role), PHASE_PCT.sigil);
 
 	const factors: [CpPart, number][] = [
 		['honing', AMP_EXPONENT * Math.log1p(amp / 1e4)],
@@ -159,7 +162,7 @@ export function part2Cp(l: Loadout, build: Part2Build, gems: readonly number[]):
 		['engravings', engravings],
 		['stone', stone],
 		['arkGrid', arkGrid],
-		['scrolls', fit.power * ln(power) + fit.damage * ln(damage) + ln(phases * PHASE_PCT)]
+		['scrolls', fit.power * ln(power) + fit.damage * ln(damage) + ln(attack)]
 	];
 	const added = sum(factors.map(([, v]) => v));
 	const base = Math.exp(gear), cp = Math.exp(gear + added);

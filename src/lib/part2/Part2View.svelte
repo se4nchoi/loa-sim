@@ -53,7 +53,7 @@
 			<span aria-hidden="true" class="text-surface-500">→</span>
 			{#if 'cp' in cp}
 				<span class="text-xl font-bold max-sm:text-lg" title="Part 2 estimate">≈{Math.round(cp.cp).toLocaleString('en-US')}</span>
-				<span class="ml-auto cursor-help text-xs text-surface-400" title="Checked on 90 KR characters: 9 in 10 were within {CP_ERROR}%, the worst 5% off">±{CP_ERROR}%</span>
+				<span class="ml-auto text-xs text-surface-400">±{CP_ERROR}%</span>
 			{:else}
 				<span class="text-xl font-bold max-sm:text-lg" title={cp.missing}>–</span>
 			{/if}

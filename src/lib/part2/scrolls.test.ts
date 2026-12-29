@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { braceletChoices, braceletRow, scrollContents } from './scrolls';
+import { braceletChoices, braceletRow, scrollContents, sigilContents, sigilGrade, withRoll } from './scrolls';
 
 const pcts = (grade: number, role: 'dps' | 'support') => scrollContents(grade, role).lines.map((l) => l.pct);
 
@@ -29,5 +29,31 @@ describe('bracelet lines', () => {
 			expect(list.every((c) => !c.text.startsWith('Other'))).toBe(true);
 			expect([...new Set(list.map((c) => c.tier))]).toEqual(role === 'dps' ? ['1', '2+', '2', '3+', '3', '4', '5', null] : ['1', '2', '3+', '3', '4', null]);
 		}
+	});
+});
+
+describe('Sigil scroll', () => {
+	const line = (type: number, index: number, value = 0, fixed = false) => ({ type, index, value, fixed });
+	const best = [line(2, 15, 120, true), line(2, 16, 120, true), line(3, 11011), line(3, 11021), line(3, 11041)];
+	it('gives the lines seen in KR Sigil slots', () => {
+		const pcts = (grade: number, role: 'dps' | 'support') => [sigilContents(grade, role).phase, ...sigilContents(grade, role).lines.map((l) => l.pct)];
+		expect(pcts(8, 'dps')).toEqual([11, 3.75, 2.77, 2.77]);
+		expect(pcts(13, 'dps')).toEqual([7, 2.85, 1.06, 0.62]);
+		expect(pcts(14, 'dps')).toEqual([6, 1.94, 1.94, 0.7]);
+		expect(pcts(10, 'support')).toEqual([10, 1.17, 0.42, 0.86]);
+		expect(pcts(19, 'support')).toEqual([2, 0.2, 0.17, 0.12]);
+	});
+	it('runs from grade 1 to 21, and needs imbued effects', () => {
+		expect(sigilGrade(best, 'dps')).toBe(1);
+		expect(sigilGrade([line(2, 27, 1)], 'dps')).toBe(21);
+		expect(sigilGrade(best.slice(0, 2), 'dps')).toBeNull();
+	});
+	it('gets worse with lower rolls', () => {
+		const low = best.map((s) => withRoll(s, 'low'));
+		expect(low.map((s) => braceletRow(s, 'dps').roll)).toEqual(Array(5).fill('low'));
+		expect(sigilGrade(low, 'dps')).toBeGreaterThan(sigilGrade(best, 'dps')!);
+	});
+	it('takes a support’s better side', () => {
+		expect(sigilGrade(best, 'support')).toBe(1);
 	});
 });

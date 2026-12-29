@@ -340,8 +340,6 @@ export interface Part2Loadout {
 	itemLevel: number | null;
 	engravings: Part2Engraving[];
 	scrolls: Part2Scroll[];
-	/** The equipped bracelet becomes a Sigil scroll (its grade, 1–21, has no published table); false without rolled effects. */
-	sigilScroll: boolean | null;
 	stone: Part2Stone | null;
 }
 
@@ -378,7 +376,6 @@ export function convertLoadout(l: Loadout): Part2Loadout {
 		itemLevel: averageItemLevel(slots),
 		engravings,
 		scrolls: ACCESSORY_SLOTS.flatMap((slot) => { const a = current.accessories[slot]; return a ? [convertAccessory(slot, a, roleOf(l))] : []; }),
-		sigilScroll: current.bracelet && isImbued(current.bracelet),
 		stone
 	};
 }

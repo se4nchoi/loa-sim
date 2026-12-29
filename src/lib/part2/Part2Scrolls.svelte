@@ -8,10 +8,10 @@
 	import Segmented from '../upgrade-planner/sim/Segmented.svelte';
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import { btn, ROLL_COLORS, type PickOption } from '../upgrade-planner/sim/ui';
-	import { bestLines, convertAccessory, isImbued, lineChoices, lineName, roleOf, type CurrentGear, type RolledLine, type ScrollResult } from './convert';
+	import { bestLines, convertAccessory, lineChoices, lineName, roleOf, type BraceletStat, type CurrentGear, type RolledLine, type ScrollResult } from './convert';
 	import { equippedLook, scrollIcon } from './looks';
 	import Part2Side from './Part2Side.svelte';
-	import { braceletChoices, braceletKey, braceletRow, SCROLL_RULES, scrollContents } from './scrolls';
+	import { braceletChoices, braceletKey, braceletRow, SCROLL_RULES, scrollContents, SIGIL_ERROR, sigilContents, sigilGrade, withRoll, type ScrollContents } from './scrolls';
 
 	let { loadout, build = $bindable(), base, changed, onreset }: { loadout: Loadout; build: CurrentGear; base: CurrentGear; changed: boolean; onreset: () => void } = $props();
 
@@ -32,8 +32,8 @@
 			.map((c) => ({ value: c.key, label: c.name, color: colorOf(lines[i].tier), group: groups[c.main ?? 'none'] }));
 	}
 	const sameLine = (a: RolledLine | undefined, b: RolledLine) => a?.key === b.key && a.tier === b.tier;
-	const max = () => slots.forEach((s) => (build.accessories[s]!.lines = bestLines(familyOf(s), role)));
 
+	const sameStat = (a: BraceletStat | undefined, b: BraceletStat) => a?.type === b.type && a.index === b.index && a.value === b.value;
 	const choices = $derived(braceletChoices(role));
 	const braceletOptions = (i: number): PickOption[] => {
 		const taken = new Set(build.bracelet!.filter((_, j) => j !== i).map(braceletKey));
@@ -46,13 +46,26 @@
 		build.bracelet![i] = { ...stat, fixed: build.bracelet![i].fixed };
 	}
 
+	/** The bracelet keeps its fixed stats, at a high roll, and gets the best imbued effects. */
+	function max() {
+		for (const s of slots) build.accessories[s]!.lines = bestLines(familyOf(s), role);
+		if (!sigil) return;
+		const fixed = new Set(build.bracelet!.filter((s) => s.fixed).map(braceletKey));
+		const best = choices.filter((c) => !fixed.has(c.key));
+		build.bracelet = build.bracelet!.map((s) => (s.fixed ? withRoll(s, 'high') : { ...best.shift()!.stat, fixed: s.fixed }));
+	}
+
 	/** Lines of one effect share its name: "Skill Power +0.80% +0.24%". */
-	const effects = (grade: number) => {
-		const { lines } = scrollContents(grade, role);
-		return [...new Set(lines.map((l) => l.name))].map((name) => ({ name, values: lines.filter((l) => l.name === name).map((l) => `+${l.pct.toFixed(2)}%`).join(' ') }));
-	};
+	const effects = ({ lines }: ScrollContents) =>
+		[...new Set(lines.map((l) => l.name))].map((name) => ({ name, values: lines.filter((l) => l.name === name).map((l) => `+${l.pct.toFixed(2)}%`).join(' ') }));
+	const sigil = $derived(build.bracelet && sigilGrade(build.bracelet, role));
+	/** Setting a line back to its equipped roll restores the exact value. */
+	function rollBracelet(i: number, tier: Tier) {
+		const stat = build.bracelet![i];
+		const own = base.bracelet?.find((s) => braceletKey(s) === braceletKey(stat));
+		build.bracelet![i] = { ...(own && braceletRow(own, role).roll === tier ? own : withRoll(stat, tier)), fixed: stat.fixed };
+	}
 	const label = (r: ScrollResult) => (r.kind === 'scroll' ? `Grade ${r.grade}` : r.kind === 'silver' ? 'Silver' : 'Unclear');
-	const title = (r: ScrollResult) => (r.kind === 'unclear' ? 'The published rules don’t cover these effects' : r.kind === 'silver' ? 'An accessory without two graded effects becomes silver' : 'Grade 1 is the best of 6. Holds for quality 67+');
 
 	const row = 'grid grid-cols-1 gap-x-7 gap-y-6 @max-lg:py-3 @lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]';
 	const side = 'h-8 w-29 shrink-0';
@@ -65,7 +78,12 @@
 	</div>
 {/snippet}
 
-<SimCard title="Infusion scrolls" info="Grades need quality 67 or higher, which lostark.bible doesn’t list. Below 67 an accessory becomes silver.">
+{#snippet gives(scroll: ScrollContents)}
+	<div class="text-surface-400">Infusion phase {scroll.phase}</div>
+	{#each effects(scroll) as e (e.name)}<div class="flex flex-wrap justify-between gap-x-2 text-accent-200"><span>{e.name}</span><span>{e.values}</span></div>{/each}
+{/snippet}
+
+<SimCard title="Infusion scrolls" footnote="Grade 1 is the best. Accessory grades need quality 67 or higher, which lostark.bible doesn’t list; below 67 an accessory becomes silver. Faded lines don’t affect the grade. Only your best bracelet becomes a scroll, for the new Sigil slot; the rest are dismantled. KR published which bracelet effects count most but not their points, so its grade is estimated from scrolls KR players posted, usually within {SIGIL_ERROR}.">
 	{#snippet actions()}
 		<button type="button" class={btn} onclick={max}>Max</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={onreset}>Reset</button>
@@ -83,7 +101,7 @@
 					{@render head(slot, s.name)}
 					{#each build.accessories[slot]!.lines as line, i (i)}
 						{@const counts = s.lines[i].counts}
-						<div class="flex items-center gap-2 transition-opacity {counts ? '' : 'opacity-50 focus-within:opacity-100 hover:opacity-100'}" title={counts ? undefined : 'Doesn’t affect the grade'}>
+						<div class="flex items-center gap-2 transition-opacity {counts ? '' : 'opacity-50 focus-within:opacity-100 hover:opacity-100'}">
 							<LinePicker value={line.key} display={{ label: lineName(line.key), color: colorOf(line.tier) }} options={options(slot, i)} label={`${s.name} line ${i + 1}`} changed={!sameLine(base.accessories[slot]?.lines[i], line)} onpick={(key) => (build.accessories[slot]!.lines[i] = { key, tier: line.tier ?? 'high' })} />
 							<div class="{side} flex justify-end"><Segmented value={line.tier} options={TIER_OPTIONS} disabled={line.key === 'other'} label={`${s.name} line ${i + 1} roll`} onselect={(tier) => (build.accessories[slot]!.lines[i] = { key: line.key, tier })} size="h-8 min-w-9 px-1.5 text-xs" /></div>
 						</div>
@@ -92,10 +110,11 @@
 				<Part2Side stack label={`${s.name} in part 2`} class="flex items-center gap-2.5">
 					<ItemIcon src={s.result.kind === 'scroll' ? scrollIcon(slot, s.result.grade) : undefined} grade={s.result.kind === 'scroll' ? 6 : undefined} size="size-11" />
 					<div class="min-h-17 min-w-0 flex-1 text-xs tabular-nums">
-						<div class="text-sm font-bold" title={title(s.result)}>{label(s.result)}</div>
+						<div class="text-sm font-bold">{label(s.result)}</div>
 						{#if s.result.kind === 'scroll'}
-							<div class="text-surface-400">Infusion phase {scrollContents(s.result.grade, role).phase}</div>
-							{#each effects(s.result.grade) as e (e.name)}<div class="flex flex-wrap justify-between gap-x-2 text-accent-200"><span>{e.name}</span><span>{e.values}</span></div>{/each}
+							{@render gives(scrollContents(s.result.grade, role))}
+						{:else}
+							<div class="text-surface-400">{s.result.kind === 'silver' ? 'Fewer than two graded effects' : 'Not covered by the published rules'}</div>
 						{/if}
 					</div>
 				</Part2Side>
@@ -107,18 +126,19 @@
 					{@render head('bracelet', 'Bracelet')}
 					{#each build.bracelet as stat, i (i)}
 						{@const line = braceletRow(stat, role)}
-						<div class="flex items-center gap-2">
-							<LinePicker value={braceletKey(stat)} display={{ label: line.text, color: ROLL_COLORS.none }} options={braceletOptions(i)} label={`Bracelet line ${i + 1}`} changed={braceletKey(stat) !== (base.bracelet?.[i] && braceletKey(base.bracelet[i]))} onpick={(key) => pickBracelet(i, key)} />
-							<span class="w-12 shrink-0 text-right text-xs font-semibold {line.tier ? '' : 'text-surface-500'}">{line.tier ? `Tier ${line.tier}` : 'No tier'}</span>
+						<div class="flex items-center gap-2 transition-opacity {line.tier ? '' : 'opacity-50 focus-within:opacity-100 hover:opacity-100'}">
+							<LinePicker value={braceletKey(stat)} display={{ label: line.text, color: colorOf(line.roll) }} options={braceletOptions(i)} label={`Bracelet line ${i + 1}`} changed={!sameStat(base.bracelet?.[i], stat)} onpick={(key) => pickBracelet(i, key)} />
+							<div class="{side} flex justify-end"><Segmented value={line.roll} options={TIER_OPTIONS} disabled={!line.tier} label={`Bracelet line ${i + 1} roll`} onselect={(tier) => rollBracelet(i, tier)} size="h-8 min-w-9 px-1.5 text-xs" /></div>
 						</div>
 					{/each}
 				</div>
-				<Part2Side stack label="Bracelet in part 2" class="flex flex-col justify-center text-xs">
-					{#if isImbued(build.bracelet)}
-						<div class="text-sm font-bold">Sigil scroll</div>
-						<div class="mt-0.5 text-surface-400"><span class="cursor-help underline decoration-dotted underline-offset-2" title="The tiers decide the grade; how they add up isn’t published. Only your best bracelet is replaced; the rest are dismantled.">Grade 1–21</span></div>
+				<Part2Side stack label="Bracelet in part 2" class="flex flex-col justify-center text-xs tabular-nums">
+					{#if sigil}
+						<div class="flex flex-wrap items-baseline justify-between gap-x-2"><span class="text-sm font-bold">Sigil scroll, ≈ Grade {sigil}</span><span class="text-surface-400">of 21</span></div>
+						{@render gives(sigilContents(sigil, role))}
 					{:else}
-						<div class="text-sm font-bold" title="A bracelet without imbued effects gives no scroll">Dismantled</div>
+						<div class="text-sm font-bold">Dismantled</div>
+						<div class="text-surface-400">No imbued effects</div>
 					{/if}
 				</Part2Side>
 			</li>

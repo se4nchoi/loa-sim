@@ -41,6 +41,9 @@ describe('part 2 CP', () => {
 		expect(part(none, 'stone')).toBe(0);
 		expect(ok(best).cp).toBeGreaterThan(ok(none).cp);
 	});
+	it('counts the Sigil scroll', () => {
+		expect(ok(run(dealer)).cp).toBeGreaterThan(ok(run(dealer, (b) => { b.bracelet = null; })).cp * 1.02);
+	});
 	it('gives an engraving its published values', () => {
 		// Grudge at relic Lv. 4: 21%, and 26.25% in a slot at Lv. 7.
 		const grudge = (stone: number) => ok(run(dealer, (b) => { b.engravings = [{ id: 1118, name: 'Grudge', books: 4 }]; b.stone = stone; })).cp;

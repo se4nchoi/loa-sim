@@ -77,7 +77,7 @@ describe('a real dealer', () => {
 		const bare = { ...structuredClone(dealer), items: [] };
 		const out = convertLoadout(bare);
 		expect(out.slots.every((s) => s.piece === null)).toBe(true);
-		expect(out).toMatchObject({ scrolls: [], stone: null, sigilScroll: null });
+		expect(out).toMatchObject({ scrolls: [], stone: null });
 	});
 });
 

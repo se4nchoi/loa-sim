@@ -49,7 +49,7 @@
 
 {#snippet field(label: string)}<span class="text-[11px] text-surface-400">{label}</span>{/snippet}
 
-<SimCard title="Equipment" info="Each piece’s item level sets its part 2 pieces. The game converts the highest item level you own per slot.">
+<SimCard title="Equipment" footnote="Each piece’s item level sets its part 2 pieces. The game converts the highest item level you own per slot.">
 	{#snippet actions()}
 		<button type="button" class={btn} onclick={max}>Max</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={onreset}>Reset</button>
@@ -108,7 +108,7 @@
 									<div class="text-sm leading-tight font-bold tabular-nums"><span style:color={GRADES[s.piece.grade].color}>{s.piece.itemLevel}</span>{#if typeof s.honing === 'number'}<span class="ml-2">+{s.honing}</span>{/if}</div>
 									<div class="truncate text-[11px] leading-tight text-surface-400">{s.elgic ? `Elgic ${s.elgic}` : GRADES[s.piece.grade].label}{s.piece.grade !== 'sidereal' || s.piece.refine ? ` · Refine ${s.piece.refine}` : ''}</div>
 								{:else}
-									<div class="text-xs text-surface-400" title="The official table doesn’t list this piece">Not listed</div>
+									<div class="text-xs text-surface-400">Not in the official table</div>
 								{/if}
 							</div>
 						</li>

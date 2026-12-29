@@ -117,7 +117,7 @@
 	}
 </script>
 
-<SimCard title="Roster gems" info="Counted as the Brilliant gems they become: T4 gems keep their level, T3 gems lose two. Part 2 fills 11 slots, then fuses what’s left into the lowest ones: 3 gems make the next level, 2 for Lv. 12.">
+<SimCard title="Roster gems" footnote="Counted as the Brilliant gems they become: T4 gems keep their level, T3 gems lose two. Part 2 fills 11 slots, then fuses what’s left into the lowest ones: 3 gems make the next level, 2 for Lv. 12.">
 	{#snippet actions()}
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!edited} onclick={() => (edits = noEdits())}>Reset</button>
 	{/snippet}
