@@ -23,6 +23,11 @@
 			'A special item’s +3, +6 or +10% raises its base stats. It’s a rare drop, so Max and Next Upgrades leave it out.',
 			'Each refine level gives Ancient gear and Elgic 4 weapons one effect. A transferred item’s are taken as Low Attack Power, as on nearly all KR ones.'
 		] },
+		{ part: 'Raid entry', points: [
+			'KR requirements from December 23, taken as the same for supports.',
+			`Close: within ${CP_ERROR}% of the CP, as near as the estimate can tell.`,
+			'Item level: only the item level is short. KR is dropping that requirement.'
+		] },
 		{ part: 'Engravings', points: [
 			'Your equipped stone is your best one.',
 			'Its levels fill the slots from the top down.',

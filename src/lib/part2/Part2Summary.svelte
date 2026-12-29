@@ -2,6 +2,7 @@
 <script lang="ts">
 	import Delta from '../upgrade-planner/sim/Delta.svelte';
 	import { btn } from '../upgrade-planner/sim/ui';
+	import { nextRaid } from './raids';
 	import { SECTIONS, type Part2Delta, type SectionId } from './steps';
 
 	interface Total { itemLevel: number | null; cp: number | null }
@@ -18,6 +19,7 @@
 	const cp = (v: number | null, estimate = true) => (v ? (estimate ? `≈${Math.round(v).toLocaleString('en-US')}` : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) : '–');
 	const level = (v: number | null) => v?.toFixed(2) ?? '–';
 	const gain = $derived(converted.cp && simulated.cp ? { cp: simulated.cp - converted.cp, pct: (simulated.cp / converted.cp - 1) * 100 } : null);
+	const next = $derived(simulated.cp ? nextRaid(simulated.cp) : null);
 	const cpColor = $derived(support ? 'text-green-400' : 'text-red-400');
 </script>
 
@@ -35,6 +37,10 @@
 			<tr class="font-bold"><th class="py-0.5 text-left text-xs font-normal text-surface-400">Simulated</th><td class="text-base">{level(simulated.itemLevel)}</td><td class="text-xl {cpColor}">{cp(simulated.cp)}</td></tr>
 		</tbody>
 	</table>
+	<p class="flex h-8 items-center justify-between gap-2 px-3 text-xs tabular-nums">
+		<span class="truncate text-surface-400">{next ? `${next.raid} ${next.difficulty}` : 'Next raid'}</span>
+		<span class="shrink-0 font-semibold">{next ? `+${Math.ceil(next.cp - simulated.cp!).toLocaleString('en-US')} CP` : simulated.cp ? 'All open' : '–'}</span>
+	</p>
 	<!-- Every section keeps its row, so nothing below moves as changes come and go. -->
 	<ul class="px-3 py-1.5 text-sm">
 		{#each SECTIONS as { id, name } (id)}

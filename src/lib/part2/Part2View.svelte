@@ -17,6 +17,7 @@
 	import Part2Engravings from './Part2Engravings.svelte';
 	import Part2Equipment from './Part2Equipment.svelte';
 	import Part2Next from './Part2Next.svelte';
+	import Part2Raids from './Part2Raids.svelte';
 	import Part2Scrolls from './Part2Scrolls.svelte';
 	import Part2Sim from './Part2Sim.svelte';
 	import Part2Summary from './Part2Summary.svelte';
@@ -198,7 +199,7 @@
 	</dl>
 </div>
 
-<div class="mb-4"><Part2Cp {cp} /></div>
+<div class="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2"><Part2Cp {cp} /><Part2Raids cp={cpThen} itemLevel={then} /></div>
 {/if}
 
 {#if simulating}
@@ -210,6 +211,7 @@
 			{#if cores.length}
 				<section id="part2-arkgrid" aria-label="Ark Grid" class="min-w-0 scroll-mt-(--sim-sticky-top)"><SimArkGrid bind:sim={() => gridSim, () => {}} base={{ ...sim, arkGrid: base.arkGrid }} {cores} {loadout} {preview} delta={sections.arkGrid} score={gridScore} /></section>
 			{/if}
+			<Part2Raids cp={cpThen} itemLevel={then} />
 			<Part2Cp {cp} />
 		</div>
 		<!-- The totals stay in view; the list below them scrolls on short screens. -->

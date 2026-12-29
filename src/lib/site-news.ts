@@ -21,6 +21,7 @@ export const UPDATES: SiteUpdate[] = [
 		points: [
 			'Transfer shows what your gear, accessories, stone, bracelet and gems become in Part 2, with an estimated CP',
 			'Simulator starts from that character: refine, hone, infuse and fuse from there, and see the next upgrades by CP',
+			'Raid entry shows which raids that CP and item level get you into, and how much CP the next one needs',
 			'Based on the NA notice and KR live data'
 		]
 	},
