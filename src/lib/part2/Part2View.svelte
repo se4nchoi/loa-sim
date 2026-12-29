@@ -2,8 +2,11 @@
 <script lang="ts">
 	import { setContext, untrack } from 'svelte';
 	import { roleOf as roleTables } from '../upgrade-planner/roles';
+	import BottomDrawer from '../upgrade-planner/sim/BottomDrawer.svelte';
+	import HScroll from '../upgrade-planner/sim/HScroll.svelte';
+	import MobileSummaryBar from '../upgrade-planner/sim/MobileSummaryBar.svelte';
 	import SimArkGrid from '../upgrade-planner/sim/SimArkGrid.svelte';
-	import type { PreviewEdit } from '../upgrade-planner/sim/ui';
+	import type { PreviewEdit, SectionDelta } from '../upgrade-planner/sim/ui';
 	import { initSimState, itemLevel, simulate, type SimState } from '../upgrade-planner/simulate';
 	import { coreStates } from '../upgrade-planner/upgrades';
 	import type { Loadout } from '../upgrade-planner/types';
@@ -13,10 +16,13 @@
 	import Part2Cp from './Part2Cp.svelte';
 	import Part2Engravings from './Part2Engravings.svelte';
 	import Part2Equipment from './Part2Equipment.svelte';
+	import Part2Next from './Part2Next.svelte';
 	import Part2Scrolls from './Part2Scrolls.svelte';
 	import Part2Sim from './Part2Sim.svelte';
+	import Part2Summary from './Part2Summary.svelte';
 	import RosterGems from './RosterGems.svelte';
 	import { averageItemLevel, grownSlots, initBuild, loadBuild, noGrowth, saveBuild, type Part2Build } from './sim';
+	import { onlySection, resetSection, SECTIONS, type SectionId } from './steps';
 
 	/** Mounted anew for each character. */
 	let { view, loadout, character, onreload }: { view: 'conversion' | 'simulate'; loadout: Loadout; character: string; onreload: () => void } = $props();
@@ -25,6 +31,7 @@
 	let build = $state<Part2Build>(untrack(() => loadBuild(character, base) ?? initBuild(loadout)));
 	$effect(() => saveBuild(character, base, build));
 
+	const role = $derived(roleOf(loadout));
 	const simulating = $derived(view === 'simulate');
 	/** The conversion alone, without what the simulator tab upgrades. */
 	const converted = $derived<Part2Build>({ ...build, arkGrid: base.arkGrid, growth: noGrowth() });
@@ -41,7 +48,7 @@
 	let gems = $state<number[]>([]);
 	const cp = $derived(part2Cp(loadout, shown, gems));
 	const cpNow = $derived(loadout.combatPower?.score);
-	const cpColor = $derived(roleOf(loadout) === 'support' ? 'text-green-400' : 'text-red-400');
+	const cpColor = $derived(role === 'support' ? 'text-green-400' : 'text-red-400');
 
 	// The simulator's Ark Grid card, scored by part 2 CP.
 	const sim = $derived(initSimState(loadout));
@@ -63,9 +70,78 @@
 	};
 	const previewBuild = (mutate: (b: Part2Build) => void) => { const b = $state.snapshot(build) as Part2Build; mutate(b); return pct(cpOf(b), cpThen); };
 	const cpGain = $derived(cpThen - cpOf(simulating ? converted : base));
-	const gridDelta = $derived.by(() => { const from = cpOf({ ...build, arkGrid: base.arkGrid }); return { pct: pct(cpThen, from), cp: cpThen - from }; });
+	const convertedCp = $derived(cpOf(converted));
+	/** Each section's changes on their own. */
+	const sections = $derived.by(() => {
+		const from = convertedCp;
+		return Object.fromEntries(SECTIONS.map(({ id }) => {
+			const cp = simulating ? cpOf(onlySection(build, { ...build, arkGrid: base.arkGrid }, id)) : from;
+			return [id, { pct: pct(cp, from), cp: cp - from }];
+		})) as Record<SectionId, SectionDelta>;
+	});
 	setContext('loa-sim:role', () => roleTables(loadout));
 	setContext('loa-sim:cp', () => cpThen);
+
+	// Undo / redo over what the simulator changes. Quick clicks on a stepper merge into one step.
+	const MERGE_MS = 400;
+	const edits = () => JSON.stringify({ growth: build.growth, arkGrid: build.arkGrid });
+	let past = $state<string[]>([]), future = $state<string[]>([]);
+	let last = untrack(edits), lastAt = 0, restoring = false;
+	$effect(() => {
+		const now = edits();
+		untrack(() => {
+			if (now === last) return;
+			if (restoring) restoring = false;
+			else {
+				if (Date.now() - lastAt > MERGE_MS) past = [...past.slice(-99), last];
+				future = [];
+				lastAt = Date.now();
+			}
+			last = now;
+		});
+	});
+	function restore(json: string) { restoring = true; Object.assign(build, JSON.parse(json)); }
+	function undo() { const to = past.at(-1); if (to === undefined) return; past = past.slice(0, -1); future = [...future, last]; restore(to); }
+	function redo() { const to = future.at(-1); if (to === undefined) return; future = future.slice(0, -1); past = [...past, last]; restore(to); }
+	function onkeydown(e: KeyboardEvent) {
+		if (!simulating || !(e.ctrlKey || e.metaKey) || (e.target as HTMLElement)?.tagName === 'INPUT') return;
+		const key = e.key.toLowerCase();
+		if (key === 'z' && !e.shiftKey) (e.preventDefault(), undo());
+		else if (key === 'y' || key === 'z') (e.preventDefault(), redo());
+	}
+	const resetSim = (section?: SectionId) => { for (const { id } of SECTIONS) if (!section || id === section) resetSection(build, base, id); };
+
+	/** Phones: Next Upgrades sits in a drawer under the CP bar. */
+	let drawerOpen = $state(false), drawerTop = $state(0), wide = $state(true);
+	/** Where the cards' headers stick: under the site header and the phone bar. */
+	let stickyTop = $state(48);
+	$effect(() => {
+		const mq = matchMedia('(min-width: 1024px)');
+		const update = () => (wide = mq.matches);
+		update();
+		mq.addEventListener('change', update);
+		return () => mq.removeEventListener('change', update);
+	});
+	$effect(() => {
+		const bar = simulating && !wide ? document.querySelector<HTMLElement>('[data-cp-bar]') : null;
+		stickyTop = 48;
+		if (!bar) return;
+		const measure = () => { stickyTop = 48 + bar.offsetHeight; drawerTop = bar.getBoundingClientRect().bottom; };
+		measure();
+		const resized = new ResizeObserver(measure);
+		resized.observe(bar);
+		return () => resized.disconnect();
+	});
+	function openDrawer() {
+		const bar = document.querySelector<HTMLElement>('[data-cp-bar]');
+		// Scrolled up to its pinned place first, so it stays visible above the drawer.
+		if (bar) {
+			const gap = bar.getBoundingClientRect().top - 48;
+			if (gap > 1) window.scrollBy({ top: gap, behavior: 'instant' });
+			drawerTop = bar.getBoundingClientRect().bottom;
+		}
+		drawerOpen = true;
+	}
 
 	type Part = keyof Part2Build;
 	/** Puts parts of the build back to the loaded character. */
@@ -74,10 +150,31 @@
 	const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 </script>
 
+<svelte:window {onkeydown} />
+
+{#snippet summary()}
+	<Part2Summary current={{ itemLevel: now, cp: cpNow ?? null }} converted={{ itemLevel: averageItemLevel(slots), cp: convertedCp }} simulated={{ itemLevel: then, cp: cpThen }}
+		{sections} support={role === 'support'} canUndo={past.length > 0} canRedo={future.length > 0} onundo={undo} onredo={redo} onreset={resetSim} />
+{/snippet}
+{#snippet jump(pad: string)}
+	{@const icon = 'h-7 w-9 shrink-0 cursor-pointer rounded-xs border border-surface-700 bg-surface-800 text-sm font-semibold text-surface-200 transition hover:bg-surface-700 hover:text-surface-50 disabled:pointer-events-none disabled:opacity-40'}
+	<div class="{pad} flex gap-1.5">
+		<button type="button" class={icon} disabled={!past.length} onclick={undo} aria-label="Undo">↶</button>
+		<button type="button" class={icon} disabled={!future.length} onclick={redo} aria-label="Redo">↷</button>
+		<HScroll class="gap-1.5">
+		{#each SECTIONS as { id, name } (id)}
+			<button type="button" class="h-7 shrink-0 cursor-pointer rounded-xs border border-surface-700 bg-surface-800 px-2.5 text-xs font-semibold whitespace-nowrap text-surface-200 transition hover:bg-surface-700 hover:text-surface-50"
+				onclick={() => document.getElementById(`part2-${id.toLowerCase()}`)?.scrollIntoView({ behavior: 'smooth' })}>{name}</button>
+		{/each}
+		</HScroll>
+	</div>
+{/snippet}
+
 <EstimateNote />
 
 <!-- Stays in view while editing; the cards' own sticky headers stop below it. Its page-colored backing hides what scrolls past. -->
-<div class="[--sim-sticky-top:6.5rem] max-sm:[--sim-sticky-top:8.5rem]">
+<div class={simulating ? '' : '[--sim-sticky-top:6.5rem] max-sm:[--sim-sticky-top:8.5rem]'} style:--sim-sticky-top={simulating ? `${stickyTop}px` : undefined}>
+{#if !simulating}
 <div class="sticky top-12 z-30 -mx-1 mb-2 bg-neutral-950 px-1 py-2">
 	<dl class="grid h-10 grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 rounded-xs bg-surface-900 px-4 shadow-sm shadow-neutral-800 max-sm:h-18 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:px-3 max-sm:py-1.5">
 		<dt class="text-sm text-surface-400">Item level</dt>
@@ -102,14 +199,37 @@
 </div>
 
 <div class="mb-4"><Part2Cp {cp} /></div>
+{/if}
 
 {#if simulating}
-	<div class="grid grid-cols-1 gap-4">
-		<Part2Sim {loadout} bind:build {gems} preview={previewBuild} />
-		{#if cores.length}
-			<SimArkGrid bind:sim={() => gridSim, () => {}} base={{ ...sim, arkGrid: base.arkGrid }} {cores} {loadout} {preview} delta={gridDelta} score={gridScore} />
-		{/if}
+	<div class="mt-3"></div>
+	<MobileSummaryBar estimate current={convertedCp} simulated={cpThen} support={role === 'support'} nav={jump}>{@render summary()}</MobileSummaryBar>
+	<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+		<div class="grid min-w-0 grid-cols-1 gap-4">
+			<Part2Sim {loadout} bind:build {base} {gems} {sections} preview={previewBuild} />
+			{#if cores.length}
+				<section id="part2-arkgrid" aria-label="Ark Grid" class="min-w-0 scroll-mt-(--sim-sticky-top)"><SimArkGrid bind:sim={() => gridSim, () => {}} base={{ ...sim, arkGrid: base.arkGrid }} {cores} {loadout} {preview} delta={sections.arkGrid} score={gridScore} /></section>
+			{/if}
+			<Part2Cp {cp} />
+		</div>
+		<!-- The totals stay in view; the list below them scrolls on short screens. -->
+		<div class="flex flex-col gap-4 max-lg:hidden lg:sticky lg:top-16 lg:h-[calc(100vh-5rem)]">
+			<div class="shrink-0">{@render summary()}</div>
+			{#if wide}<Part2Next class="flex-1" bind:build {gems} {role} preview={previewBuild} cp={cpThen} />{/if}
+		</div>
 	</div>
+
+	<div class="h-16 lg:hidden" aria-hidden="true"></div>
+	{#if !drawerOpen}
+		<button type="button" aria-haspopup="dialog" onclick={openDrawer}
+			class="fixed inset-x-3 bottom-3 z-30 flex h-12 cursor-pointer items-center justify-between rounded-xs border border-accent-500/50 bg-surface-900/95 px-4 text-sm font-bold text-surface-50 shadow-lg shadow-black/60 backdrop-blur transition hover:bg-surface-800 lg:hidden">
+			Next Upgrades
+			<svg viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l4-4 4 4" /></svg>
+		</button>
+	{/if}
+	<BottomDrawer bind:open={drawerOpen} label="Next Upgrades" top={drawerTop}>
+		<Part2Next class="flex-1 rounded-none shadow-none" bind:build {gems} {role} preview={previewBuild} cp={cpThen} />
+	</BottomDrawer>
 {/if}
 
 <!-- Hidden, not removed: the roster gem card supplies the simulator's gems. -->
