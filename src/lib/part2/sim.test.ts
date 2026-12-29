@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import type { Loadout } from '../upgrade-planner/types';
 import { convertItemLevel, convertLoadout } from './convert';
-import { averageItemLevel, gearAt, gemLook, initBuild, stepGem } from './sim';
+import { averageItemLevel, gearAt, gemLook, initBuild } from './sim';
 
 describe('gearAt', () => {
 	it('names every converted T4 piece as the official table does', () => {
@@ -31,16 +31,6 @@ describe('initBuild', () => {
 		b.engravings[0].slot = 0;
 		expect(initBuild(out).slots[0].piece).toEqual(out.slots[0].piece);
 		expect(out.engravings[0].slot).toBe(7);
-	});
-});
-
-describe('stepGem', () => {
-	it('goes empty, 7 … 12, and lifts a lower gem to 7', () => {
-		expect(stepGem(0, 1)).toBe(7);
-		expect(stepGem(5, 6)).toBe(7);
-		expect(stepGem(9, 10)).toBe(10);
-		expect(stepGem(8, 7)).toBe(7);
-		expect(stepGem(7, 6)).toBe(0);
 	});
 });
 

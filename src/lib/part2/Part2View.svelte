@@ -3,16 +3,14 @@
 	import { untrack } from 'svelte';
 	import { bracerLook, engravingIcon, iconUrl, itemLook, type ItemLook } from '../upgrade-planner/icons';
 	import { SIDEREAL_ITEMS } from '../upgrade-planner/sidereal-data';
-	import Delta from '../upgrade-planner/sim/Delta.svelte';
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import ItemIcon from '../upgrade-planner/sim/ItemIcon.svelte';
 	import Stepper from '../upgrade-planner/sim/Stepper.svelte';
 	import { btn, ROLL_COLORS } from '../upgrade-planner/sim/ui';
 	import type { Loadout } from '../upgrade-planner/types';
 	import { convertLoadout, type Part2Grade, type Part2Piece, type Part2Slot, type ScrollResult } from './convert';
-	import { CP_ERROR, part2Cp } from './cp';
 	import RosterGems from './RosterGems.svelte';
-	import { averageItemLevel, gearAt, gemLook, initBuild, loadBuild, MAX_BOOKS, MAX_GEM, MAX_HONING, MAX_ITEM_LEVEL, MAX_SLOT_LEVEL, MIN_ITEM_LEVEL, saveBuild, stepGem, type Part2Build } from './sim';
+	import { averageItemLevel, gearAt, gemLook, initBuild, loadBuild, MAX_BOOKS, MAX_GEM, MAX_HONING, MAX_ITEM_LEVEL, MAX_SLOT_LEVEL, MIN_ITEM_LEVEL, saveBuild, type Part2Build } from './sim';
 
 	/** Mounted anew for each character. */
 	let { loadout, character }: { loadout: Loadout; character: string } = $props();
@@ -22,10 +20,6 @@
 	$effect(() => saveBuild(character, base, build));
 
 	const itemLevel = $derived(averageItemLevel(build.slots));
-	const cp = $derived(part2Cp(loadout, build));
-	const baseCp = $derived(part2Cp(loadout, base));
-	const cpNow = $derived(loadout.combatPower?.score);
-	const cpGain = $derived('cp' in cp && 'cp' in baseCp ? { pct: (cp.cp / baseCp.cp - 1) * 100, cp: cp.cp - baseCp.cp } : null);
 	const levelGain = $derived(itemLevel !== null && out.itemLevel !== null ? itemLevel - out.itemLevel : 0);
 
 	function maxGear() {
@@ -124,23 +118,12 @@
 
 <!-- Stays in view while editing; the cards' own sticky headers stop below it. -->
 <div style:--sim-sticky-top="7.75rem">
-<dl class="sticky top-12 z-30 mb-4 grid h-19 grid-cols-2 gap-px overflow-hidden rounded-xs bg-neutral-950 shadow-sm shadow-neutral-800 sm:max-w-xl">
+<dl class="sticky top-12 z-30 mb-4 h-19 overflow-hidden rounded-xs bg-surface-900 shadow-sm shadow-neutral-800 sm:max-w-xs">
 	<div class="bg-surface-900 px-4 py-2 max-sm:px-3">
 		<dt class="text-xs text-surface-400">Item level</dt>
 		<dd class="tabular-nums">
 			<div class="text-xl leading-tight font-bold">{itemLevel === null ? '–' : fmt(itemLevel, 2)}</div>
 			<div class="flex gap-x-2 text-xs text-surface-400">{#if Math.abs(levelGain) <= 0.001}<span>Now {fmt(loadout.itemLevel, 2)}</span>{:else}<span title="Right after the update">From {fmt(out.itemLevel!, 2)}</span><span class="font-semibold {levelGain > 0 ? 'text-green-400' : 'text-red-400'}">{levelGain > 0 ? '+' : ''}{levelGain.toFixed(2)}</span>{/if}</div>
-		</dd>
-	</div>
-	<div class="bg-surface-900 px-4 py-2 max-sm:px-3">
-		<dt class="text-xs text-surface-400">Combat Power <span class="cursor-help text-surface-500 hover:text-surface-200" title="Community formula, within {CP_ERROR}% on 86 KR dealers. Without infusion scrolls.">±{CP_ERROR}% ⓘ</span></dt>
-		<dd class="tabular-nums">
-			{#if 'cp' in cp}
-				<div class="text-xl leading-tight font-bold">≈{fmt(cp.cp)}</div>
-			{:else}
-				<div class="truncate text-sm leading-6 font-semibold text-surface-300" title="No {cp.missing}">No {cp.missing}</div>
-			{/if}
-			<div class="flex gap-x-2 text-xs text-surface-400">{#if cpGain && 'cp' in baseCp && Math.abs(cpGain.pct) > 0.00005}<span title="Right after the update">From {fmt(baseCp.cp)}</span><Delta pct={cpGain.pct} cp={cpGain.cp} narrowPctOnly class="font-semibold" />{:else if cpNow}<span>Now {fmt(cpNow)}</span>{/if}</div>
 		</dd>
 	</div>
 </dl>
@@ -179,7 +162,7 @@
 				{#each build.gems as level, i (i)}
 					<div class="flex items-center gap-1.5 max-sm:gap-1">
 						<ItemIcon src={level ? iconUrl(gemLook(level).icon) : undefined} grade={level ? gemLook(level).grade : undefined} size="size-8" badge={level || undefined} title={level ? gemLook(level).name : 'Empty'} />
-						<Stepper buttonsOnly bind:value={() => level, (v) => (build.gems[i] = stepGem(level, v))} min={0} max={MAX_GEM} changed={level !== base.gems[i]} label={`Gem ${i + 1} level`} />
+						<Stepper buttonsOnly bind:value={build.gems[i]} min={0} max={MAX_GEM} changed={level !== base.gems[i]} label={`Gem ${i + 1} level`} />
 					</div>
 				{/each}
 			</div>

@@ -9,8 +9,7 @@ export const MAX_HONING = 25;
 export const MAX_BOOKS = 4;
 export const MAX_SLOT_LEVEL = 7;
 export const GEM_SLOTS = 11;
-/** The lowest gem level with a known CP value, and the highest (11 and 12 are Radiant). */
-export const MIN_GEM = 7;
+/** 11 and 12 are Radiant. */
 export const MAX_GEM = 12;
 
 const GRADES: Part2Grade[] = ['uncommon', 'rare', 'epic', 'legendary', 'relic', 'ancient'];
@@ -40,9 +39,6 @@ export function initBuild(out: Part2Loadout): Part2Build {
 /** Average of the 16 slots; null while any is unknown. */
 export const averageItemLevel = (slots: Part2Loadout['slots']): number | null =>
 	slots.every((s) => s.piece) ? slots.reduce((sum, s) => sum + s.piece!.itemLevel, 0) / slots.length : null;
-
-/** A gem slot stepped from `current` towards `next`: levels without a CP value are skipped, down to empty. */
-export const stepGem = (current: number, next: number) => (next > current ? Math.max(MIN_GEM, next) : next < MIN_GEM ? 0 : next);
 
 /** Edits kept for this browser session; dropped when the character converts differently (gear or rules changed). */
 const storageKey = (character: string) => `loa-sim:part2:${character}`;
