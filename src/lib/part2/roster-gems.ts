@@ -1,5 +1,6 @@
 // The tradeable gems a roster has after part 2: they go to a storage all its characters share, where one gem works on
-// several at once. Only equipped gems are known; the player corrects the counts. Bound gems aren't counted.
+// several at once. Only equipped gems are known; the player corrects the counts. Bound gems stay with their character
+// (Western notice, 2026-12-04), so they only fill its own slots. Event gems aren't counted: no rule names them.
 
 import type { CharacterData } from '../bible-data';
 import { characterKey } from '../saved-character';
@@ -13,13 +14,14 @@ import { GEM_SLOTS, MAX_GEM } from './sim';
 export type GemCounts = number[];
 export const noGems = (): GemCounts => Array<number>(MAX_GEM + 1).fill(0);
 
-/** Bound gems have their own item ids; event gems aren't in the item table, and can't be traded either. */
-const isBound = (g: Pick<GemPart, 'id' | 'regular'>) => g.id !== g.regular || !!ITEMS[g.id]?.[1].endsWith('(Bound)');
+const isEvent = (g: Pick<GemPart, 'id' | 'regular'>) => g.id !== g.regular;
+/** Bound gems have their own item ids. */
+const isBound = (g: Pick<GemPart, 'id'>) => !!ITEMS[g.id]?.[1].endsWith('(Bound)');
 
-/** The tradeable gems a character has equipped, as they come out of the update. */
-export function characterGems(l: Loadout): GemCounts {
+/** The tradeable gems a character has equipped, or its bound ones, as they come out of the update. */
+export function characterGems(l: Loadout, bound = false): GemCounts {
 	const out = noGems();
-	for (const g of convertGems(gemParts(l).filter((x) => !isBound(x))).brilliant) out[g.level] += g.count;
+	for (const g of convertGems(gemParts(l).filter((x) => !isEvent(x) && isBound(x) === bound)).brilliant) out[g.level] += g.count;
 	return out;
 }
 
@@ -45,17 +47,25 @@ function fuseInto(gems: GemCounts, wanted: readonly number[]): GemCounts | null 
  * The best gems for the 11 slots every character on the roster shares (0 is an empty slot), and what stays over, fused up.
  * An empty slot costs more than a level gains, so the slots fill first and only the rest is fused, always into the
  * lowest slot: a level is worth about the same everywhere up to Lv. 11 and less for Lv. 12 (loasplit.co.kr/guides/gem-value).
+ * `bound`: the shown character's own bound gems. They fill slots as they are, and give way to roster gems of a higher level.
+ * `used` is how many of them are left in the slots.
  */
-export function fuseGems(gems: GemCounts): { best: number[]; spare: GemCounts } {
-	let best = gems.flatMap((n, level) => Array<number>(n).fill(level)).reverse().slice(0, GEM_SLOTS);
-	let spare = fuseInto(gems, best)!;
+export function fuseGems(gems: GemCounts, bound: GemCounts = noGems()): { best: number[]; spare: GemCounts; used: GemCounts } {
+	const usedIn = (wanted: readonly number[]) => bound.map((n, level) => Math.min(n, wanted.filter((x) => x === level).length));
+	/** What's left of the roster's gems once bound ones took the slots they fit. */
+	const fill = (wanted: readonly number[]) => {
+		const own = usedIn(wanted);
+		return fuseInto(gems, wanted.filter((level) => own[level]-- <= 0));
+	};
+	let best = gems.flatMap((n, level) => Array<number>(n + bound[level]).fill(level)).reverse().slice(0, GEM_SLOTS);
+	let spare = fill(best)!;
 	for (;;) {
 		const lowest = best.at(-1);
 		if (lowest === undefined || best.length < GEM_SLOTS || lowest === MAX_GEM) break;
 		// Best first, so raising the first gem of the lowest level keeps the order.
 		const at = best.indexOf(lowest);
 		const raised = best.with(at, lowest + 1);
-		const left = fuseInto(gems, raised);
+		const left = fill(raised);
 		if (!left) break;
 		best = raised;
 		spare = left;
@@ -64,7 +74,7 @@ export function fuseGems(gems: GemCounts): { best: number[]; spare: GemCounts } 
 		spare[level + 1] += Math.floor(spare[level] / FUSE(level));
 		spare[level] %= FUSE(level);
 	}
-	return { best: [...best, ...Array<number>(GEM_SLOTS - best.length).fill(0)], spare };
+	return { best: [...best, ...Array<number>(GEM_SLOTS - best.length).fill(0)], spare, used: usedIn(best) };
 }
 
 /** What changed per level, highest first; empty when nothing did. */

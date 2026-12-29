@@ -17,6 +17,11 @@ describe('characterGems', () => {
 		expect(countGems(characterGems(l))).toBe(11);
 		for (const id of [65041082, 65091050]) expect(countGems(characterGems(withGem(id)))).toBe(10);
 	});
+	it('gives bound gems on their own, without event ones', () => {
+		expect(countGems(characterGems(l, true))).toBe(0);
+		expect(characterGems(withGem(65041082), true)[8]).toBe(1);
+		expect(countGems(characterGems(withGem(65091050), true))).toBe(0);
+	});
 	it('counts a T4 gem at its own level', () => {
 		expect(characterGems(withGem(65041100))[10]).toBeGreaterThan(0);
 	});
@@ -50,6 +55,16 @@ describe('fuseGems', () => {
 		const all = fuseGems(of({ 10: 72 }));
 		expect(all.best).toEqual(Array(11).fill(12));
 		expect(kept(all.spare)).toEqual({ 12: 1 });
+	});
+	it('fills slots with bound gems until higher roster gems replace them', () => {
+		const bound = of({ 8: 2, 7: 9 });
+		// Nothing on the roster: all bound, none fused.
+		expect(fuseGems(noGems(), bound)).toMatchObject({ best: [8, 8, ...Array(9).fill(7)], spare: noGems(), used: bound });
+		// Higher ones push out the lowest bound gems; lower ones only by fusing up.
+		expect(fuseGems(of({ 10: 3 }), bound)).toMatchObject({ best: [10, 10, 10, 8, 8, ...Array(6).fill(7)], used: of({ 8: 2, 7: 6 }) });
+		expect(fuseGems(of({ 7: 3 }), bound)).toMatchObject({ best: [8, 8, 8, ...Array(8).fill(7)], used: of({ 8: 2, 7: 8 }), spare: noGems() });
+		expect(fuseGems(of({ 9: 11 }), bound)).toMatchObject({ best: Array(11).fill(9), used: noGems() });
+		expect(fuseGems(of({ 5: 2 }), bound).spare).toEqual(of({ 5: 2 }));
 	});
 	it('uses every gem: nothing is lost or made up', () => {
 		const worth = (level: number) => (level === 0 ? 0 : level === 12 ? 2 * 3 ** 10 : 3 ** (level - 1));

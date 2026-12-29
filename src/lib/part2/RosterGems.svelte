@@ -23,7 +23,7 @@
 	import { btn } from '../upgrade-planner/sim/ui';
 	import Part2Side from './Part2Side.svelte';
 	import PillStepper from './PillStepper.svelte';
-	import { addGems, characterGems, fuseGems, gemChanges, loadGemEdits, MAX_CURRENT_GEM, noEdits, rosterId, rosterMates, saveGemEdits, type RosterGemEdits } from './roster-gems';
+	import { addGems, characterGems, fuseGems, gemChanges, loadGemEdits, MAX_CURRENT_GEM, noEdits, noGems, rosterId, rosterMates, saveGemEdits, type RosterGemEdits } from './roster-gems';
 	import { gemLook, MAX_GEM } from './sim';
 
 	let { character, onreload, best = $bindable() }: { /** Its key, region first. */ character: string; /** This character was loaded again. */ onreload: () => void; /** The levels in the 11 part 2 slots. */ best: number[] } = $props();
@@ -63,7 +63,14 @@
 	const gems = $derived(seen.map((n, i) => Math.max(0, n + edits.adjust[i])));
 	const edited = $derived(edits.off.length > 0 || edits.adjust.some(Boolean));
 	const LEVELS = Array.from({ length: MAX_CURRENT_GEM }, (_, i) => MAX_CURRENT_GEM - i);
-	const part2 = $derived(fuseGems(gems));
+	/** This character's own, which no other can use. */
+	const bound = $derived.by(() => {
+		void loads;
+		const loadout = listSavedCharacters().find((c) => characterKey(c) === character)?.loadout;
+		return loadout ? characterGems(loadout, true) : noGems();
+	});
+	const boundLevels = $derived(LEVELS.filter((lv) => bound[lv]));
+	const part2 = $derived(fuseGems(gems, bound));
 	$effect.pre(() => { best = part2.best; });
 	/** Added or removed, against the loaded gems of the counted characters. */
 	const changes = $derived(gemChanges(seen, gems));
@@ -162,6 +169,16 @@
 					{/if}
 				{/each}
 			</ul>
+			{#if boundLevels.length}
+				<div class="flex min-h-12 items-center gap-2.5 border-t border-neutral-950 py-1.5" title="Only {own?.name} can use these. Higher roster gems replace them.">
+					<span class="min-w-0 flex-1 truncate text-sm font-semibold">{own?.name} <span class="text-xs font-normal text-surface-400">Bound</span></span>
+					<span class="flex shrink-0 flex-wrap justify-end gap-x-2.5 gap-y-1">
+						{#each boundLevels as lv (lv)}
+							<span class="flex items-center gap-1 text-xs font-semibold tabular-nums {part2.used[lv] ? '' : 'opacity-35'}"><ItemIcon src={iconUrl(gemLook(lv).icon)} grade={gemLook(lv).grade} size="size-8" badge={lv} title="{gemLook(lv).name} (Bound)" />×{bound[lv]}</span>
+						{/each}
+					</span>
+				</div>
+			{/if}
 			{#if !onSignedIn}
 				<form class="flex gap-2 border-t border-neutral-950 pt-2.5" onsubmit={add}>
 					<input bind:value={name} placeholder="Character on this roster" aria-label="Character on this roster" autocomplete="off" spellcheck="false" class="h-8 min-w-0 flex-1 rounded-xs border border-surface-700 bg-surface-950 px-2.5 text-sm placeholder:text-surface-500 hover:border-surface-600 focus:border-accent-700 focus:outline-none" />
@@ -181,6 +198,12 @@
 				<span class="text-surface-300">Spare</span>
 				<span class="text-right font-semibold tabular-nums">{#each spare as lv (lv)}<span class="block">Lv. {lv} ×{part2.spare[lv]}</span>{:else}None{/each}</span>
 			</div>
+			{#if boundLevels.length}
+				<div class="mt-2 flex justify-between gap-2 text-xs">
+					<span class="text-surface-300">Bound</span>
+					<span class="text-right font-semibold tabular-nums">{#each boundLevels.filter((lv) => part2.used[lv]) as lv (lv)}<span class="block">Lv. {lv} ×{part2.used[lv]}</span>{:else}Replaced{/each}</span>
+				</div>
+			{/if}
 			{#if changes.length}
 				<div class="mt-3 flex min-h-8 items-center justify-between gap-3 border-t border-neutral-950 pt-3 text-xs">
 					<span class="shrink-0 text-surface-300">Current change</span>
