@@ -1,21 +1,31 @@
 // What can be changed before the conversion, and by how much. Pure; the page holds the state.
 
 import type { Loadout } from '../upgrade-planner/types';
-import { convertLoadout, readCurrent, type CurrentGear, type Part2Loadout } from './convert';
+import { convertLoadout, readCurrent, STONE_SLOTS, type CurrentGear, type Part2Engraving, type Part2Loadout } from './convert';
 
 export const MAX_HONING = 25;
 export const MAX_ADVANCED = 40;
 export const MAX_BOOKS = 4;
-export const MAX_SLOT_LEVEL = 7;
 export const GEM_SLOTS = 11;
 /** 11 and 12 are Radiant. */
 export const MAX_GEM = 12;
 
-/** The current gear, plus the part 2 engravings. */
-export interface Part2Build extends CurrentGear, Pick<Part2Loadout, 'engravings'> {}
+/** The current gear, stone and engraving books. */
+export interface Part2Build extends CurrentGear {
+	/** Index in STONE_SLOTS; -1 raises no slot. */
+	stone: number;
+	engravings: Omit<Part2Engraving, 'slot'>[];
+}
 
 /** A copy, so edits don't reach the loadout. */
-export const initBuild = (l: Loadout): Part2Build => structuredClone({ ...readCurrent(l), engravings: convertLoadout(l).engravings });
+export function initBuild(l: Loadout): Part2Build {
+	const { stone, engravings } = convertLoadout(l);
+	return structuredClone({
+		...readCurrent(l),
+		stone: stone?.result ? STONE_SLOTS.indexOf(stone.result) : -1,
+		engravings: engravings.map(({ id, name, books }) => ({ id, name, books }))
+	});
+}
 
 /** Average of the 16 slots; null while any is unknown. */
 export const averageItemLevel = (slots: Part2Loadout['slots']): number | null =>

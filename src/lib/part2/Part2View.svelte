@@ -1,17 +1,14 @@
 <!-- A character's gear and what part 2 replaces it with (convert.ts). The current side is editable. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { engravingIcon } from '../upgrade-planner/icons';
 	import { itemLevel } from '../upgrade-planner/simulate';
-	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
-	import { btn } from '../upgrade-planner/sim/ui';
 	import type { Loadout } from '../upgrade-planner/types';
 	import { convertLoadout, convertSlots } from './convert';
+	import Part2Engravings from './Part2Engravings.svelte';
 	import Part2Equipment from './Part2Equipment.svelte';
 	import Part2Scrolls from './Part2Scrolls.svelte';
-	import PillStepper from './PillStepper.svelte';
 	import RosterGems from './RosterGems.svelte';
-	import { averageItemLevel, initBuild, loadBuild, MAX_BOOKS, MAX_SLOT_LEVEL, saveBuild, type Part2Build } from './sim';
+	import { averageItemLevel, initBuild, loadBuild, saveBuild, type Part2Build } from './sim';
 
 	/** Mounted anew for each character. */
 	let { loadout, character, onreload }: { loadout: Loadout; character: string; onreload: () => void } = $props();
@@ -25,9 +22,6 @@
 	const then = $derived(averageItemLevel(slots));
 	const gain = $derived(then !== null && out.itemLevel !== null ? then - out.itemLevel : 0);
 
-	function maxEngravings() {
-		for (const e of build.engravings) { e.books = MAX_BOOKS; e.slot = MAX_SLOT_LEVEL; }
-	}
 	type Part = keyof Part2Build;
 	/** Puts parts of the build back to the loaded character. */
 	const reset = (...parts: Part[]) => { const start = initBuild(loadout); for (const p of parts) Object.assign(build, { [p]: start[p] }); };
@@ -49,44 +43,19 @@
 	</dl>
 </div>
 
-<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
 	<div class="grid min-w-0 grid-cols-1 gap-4">
 		<Part2Equipment {loadout} bind:build {base} {slots} changed={!same('gear', 'sidereal', 'vambraces')} onreset={() => reset('gear', 'sidereal', 'vambraces')} />
 
-		{#if out.scrolls.length || build.bracelet}
-			<Part2Scrolls {loadout} bind:build {base} changed={!same('accessories', 'bracelet')} onreset={() => reset('accessories', 'bracelet')} />
-		{/if}
+		<Part2Engravings {loadout} bind:build {base} stone={out.stone} changed={!same('stone', 'engravings')} onreset={() => reset('stone', 'engravings')} />
 	</div>
 
 	<div class="grid min-w-0 grid-cols-1 gap-4">
-		<RosterGems {character} {onreload} />
+		{#if out.scrolls.length || build.bracelet}
+			<Part2Scrolls {loadout} bind:build {base} changed={!same('accessories', 'bracelet')} onreset={() => reset('accessories', 'bracelet')} />
+		{/if}
 
-		<SimCard title="Engravings" info="The stone’s nodes decide how many slots are raised and how far. Slots fill from the top, whichever engravings the stone has, and keep their level when you swap engravings. The game uses the best stone you own.">
-			{#snippet actions()}
-				<button type="button" class={btn} onclick={maxEngravings}>Max</button>
-				<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={same('engravings')} onclick={() => reset('engravings')}>Reset</button>
-			{/snippet}
-			{#if out.stone}
-				<div class="mb-1 flex flex-wrap justify-between gap-x-3 border-b border-neutral-950 pb-2 text-xs">
-					<span class="text-surface-400">Stone Lv. {out.stone.engravings.map((e) => e.level).join(' + ')}</span>
-					<span class="font-semibold text-accent-200">{out.stone.result ? `${out.stone.result.slots} slot${out.stone.result.slots > 1 ? 's' : ''} at Lv. ${out.stone.result.level}` : out.stone.valid ? 'No slot raised' : 'No valid engraving pair'}</span>
-				</div>
-			{/if}
-			<ul class="divide-y divide-neutral-950">
-				{#each build.engravings as e, i (e.id)}
-					<li class="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
-						<img src={engravingIcon(e.id)} alt="" class="size-9 shrink-0 rounded-full" />
-						<div class="min-w-0 flex-1">
-							<div class="truncate text-sm font-semibold">{e.name}</div>
-							<div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-								<div class="flex items-center gap-2"><span class="text-[#ff7a3d]">Relic</span><PillStepper class="w-20" bind:value={e.books} min={0} max={MAX_BOOKS} changed={e.books !== base.engravings[i].books} label={`${e.name} relic level`} /></div>
-								<div class="flex items-center gap-2"><span class="text-accent-200">Slot</span><PillStepper class="w-20" bind:value={e.slot} min={0} max={MAX_SLOT_LEVEL} changed={e.slot !== base.engravings[i].slot} label={`${e.name} slot level`} /></div>
-							</div>
-						</div>
-					</li>
-				{/each}
-			</ul>
-		</SimCard>
+		<RosterGems {character} {onreload} />
 	</div>
 </div>
 </div>

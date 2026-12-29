@@ -274,8 +274,13 @@ export const STONE_SLOTS: readonly { levels: readonly [number, number]; slots: n
 	{ levels: [4, 1], slots: 2, level: 7 },
 	{ levels: [3, 2], slots: 2, level: 7 },
 	{ levels: [3, 1], slots: 1, level: 5 },
-	{ levels: [2, 2], slots: 1, level: 3 }
+	{ levels: [2, 2], slots: 1, level: 3 },
+	// Only in the release notes.
+	{ levels: [4, 0], slots: 1, level: 3 }
 ];
+
+/** The level of the slot at `index`: raised slots are the top ones, whatever the stone's engravings were (182 KR characters). */
+export const slotLevel = (result: (typeof STONE_SLOTS)[number] | null | undefined, index: number) => (result && index < result.slots ? result.level : 0);
 
 export interface Part2Stone {
 	/** Engraving ids and their stone levels, higher first. */
@@ -325,7 +330,7 @@ export interface Part2Engraving {
 	name: string;
 	/** Relic level, 0–4 (5 books each); legendary books no longer count. */
 	books: number;
-	/** Slot upgrade level, 0–7. Raised slots fill from the top whatever the stone's engravings were (182 KR characters). */
+	/** Slot upgrade level, 0–7. */
 	slot: number;
 }
 
@@ -367,7 +372,7 @@ export function convertLoadout(l: Loadout): Part2Loadout {
 	const order = (l.engravings ?? []).map((e) => e.id);
 	const engravings = engravingStates(l)
 		.toSorted((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-		.map((e, i): Part2Engraving => ({ id: e.id, name: e.name, books: Math.max(0, e.col), slot: stone?.result && i < stone.result.slots ? stone.result.level : 0 }));
+		.map((e, i): Part2Engraving => ({ id: e.id, name: e.name, books: Math.max(0, e.col), slot: slotLevel(stone?.result, i) }));
 	return {
 		slots,
 		itemLevel: averageItemLevel(slots),

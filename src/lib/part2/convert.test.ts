@@ -135,7 +135,8 @@ describe('stones and gems', () => {
 		for (const row of STONE_SLOTS) expect(stone(dealer, [247, nodes[row.levels[1]]], [254, nodes[row.levels[0]]]).result).toBe(row);
 	});
 	it('raises nothing below a listed pair, or for engravings the role can’t use', () => {
-		expect(stone(dealer, [247, 10], [254, 5]).result).toBeNull();
+		expect(stone(dealer, [247, 9], [254, 5]).result).toBeNull();
+		expect(stone(dealer, [247, 10], [254, 5]).result).toMatchObject({ slots: 1, level: 3 });
 		expect(stone(dealer, [134, 10], [109, 10])).toMatchObject({ valid: false, result: null });
 		const support = brushann as unknown as Loadout;
 		expect(stone(support, [134, 10], [109, 9])).toMatchObject({ valid: true, result: { slots: 5 } });

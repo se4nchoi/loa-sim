@@ -54,7 +54,7 @@
 	const label = (r: ScrollResult) => (r.kind === 'scroll' ? `Grade ${r.grade}` : r.kind === 'silver' ? 'Silver' : 'Unclear');
 	const title = (r: ScrollResult) => (r.kind === 'unclear' ? 'The published rules don’t cover these effects' : r.kind === 'silver' ? 'An accessory without two graded effects becomes silver' : 'Grade 1 is the best of 6. Holds for quality 67+');
 
-	const row = 'grid grid-cols-1 gap-x-7 gap-y-6 @max-lg:py-3 @lg:grid-cols-[minmax(0,1fr)_16rem]';
+	const row = 'grid grid-cols-1 gap-x-7 gap-y-6 @max-lg:py-3 @lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]';
 	const side = 'h-8 w-29 shrink-0';
 </script>
 
@@ -71,7 +71,7 @@
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={onreset}>Reset</button>
 	{/snippet}
 	<div class="@container">
-	<div class="grid grid-cols-[minmax(0,1fr)_16rem] gap-x-7 @max-lg:hidden">
+	<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-7 @max-lg:hidden">
 		<span class="self-center text-sm font-bold text-surface-300">Current</span>
 		<Part2Side arrow={false}><div class="flex items-baseline justify-between"><span class="text-sm font-bold text-accent-200">Part 2</span><span class="text-xs text-surface-300">Quality 67+</span></div></Part2Side>
 	</div>
@@ -90,7 +90,7 @@
 					{/each}
 				</div>
 				<Part2Side stack label={`${s.name} in part 2`} class="flex items-center gap-2.5">
-					<ItemIcon src={s.result.kind === 'scroll' ? scrollIcon(slot, s.result.grade) : undefined} grade={s.result.kind === 'scroll' ? 6 : undefined} size="size-9" />
+					<ItemIcon src={s.result.kind === 'scroll' ? scrollIcon(slot, s.result.grade) : undefined} grade={s.result.kind === 'scroll' ? 6 : undefined} size="size-11" />
 					<div class="min-h-17 min-w-0 flex-1 text-xs tabular-nums">
 						<div class="text-sm font-bold" title={title(s.result)}>{label(s.result)}</div>
 						{#if s.result.kind === 'scroll'}

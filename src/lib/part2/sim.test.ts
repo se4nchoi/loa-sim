@@ -3,7 +3,7 @@ import mira from '../upgrade-planner/fixtures/na-mira.json';
 import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import { itemLevel } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
-import { bestLines, convertAccessory, convertLoadout, convertSlots, type Part2SlotId } from './convert';
+import { bestLines, convertAccessory, convertLoadout, convertSlots, slotLevel, STONE_SLOTS, type Part2SlotId } from './convert';
 import { averageItemLevel, gemLook, initBuild } from './sim';
 
 const dealer = soulshan as unknown as Loadout;
@@ -16,12 +16,17 @@ describe('initBuild', () => {
 		expect(averageItemLevel(convertSlots(b))).toBe(out.itemLevel);
 		expect(itemLevel(b)).toBeCloseTo(dealer.itemLevel, 2);
 	});
+	it('starts from the equipped stone (9/7: two slots at Lv. 7)', () => {
+		const b = initBuild(dealer);
+		expect(STONE_SLOTS[b.stone].levels).toEqual([3, 2]);
+		expect(b.engravings.map((_, i) => slotLevel(STONE_SLOTS[b.stone], i))).toEqual(out.engravings.map((e) => e.slot));
+	});
 	it('doesn’t touch the loadout when edited', () => {
 		const b = initBuild(dealer);
 		b.gear.head!.honing = 0;
 		b.bracelet!.length = 0;
 		b.accessories.neck!.lines.length = 0;
-		b.engravings[0].slot = 0;
+		b.engravings[0].books = 0;
 		expect(convertLoadout(dealer)).toEqual(out);
 	});
 });

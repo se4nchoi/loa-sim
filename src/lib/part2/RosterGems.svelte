@@ -12,7 +12,8 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { cachedRoster } from '../bible-oauth';
+	import { cachedRoster, hiddenRosterKeys } from '../bible-oauth';
+	import { ordered, readOrder } from '../character-order';
 	import { loadCharacter } from '../load-character';
 	import { characterKey, listSavedCharacters } from '../saved-character';
 	import { iconUrl } from '../upgrade-planner/icons';
@@ -33,22 +34,23 @@
 	let loads = $state(0);
 	let loading = $state<string | null>(null);
 	let error = $state<string | null>(null);
-	/** The signed-in roster when this character is on it; otherwise the characters loaded by name. */
+	/** In the Characters page's order, without the ones hidden there: the signed-in roster when this character is on it; otherwise the characters loaded by name. */
 	const members = $derived.by(() => {
 		void loads;
 		const saved = new Map(listSavedCharacters().map((c) => [characterKey(c), c]));
 		const roster = (cachedRoster()?.roster ?? []).filter((c) => c.region.toLowerCase() === region);
 		const onRoster = new Set(roster.map(characterKey));
-		const list = onRoster.has(character) ? roster : [...saved.values()].filter((c) => c.region.toLowerCase() === region && !onRoster.has(characterKey(c)));
-		// By name: a load moves its character to the front of the saved list, and rows would jump.
+		const hidden = new Set(hiddenRosterKeys());
+		const list = onRoster.has(character)
+			? ordered(roster, readOrder('roster')).filter((c) => !hidden.has(characterKey(c)))
+			: ordered([...saved.values()].filter((c) => c.region.toLowerCase() === region && !onRoster.has(characterKey(c))), readOrder('characters'));
 		return list.map((c) => {
 			const key = characterKey(c);
 			const loadout = saved.get(key)?.loadout;
 			return { key, name: c.name, region: c.region as string, gems: loadout ? characterGems(loadout) : null };
-		}).sort((a, b) => a.name.localeCompare(b.name));
+		});
 	});
 	const loaded = $derived(members.flatMap((m) => (m.gems ? [{ ...m, gems: m.gems }] : [])));
-	const missing = $derived(members.filter((m) => !m.gems));
 	const seen = $derived(addGems(loaded.filter((m) => !edits.off.includes(m.key)).map((m) => m.gems)));
 	/** Never below zero, also when a character whose gems were taken off is left out. */
 	const gems = $derived(seen.map((n, i) => Math.max(0, n + edits.adjust[i])));
@@ -81,11 +83,11 @@
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!edited} onclick={() => (edits = noEdits())}>Reset</button>
 	{/snippet}
 	<div class="@container">
-	<div class="grid grid-cols-1 gap-x-7 gap-y-7 @lg:grid-cols-[minmax(0,1fr)_13.5rem]">
+	<div class="grid grid-cols-1 gap-x-7 gap-y-7 @lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
 		<section aria-label="Current gems" class="min-w-0">
 			<h3 class="text-sm font-bold text-surface-300">Current</h3>
 			<p class="mt-2 text-xs text-surface-400">Only tradeable gems seen in a snapshot are loaded. Adjust the counts to what you own.</p>
-			<div class="mt-3 grid grid-cols-3 gap-x-1.5 gap-y-3">
+			<div class="mt-3 grid grid-cols-3 gap-x-1.5 gap-y-3 @lg:grid-cols-2">
 				{#each LEVELS as lv (lv)}
 					{@const look = gemLook(lv)}
 					<div class="flex flex-col items-center gap-1.5">
@@ -95,15 +97,17 @@
 				{/each}
 			</div>
 			<ul class="mt-4 divide-y divide-neutral-950 border-t border-neutral-950">
-				{#each loaded as m (m.key)}
+				{#each members as m (m.key)}
+					{#if m.gems}
+					{@const own = m.gems}
 					{@const on = !edits.off.includes(m.key)}
 					<li class="flex items-center gap-2">
 						<label class="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-1.5 transition hover:bg-surface-800/50" title={on ? 'Leave out' : 'Count'}>
 							<input type="checkbox" class="size-4 shrink-0 cursor-pointer accent-accent-500" checked={on} onchange={(e) => count(m.key, e.currentTarget.checked)} />
 							<span class="min-w-0 flex-1 truncate text-sm font-semibold {on ? '' : 'text-surface-500'}">{m.name}</span>
 							<span class="flex shrink-0 flex-wrap justify-end gap-x-2.5 gap-y-1 {on ? '' : 'opacity-35'}">
-								{#each LEVELS.filter((lv) => m.gems[lv]) as lv (lv)}
-									<span class="flex items-center gap-1 text-xs font-semibold tabular-nums"><ItemIcon src={iconUrl(gemLook(lv).icon)} grade={gemLook(lv).grade} size="size-9" badge={lv} title={gemLook(lv).name} />×{m.gems[lv]}</span>
+								{#each LEVELS.filter((lv) => own[lv]) as lv (lv)}
+									<span class="flex items-center gap-1 text-xs font-semibold tabular-nums"><ItemIcon src={iconUrl(gemLook(lv).icon)} grade={gemLook(lv).grade} size="size-8" badge={lv} title={gemLook(lv).name} />×{own[lv]}</span>
 								{:else}
 									<span class="text-xs text-surface-500">None</span>
 								{/each}
@@ -111,18 +115,18 @@
 						</label>
 						<button type="button" class="{btn} w-8 px-0! disabled:pointer-events-none disabled:opacity-40" disabled={loading !== null} title="Reload from lostark.bible" aria-label={`Reload ${m.name}`} onclick={() => load(m)}><span class={loading === m.key ? 'animate-spin' : ''}>{done === m.key ? '✓' : '↻'}</span></button>
 					</li>
-				{/each}
-				{#each missing as m (m.key)}
+					{:else}
 					<li class="flex min-h-12 items-center gap-2.5 py-1.5 pl-6.5">
 						<span class="min-w-0 flex-1 truncate text-sm text-surface-400">{m.name}</span>
 						<button type="button" class="{btn} w-16 disabled:pointer-events-none disabled:opacity-40" disabled={loading !== null} onclick={() => load(m)}>{loading === m.key ? 'Loading' : 'Load'}</button>
 					</li>
+					{/if}
 				{/each}
 			</ul>
 			{#if error}<p role="alert" class="mt-2 text-xs text-red-400">{error}</p>{/if}
 		</section>
 		<Part2Side stack label="Part 2 gems">
-			<h3 class="text-sm font-bold text-accent-200">Part 2, whole roster</h3>
+			<h3 class="text-sm font-bold text-accent-200">Part 2</h3>
 			<ul class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] justify-items-center gap-1.5">
 				{#each part2.best as lv, i (i)}
 					<li><ItemIcon src={lv ? iconUrl(gemLook(lv).icon) : undefined} grade={lv ? gemLook(lv).grade : undefined} size="size-14" badge={lv || undefined} title={lv ? gemLook(lv).name : 'Empty'} /></li>
