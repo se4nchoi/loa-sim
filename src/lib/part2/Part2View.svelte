@@ -1,7 +1,6 @@
 <!-- A character's gear and what part 2 replaces it with (convert.ts), then that part 2 character to upgrade further. -->
 <script lang="ts">
 	import { setContext, untrack } from 'svelte';
-	import Segmented from '../upgrade-planner/sim/Segmented.svelte';
 	import { roleOf as roleTables } from '../upgrade-planner/roles';
 	import SimArkGrid from '../upgrade-planner/sim/SimArkGrid.svelte';
 	import type { PreviewEdit } from '../upgrade-planner/sim/ui';
@@ -20,14 +19,13 @@
 	import { averageItemLevel, grownSlots, initBuild, loadBuild, noGrowth, saveBuild, type Part2Build } from './sim';
 
 	/** Mounted anew for each character. */
-	let { loadout, character, onreload }: { loadout: Loadout; character: string; onreload: () => void } = $props();
+	let { view, loadout, character, onreload }: { view: 'conversion' | 'simulate'; loadout: Loadout; character: string; onreload: () => void } = $props();
 	const out = $derived(convertLoadout(loadout));
 	const base = $derived(initBuild(loadout));
 	let build = $state<Part2Build>(untrack(() => loadBuild(character, base) ?? initBuild(loadout)));
 	$effect(() => saveBuild(character, base, build));
 
-	let tab = $state<'conversion' | 'simulate'>('conversion');
-	const simulating = $derived(tab === 'simulate');
+	const simulating = $derived(view === 'simulate');
 	/** The conversion alone, without what the simulator tab upgrades. */
 	const converted = $derived<Part2Build>({ ...build, arkGrid: base.arkGrid, growth: noGrowth() });
 	const shown = $derived(simulating ? build : converted);
@@ -102,8 +100,6 @@
 		</dd>
 	</dl>
 </div>
-
-<div class="mb-4 w-fit"><Segmented label="View" value={tab} options={[{ value: 'conversion', label: 'Conversion' }, { value: 'simulate', label: 'Simulate Part 2' }]} onselect={(v) => (tab = v)} size="h-8 min-w-24 px-3 text-sm" /></div>
 
 <div class="mb-4"><Part2Cp {cp} /></div>
 

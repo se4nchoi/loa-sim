@@ -10,6 +10,8 @@
 	import { characterKey, loadSavedCharacter } from '$lib/saved-character';
 	import { className } from '$lib/upgrade-planner/class-names';
 
+	const view = $derived(page.params.view === 'sim' ? 'simulate' : 'conversion');
+	const path = $derived(view === 'simulate' ? '/part2/sim' : '/part2');
 	const wanted = $derived(page.url.searchParams.get('c'));
 	let loaded = $state(0);
 	const saved = $derived((void loaded, loadSavedCharacter(wanted)));
@@ -39,7 +41,7 @@
 </script>
 
 <svelte:head>
-	<title>{saved ? `${saved.name} · ` : ''}Part 2 | loa-sim</title>
+	<title>{saved ? `${saved.name} · ` : ''}{view === 'simulate' ? 'Part 2 Sim' : 'Part 2 Conversion'} | loa-sim</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -52,7 +54,7 @@
 		<a href="/" class="ml-4 text-surface-300 underline hover:text-surface-50">Choose a character</a>
 	</div>
 {:else if saved}
-	<CharacterSwitcher current={characterKey(saved)} path="/part2" />
+	<CharacterSwitcher current={characterKey(saved)} {path} />
 	<div class="mb-4 flex flex-col gap-1">
 		<div class="flex flex-row gap-1 text-xs">
 			<span class="rounded-xs bg-surface-900 px-2 py-0.5">{saved.region === 'NA' ? 'North America' : saved.region}</span>
@@ -64,7 +66,7 @@
 		</div>
 	</div>
 	{#if saved.loadout}
-		{#key saved}<Part2View loadout={saved.loadout} character={characterKey(saved)} onreload={() => loaded++} />{/key}
+		{#key saved}<Part2View {view} loadout={saved.loadout} character={characterKey(saved)} onreload={() => loaded++} />{/key}
 	{:else}
 		<p class="text-surface-300">This character has no Ark Passive loadout with combat power data yet.</p>
 	{/if}
