@@ -4,7 +4,7 @@ import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import { itemLevel } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
 import { bestLines, convertAccessory, convertLoadout, convertSlots, slotLevel, STONE_SLOTS, type Part2SlotId } from './convert';
-import { averageItemLevel, cleanGrowth, noGrowth, gemLook, grownEngravings, grownGems, grownSlots, initBuild } from './sim';
+import { averageItemLevel, cleanGrowth, noGrowth, gemLook, grownEngravings, grownGems, grownSlots, initBuild, rebase } from './sim';
 
 const dealer = soulshan as unknown as Loadout;
 
@@ -89,6 +89,47 @@ describe('gemLook', () => {
 	it('uses the market’s icons', () => {
 		// Lv. 10 Brilliant, Lv. 11 and 12 Radiant, as the KR market lists them.
 		expect([10, 11, 12].map((lv) => gemLook(lv).icon)).toEqual(['Use_13_55', 'Use_15_238', 'Use_15_239']);
+	});
+});
+
+describe('a plan on newer gear', () => {
+	const at = (b: ReturnType<typeof initBuild>, id: Part2SlotId) => grownSlots(b).find((s) => s.id === id)!;
+	const was = initBuild(dealer);
+	it('keeps its goals, less what was done since', () => {
+		const plan = initBuild(dealer), now = initBuild(dealer);
+		plan.gear.head!.honing = 20;
+		plan.growth.honing = { weapon: 2, upper_body: 1 };
+		plan.growth.infusion = { halidom: { phase: 5, lines: [null, null, null] } };
+		now.gear.upper_body!.honing += 1;
+		const moved = rebase(plan, was, now);
+		expect(moved.gear).toEqual(now.gear);
+		expect(at(moved, 'upper_body').honing).toBe(at({ ...was, growth: plan.growth }, 'upper_body').honing);
+		expect(moved.growth.honing.upper_body).toBeUndefined();
+		expect(at(moved, 'weapon').honing).toBe(Math.min(25, at(was, 'weapon').honing! + 2));
+		expect(moved.growth.infusion).toEqual(plan.growth.infusion);
+	});
+	it('keeps the item level it aimed for when the item got better', () => {
+		const plan = initBuild(dealer), now = initBuild(dealer);
+		for (const s of ['head', 'neck'] as const) plan.growth.refine[s] = 5;
+		now.gear.head!.honing = 25;
+		const goal = at(plan, 'head').piece!.itemLevel, moved = rebase(plan, was, now);
+		expect(at(moved, 'head').piece!.itemLevel).toBeGreaterThanOrEqual(goal);
+		expect(moved.growth.refine.head ?? 0).toBeLessThanOrEqual(5);
+	});
+	it('drops engraving changes only when the engravings changed', () => {
+		const plan = initBuild(dealer), now = initBuild(dealer);
+		plan.growth.engravingOrder = [1, 0, 2, 3, 4];
+		plan.growth.engravingAs = { 2: 1118 };
+		now.gear.head!.honing += 1;
+		expect(rebase(plan, was, now).growth).toMatchObject({ engravingOrder: [1, 0, 2, 3, 4], engravingAs: { 2: 1118 } });
+		now.engravings.reverse();
+		expect(rebase(plan, was, now).growth).toMatchObject({ engravingOrder: [], engravingAs: {} });
+	});
+	it('changes nothing on the same gear', () => {
+		const plan = initBuild(dealer);
+		plan.growth.refine = { head: 1 };
+		plan.growth.engravingSlots = { 4: 2 };
+		expect(rebase(plan, was, was)).toEqual(plan);
 	});
 });
 

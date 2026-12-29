@@ -163,14 +163,54 @@ export function cleanGrowth(v: unknown, engravings: number): Growth {
 	};
 }
 
-/** Edits kept in this browser; dropped when the character converts differently (gear or rules changed). */
+/** A plan moved onto the character's newer gear: it keeps aiming for the same levels, so what was done since leaves it.
+ *  Changes to the current gear give way to the real gear. */
+export function rebase(planned: Part2Build, wasBase: Part2Build, base: Part2Build): Part2Build {
+	const old = planned.growth, next: Part2Build = { ...structuredClone(base), growth: { ...noGrowth(), refineLines: old.refineLines, infusion: old.infusion, special: old.special, gems: old.gems } };
+	const { growth } = next, above = (to: number, from: number) => Math.max(0, to - from);
+
+	const goal = grownSlots(planned);
+	for (const s of convertSlots(base)) {
+		const grade = old.grade[s.id];
+		if (grade && newGrades(s).includes(grade)) growth.grade[s.id] = grade;
+	}
+	startSlots(next).forEach((s, i) => {
+		const to = goal[i];
+		// By item level, as a better item starts over at refine 0.
+		const refine = canRefine(s) && old.refine[s.id] && to.piece ? Math.ceil(above(to.piece.itemLevel, s.piece!.itemLevel) / REFINE_ITEM_LEVEL) : 0;
+		if (refine) growth.refine[s.id] = Math.min(refine, MAX_REFINE - s.piece!.refine);
+		const honing = old.honing[s.id] && typeof s.honing === 'number' && typeof to.honing === 'number' ? above(to.honing, s.honing) : 0;
+		if (honing) growth.honing[s.id] = honing;
+	});
+
+	const goalSlots = grownEngravings(planned);
+	base.engravings.forEach((_, slot) => {
+		const level = goalSlots[slot] && old.engravingSlots[slot] ? above(goalSlots[slot].slot, slotLevel(STONE_SLOTS[base.stone], slot)) : 0;
+		if (level) growth.engravingSlots[slot] = level;
+	});
+	// The rest goes by the engraving's place, so it only fits the same engravings.
+	const ids = (b: Part2Build) => b.engravings.map((e) => e.id).join();
+	if (ids(wasBase) === ids(base)) {
+		growth.engravingOrder = old.engravingOrder;
+		growth.engravingAs = old.engravingAs;
+		for (const e of goalSlots) {
+			const books = old.books[e.row], own = base.engravings[e.row].books;
+			if (books && (e.row in old.engravingAs ? e.books !== own : e.books > own)) growth.books[e.row] = e.books - own;
+		}
+	}
+	if (JSON.stringify(wasBase.arkGrid) === JSON.stringify(base.arkGrid)) next.arkGrid = structuredClone(planned.arkGrid);
+	return next;
+}
+
+/** Edits kept in this browser; moved along when the character converts differently (gear or rules changed). */
 const storageKey = (character: string) => `loa-sim:part2:${character}`;
 export function loadBuild(character: string, base: Part2Build): Part2Build | null {
 	try {
 		const saved = JSON.parse(localStorage.getItem(storageKey(character)) ?? 'null');
 		const converted = (b: Part2Build) => JSON.stringify({ ...b, growth: null });
-		if (!saved?.build || converted(saved.base) !== converted(base)) return null;
-		const build: Part2Build = { ...base, ...saved.build, growth: cleanGrowth(saved.build.growth, base.engravings.length) };
+		if (!saved?.build) return null;
+		const read: Part2Build = { ...base, ...saved.build, growth: cleanGrowth(saved.build.growth, saved.build.engravings.length) };
+		const build = converted(saved.base) === converted(base) ? read : rebase(read, saved.base, base);
 		if (build.engravings.length !== base.engravings.length || !Array.isArray(build.arkGrid)) return null;
 		// Throws on gear that can't be read, which drops the save.
 		grownSlots(build);
