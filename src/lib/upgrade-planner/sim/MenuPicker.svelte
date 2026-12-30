@@ -25,7 +25,8 @@
 		align = 'left',
 		columns = 1,
 		full = false,
-		iconOnly = false
+		iconOnly = false,
+		round = false
 	}: {
 		value: T;
 		options: MenuOption<T>[];
@@ -48,6 +49,8 @@
 		full?: boolean;
 		/** Use the supplied icon as the entire trigger. */
 		iconOnly?: boolean;
+		/** With `iconOnly`: a round trigger with no box of its own. */
+		round?: boolean;
 	} = $props();
 
 	// The simulated score, so a preview can show raw CP next to its percent.
@@ -122,7 +125,7 @@
 <div class="relative min-w-0 max-w-full {full ? 'flex w-full' : 'inline-flex'}" bind:this={root}>
 	<button
 		type="button"
-		class="inline-flex max-w-full min-w-0 items-center rounded-xs {iconOnly ? 'h-9 p-0 hover:ring-2 hover:ring-accent-400 hover:ring-offset-2 hover:ring-offset-surface-950 focus-visible:ring-2 focus-visible:ring-accent-400 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-950' : 'h-8 gap-1.5 px-2 max-[360px]:gap-1 max-[360px]:px-1'} {full ? 'w-full' : ''} border text-sm transition {tone === 'purple' ? 'border-violet-500/60 bg-violet-500/10 text-violet-200 hover:border-violet-400 hover:bg-violet-500/20' : `bg-surface-800/80 hover:border-accent-500 hover:bg-surface-700/80 ${changed
+		class="inline-flex max-w-full min-w-0 items-center {round ? 'rounded-full' : 'rounded-xs'} {iconOnly ? `${round ? '' : 'h-9'} p-0 hover:ring-2 hover:ring-accent-400 hover:ring-offset-2 hover:ring-offset-surface-950 focus-visible:ring-2 focus-visible:ring-accent-400 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-950` : 'h-8 gap-1.5 px-2 max-[360px]:gap-1 max-[360px]:px-1'} {full ? 'w-full' : ''} border text-sm transition {round ? (changed ? 'border-accent-400' : 'border-transparent') : tone === 'purple' ? 'border-violet-500/60 bg-violet-500/10 text-violet-200 hover:border-violet-400 hover:bg-violet-500/20' : `bg-surface-800/80 hover:border-accent-500 hover:bg-surface-700/80 ${changed
 			? 'border-accent-500 bg-accent-500/15'
 			: 'border-surface-600'}`}"
 		aria-haspopup="listbox"

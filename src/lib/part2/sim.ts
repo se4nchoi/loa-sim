@@ -54,6 +54,7 @@ export interface Growth {
 	/** Relic levels by engraving (index); below 0 only on a changed one, whose own books aren't known. */
 	books: Record<number, number>;
 	/** Slot levels by engraving slot; they stay when engravings swap. */
+	/** Against the level the stone gives; below zero for a slot set lower. */
 	engravingSlots: Record<number, number>;
 	/** By gem slot. */
 	gems: Record<number, number>;
@@ -123,7 +124,7 @@ export function grownEngravings(build: Part2Build): GrownEngraving[] {
 			id, row, name: id === own.id ? own.name : engravingName(id),
 			books: Math.min(MAX_BOOKS, Math.max(0, own.books + (books[row] ?? 0))),
 			minBooks: id === own.id ? own.books : 0,
-			slot: Math.min(MAX_ENGRAVING_SLOT, slotLevel(STONE_SLOTS[build.stone], slot) + (engravingSlots[slot] ?? 0))
+			slot: Math.max(0, Math.min(MAX_ENGRAVING_SLOT, slotLevel(STONE_SLOTS[build.stone], slot) + (engravingSlots[slot] ?? 0)))
 		};
 	});
 }
@@ -162,7 +163,7 @@ export function cleanGrowth(v: unknown, engravings: number): Growth {
 		engravingOrder: order.length === engravings && order.toSorted((a, b) => a - b).every((x, i) => x === i) ? order : [],
 		engravingAs: only(g.engravingAs, (x) => isInt(x, 1000, 1999)),
 		books: only(g.books, (x) => isInt(x, -MAX_BOOKS, MAX_BOOKS)),
-		engravingSlots: only(g.engravingSlots, (x) => isInt(x, 1, MAX_ENGRAVING_SLOT)),
+		engravingSlots: only(g.engravingSlots, (x) => isInt(x, -MAX_ENGRAVING_SLOT, MAX_ENGRAVING_SLOT)),
 		gems: only(g.gems, (x) => isInt(x, 1, MAX_GEM))
 	};
 }
@@ -189,8 +190,9 @@ export function rebase(planned: Part2Build, wasBase: Part2Build, base: Part2Buil
 
 	const goalSlots = grownEngravings(planned);
 	base.engravings.forEach((_, slot) => {
-		const level = goalSlots[slot] && old.engravingSlots[slot] ? above(goalSlots[slot].slot, slotLevel(STONE_SLOTS[base.stone], slot)) : 0;
-		if (level) growth.engravingSlots[slot] = level;
+		const by = goalSlots[slot] && old.engravingSlots[slot] ? goalSlots[slot].slot - slotLevel(STONE_SLOTS[base.stone], slot) : 0;
+		// A raised slot stays a goal; one set lower stays lower.
+		if (by && by > 0 === old.engravingSlots[slot] > 0) growth.engravingSlots[slot] = by;
 	});
 	// The rest goes by the engraving's place, so it only fits the same engravings.
 	const ids = (b: Part2Build) => b.engravings.map((e) => e.id).join();

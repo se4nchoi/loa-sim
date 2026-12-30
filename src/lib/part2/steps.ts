@@ -89,6 +89,12 @@ export function swapEngravings(build: Part2Build, a: number, b: number) {
 	[order[a], order[b]] = [order[b], order[a]];
 	build.growth.engravingOrder = order.every((row, slot) => row === slot) ? [] : order;
 }
+/** Any level: slots can also go below what the stone gives. */
+export function setSlotLevel(build: Part2Build, slot: number, level: number) {
+	const by = level - slotLevel(STONE_SLOTS[build.stone], slot);
+	if (by) build.growth.engravingSlots[slot] = by;
+	else delete build.growth.engravingSlots[slot];
+}
 /** `row`: the engraving's index in the character's own. */
 export function setBooks(build: Part2Build, row: number, level: number) {
 	const by = level - build.engravings[row].books;
@@ -167,7 +173,7 @@ export function nextSteps(build: Part2Build, gems: readonly number[], role: Acce
 	}
 	grownEngravings(build).forEach((e, i) => {
 		if (e.books < MAX_BOOKS) steps.push({ key: `books:${e.row}`, name: `${e.name} relic level`, from: `${e.books}`, to: `${e.books + 1}`, apply: (b) => setBooks(b, e.row, e.books + 1) });
-		if (e.slot < MAX_ENGRAVING_SLOT) steps.push({ key: `slot:${i}`, name: `${e.name} slot`, from: `Lv. ${e.slot}`, to: `Lv. ${e.slot + 1}`, apply: (b) => grow(b.growth.engravingSlots, i, e.slot + 1 - slotLevel(STONE_SLOTS[build.stone], i)) });
+		if (e.slot < MAX_ENGRAVING_SLOT) steps.push({ key: `slot:${i}`, name: `${e.name} slot`, from: `Lv. ${e.slot}`, to: `Lv. ${e.slot + 1}`, apply: (b) => setSlotLevel(b, i, e.slot + 1) });
 	});
 	// The lowest gem stands for all of them.
 	const levels = grownGems(build, gems), low = Math.min(...levels), i = levels.indexOf(low);

@@ -5,7 +5,7 @@ import type { Loadout } from '../upgrade-planner/types';
 import { roleOf } from './convert';
 import { part2Cp } from './cp';
 import { grownEngravings, grownGems, grownSlots, initBuild, MAX_GEM, MAX_HONING, MAX_REFINE, noGrowth, type Part2Build } from './sim';
-import { bumpAll, maxSection, nextSteps, onlySection, raiseGrade, resetSection, sectionChanged, setBooks, setEngraving, setGrade, setSpecial, swapEngravings, SECTIONS } from './steps';
+import { bumpAll, maxSection, nextSteps, onlySection, raiseGrade, resetSection, sectionChanged, setBooks, setEngraving, setGrade, setSlotLevel, setSpecial, swapEngravings, SECTIONS } from './steps';
 
 const GEMS = [10, 10, 10, 9, 9, 9, 9, 8, 8, 8, 7];
 describe.each([['dealer', soulshan], ['support', brushann]])('%s', (_, json) => {
@@ -123,5 +123,18 @@ describe.each([['dealer', soulshan], ['support', brushann]])('%s', (_, json) => 
 		expect(cp(b)).toBeCloseTo(cp(onlySection(maxed(), base, 'equipment')), 6);
 		for (const { id } of SECTIONS) resetSection(b, base, id);
 		expect(b.growth).toEqual(noGrowth());
+	});
+});
+
+describe('slot levels', () => {
+	it('go below what the stone gives, and climb one level at a time from there', () => {
+		const b = initBuild(soulshan as unknown as Loadout);
+		expect(grownEngravings(b)[0].slot).toBe(7);
+		setSlotLevel(b, 0, 2);
+		expect(grownEngravings(b)[0].slot).toBe(2);
+		nextSteps(b, GEMS, 'dps').find((s) => s.key === 'slot:0')!.apply(b);
+		expect(grownEngravings(b)[0].slot).toBe(3);
+		setSlotLevel(b, 0, 7);
+		expect(b.growth.engravingSlots).toEqual({});
 	});
 });

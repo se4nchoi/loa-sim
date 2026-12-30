@@ -1,50 +1,74 @@
-<!-- The five engraving slots as the game's Engraving tab draws them: each engraving on the rim with its relic level as
-     diamonds, joined to its slot's level medal inside. Drawn here: the CDN has no picture of the slots. -->
+<!-- The five engraving slots as the game's Engraving tab shows them. The stone window is a picture drawn by
+     scripts/engraving-wheel.mjs, which shares this viewBox and these places. -->
 <script lang="ts">
 	import { engravingIcon } from '../upgrade-planner/icons';
 	import { MAX_BOOKS } from './sim';
+	import SlotMedal from './SlotMedal.svelte';
 
-	let { slots, class: cls = '' }: { slots: { id: number; name: string; books: number; level: number }[]; class?: string } = $props();
+	let { slots, active = null, class: cls = '' }: {
+		slots: { id: number; name: string; books: number; level: number }[];
+		/** The slot to light up. */ active?: number | null; class?: string;
+	} = $props();
 
-	const at = (i: number, radius: number) => {
-		const a = ((-90 + (360 / slots.length) * i) * Math.PI) / 180;
-		return { x: 50 + radius * Math.cos(a), y: 50 + radius * Math.sin(a) };
+	const X = -660, Y = -650, W = 1320, H = 1220;
+	const ORBS = [[0, -480], [446, -172], [345, 350], [-345, 350], [-446, -172]];
+	const MEDALS = [[0, -190], [186, -61], [138, 133], [-138, 133], [-186, -61]];
+	const place = ([x, y]: number[], width: number) => `left:${((x - X) / W) * 100}%;top:${((y - Y) / H) * 100}%;width:${(width / W) * 100}%`;
+	/** From the orb's frame to the medal's ring. */
+	const beam = (i: number) => {
+		const [x, y] = ORBS[i], [u, v] = MEDALS[i], d = Math.hypot(u - x, v - y), at = (t: number) => `${x + ((u - x) * t) / d} ${y + ((v - y) * t) / d}`;
+		return `M${at(92)}L${at(d - 58)}`;
 	};
-	const place = ({ x, y }: { x: number; y: number }) => `left:${x}%;top:${y}%`;
 </script>
 
-<div class="@container relative mx-auto aspect-square w-full max-w-88 {cls}">
-	<svg viewBox="0 0 100 100" class="absolute inset-0 size-full" fill="none" aria-hidden="true">
-		<defs>
-			<radialGradient id="engraving-wheel"><stop offset="0" stop-color="#4a3a2c" /><stop offset="0.55" stop-color="#241d19" /><stop offset="1" stop-color="#0d0c0c" /></radialGradient>
-		</defs>
-		<circle cx="50" cy="50" r="43" fill="url(#engraving-wheel)" stroke="#5b4a39" stroke-width="0.6" />
-		<circle cx="50" cy="50" r="38" stroke="#6b5844" stroke-opacity="0.45" stroke-width="0.3" />
-		<circle cx="50" cy="50" r="27" stroke="#6b5844" stroke-opacity="0.6" stroke-width="0.4" />
-		<circle cx="50" cy="50" r="11" stroke="#6b5844" stroke-opacity="0.6" stroke-width="0.4" />
-		{#each slots as _, i (i)}
-			{@const a = at(i + 0.5, 11)}{@const b = at(i + 0.5, 38)}
-			<path d="M{a.x} {a.y}L{b.x} {b.y}" stroke="#6b5844" stroke-opacity="0.35" stroke-width="0.4" />
-		{/each}
-		<path d="M50 43l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#6b5844" fill-opacity="0.55" />
+<div class="overflow-hidden rounded-sm border border-black bg-[#100d0e] pt-1.5 {cls}">
+<div class="wheel" style:aspect-ratio="{W} / {H}">
+	<img src="/part2-engraving-wheel.webp" alt="" width="1056" height="976" class="absolute inset-0 size-full" />
+	<svg viewBox="{X} {Y} {W} {H}" class="absolute inset-0 size-full overflow-visible" fill="none" stroke-linecap="round" aria-hidden="true">
 		{#each slots as s, i (i)}
-			{#if s.level}{@const a = at(i, 21)}{@const b = at(i, 38)}<path d="M{a.x} {a.y}L{b.x} {b.y}" stroke="#f0b542" stroke-width="1.6" />{/if}
+			{#if s.level || active === i}
+				<g class={active === i ? 'lit' : 'raised'}>
+					<circle cx={ORBS[i][0]} cy={ORBS[i][1]} r="89" class="ring" />
+					{#if active === i}<circle cx={ORBS[i][0]} cy={ORBS[i][1]} r="116" stroke="#ffd21f" stroke-width="5" />{/if}
+					<path d={beam(i)} class="glow" /><path d={beam(i)} class="edge" /><path d={beam(i)} class="core" />
+				</g>
+			{/if}
 		{/each}
 	</svg>
 	<ul>
 		{#each slots as s, i (i)}
 			<li aria-label="{s.name}: slot Lv. {s.level}, Relic Lv. {s.books}">
-				<div class="absolute flex w-[30%] -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={place(at(i, 38))} title={s.name}>
-					<!-- The lower names go under their diamonds, clear of the slot medals. -->
-					<span class="absolute {at(i, 38).y > 60 ? 'top-full mt-3.5' : 'bottom-full mb-0.5'} left-1/2 w-max max-w-[140%] -translate-x-1/2 truncate text-center text-[11px] leading-tight font-semibold text-[#ffb35c] [text-shadow:0_1px_3px_#000] @max-[15rem]:hidden">{s.name}</span>
-					<img src={engravingIcon(s.id)} alt="" class="aspect-square w-1/2 rounded-full border-2 bg-black object-cover {s.level ? 'border-[#f0b542] shadow-[0_0_10px_#f0a03080]' : 'border-[#6b5844]'}" />
-					<span class="absolute top-full mt-0.5 flex gap-px" aria-hidden="true">
-						{#each { length: MAX_BOOKS } as _, n (n)}<svg viewBox="0 0 10 10" class="size-2.5"><path d="M5 0.5L9.5 5 5 9.5 0.5 5z" fill={n < s.books ? '#ff6a1a' : '#2b2622'} stroke={n < s.books ? '#ffb48a' : '#5b4a39'} stroke-width="0.8" /></svg>{/each}
+				<div class="orb" style={place(ORBS[i], 154)} title={s.name}>
+					<img src={engravingIcon(s.id)} alt="" />
+					<span class="name">{s.name}</span>
+					<span class="nodes" aria-hidden="true">
+						{#each { length: MAX_BOOKS } as _, n (n)}
+							<svg viewBox="0 0 20 20" class:on={n < s.books}><path d="M10 0L20 10 10 20 0 10z" fill="#120a08" /><path d="M10 2.5V10H2.5z" class="a" /><path d="M10 2.5L17.5 10H10z" class="b" /><path d="M2.5 10H10V17.5z" class="c" /><path d="M10 10H17.5L10 17.5z" class="d" /></svg>
+						{/each}
 					</span>
 				</div>
-				<span class="absolute flex aspect-square w-[11.5%] min-w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 bg-[#15110f] text-[11px] font-bold tabular-nums {s.level ? 'border-[#f0b542] text-[#ffe3a3] shadow-[0_0_8px_#f0a03080]' : 'border-[#6b5844] text-surface-400'}"
-					style={place(at(i, 19))} aria-hidden="true">Lv.{s.level}</span>
+				<div class="medal" style={place(MEDALS[i], 128)} aria-hidden="true"><SlotMedal level={s.level} active={active === i} class="w-full" /></div>
 			</li>
 		{/each}
 	</ul>
 </div>
+</div>
+
+<style>
+	.wheel { container-type: inline-size; position: relative; width: 100%; max-width: 30rem; margin-inline: auto; }
+	.orb, .medal { position: absolute; transform: translate(-50%, -50%); }
+	.orb { aspect-ratio: 1; }
+	.orb > img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+	/* Seats the picture in its frame. */
+	.orb::before { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px #000, inset 0 0 4px 1px #000a; }
+	.name { position: absolute; bottom: calc(100% + 24%); left: 50%; width: max-content; transform: translateX(-50%); font-size: 12px; line-height: 1.1; font-weight: 700; color: #ff7d38; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 3px #000, 0 0 6px #000; }
+	.nodes { position: absolute; top: calc(100% + 8%); left: 50%; display: flex; gap: 2px; transform: translateX(-50%); }
+	.nodes svg { width: 11px; height: 11px; }
+	.nodes .a { fill: #57504c; } .nodes .b { fill: #47413e; } .nodes .c { fill: #36312f; } .nodes .d { fill: #292523; }
+	.nodes .on { filter: drop-shadow(0 0 3px #ff4a10); }
+	.nodes .on .a { fill: #ffa45c; } .nodes .on .b { fill: #ff6a22; } .nodes .on .c { fill: #f2440f; } .nodes .on .d { fill: #b52a06; }
+	@container (width < 21rem) { .name { font-size: 11px; font-weight: 600; } .nodes { gap: 1px; } .nodes svg { width: 10px; height: 10px; } }
+	.raised .ring { stroke: #c98a35; stroke-width: 7; } .raised .glow { stroke: #ff9a2b59; stroke-width: 22; } .raised .edge { stroke: #b9721f; stroke-width: 11; } .raised .core { stroke: #ffcf73; stroke-width: 4; }
+	.lit { filter: drop-shadow(0 0 5px #ffb02e); }
+	.lit .ring { stroke: #ffc24a; stroke-width: 13; } .lit .glow { stroke: #ff9a2b8c; stroke-width: 34; } .lit .edge { stroke: #ffc033; stroke-width: 18; } .lit .core { stroke: #fffbe0; stroke-width: 7; }
+</style>

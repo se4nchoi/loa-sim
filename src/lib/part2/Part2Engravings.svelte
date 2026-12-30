@@ -65,7 +65,7 @@
 					{#if result?.extra}<span class="block text-xs text-surface-400">Plus extra items</span>
 					{:else if !result && stone && !stone.valid && build.stone === base.stone}<span class="block text-xs text-surface-400">Not a valid engraving pair</span>{/if}</span>
 			</div>
-			<EngravingWheel class="mt-3 mb-auto" slots={build.engravings.map((e, i) => ({ id: e.id, name: e.name, books: e.books, level: slotLevel(result, i) }))} />
+			<EngravingWheel class="my-auto" slots={build.engravings.map((e, i) => ({ id: e.id, name: e.name, books: e.books, level: slotLevel(result, i) }))} />
 		</Part2Side>
 	</div>
 	</div>

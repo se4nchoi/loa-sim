@@ -128,14 +128,14 @@ describe('a plan on newer gear', () => {
 	it('changes nothing on the same gear', () => {
 		const plan = initBuild(dealer);
 		plan.growth.refine = { head: 1 };
-		plan.growth.engravingSlots = { 4: 2 };
+		plan.growth.engravingSlots = { 0: -3, 4: 2 };
 		expect(rebase(plan, was, was)).toEqual(plan);
 	});
 });
 
 describe('saved edits', () => {
 	it('keeps what the page makes', () => {
-		const growth = { ...noGrowth(), grade: { head: 'ancient' as const }, refine: { head: 5 }, honing: { weapon: 3 }, special: { head: 10 }, books: { 0: -1 }, gems: { 3: 2 }, engravingOrder: [4, 1, 2, 3, 0],
+		const growth = { ...noGrowth(), grade: { head: 'ancient' as const }, refine: { head: 5 }, honing: { weapon: 3 }, special: { head: 10 }, books: { 0: -1 }, engravingSlots: { 0: -7, 3: 2 }, gems: { 3: 2 }, engravingOrder: [4, 1, 2, 3, 0],
 			engravingAs: { 0: 1118 }, refineLines: { head: [null, { effect: 'weapon' as const, roll: 0 }] }, infusion: { neck: { phase: 11, lines: [{ effect: 'power' as const, roll: 4 }, null, null] } } };
 		expect(cleanGrowth(growth, 5)).toEqual(growth);
 		expect(cleanGrowth({ refine: { head: 1 } }, 5)).toEqual({ ...noGrowth(), refine: { head: 1 } });
