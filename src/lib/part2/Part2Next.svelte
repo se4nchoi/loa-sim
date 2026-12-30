@@ -4,6 +4,7 @@
 	import { untrack } from 'svelte';
 	import { formatPct } from '../upgrade-planner/format';
 	import { useDrawerDrag } from '../upgrade-planner/sim/BottomDrawer.svelte';
+	import { track } from '../stats';
 	import type { AccessoryRole } from './convert';
 	import type { Part2Build } from './sim';
 	import { nextSteps, type Step } from './steps';
@@ -29,6 +30,7 @@
 	function apply(s: Step) {
 		held = true;
 		s.apply(build);
+		track({ event: 'part2_action', action: 'next_upgrade' }, 'part2:next_upgrade');
 	}
 </script>
 

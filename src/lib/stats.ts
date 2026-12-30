@@ -23,7 +23,7 @@ export function track(e: Omit<CountEvent, 'id'>, once?: string) {
 	if (once) sent.add(once);
 	if (!queue) {
 		queue = createStatsQueue(fetch);
-		document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { reportVisit(); void queue?.flush(); } });
+		document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { reportVisit(); void queue?.flush(true); } });
 	}
 	if (e.event === 'upgrade_applied') visit.upgrades++;
 	if (e.event === 'lookup' || e.event === 'sim_open' || e.event === 'part2_open' || e.event === 'part2_sim_open' || e.event === 'upgrade_applied') visit.active = true;

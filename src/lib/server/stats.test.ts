@@ -13,10 +13,13 @@ const {CP_STATS_MODEL}=await import('$lib/stats-versions');
 const {samplingAttempt}=await import('$lib/stats-sampling');
 
 function database() { return d1; }
+/** The events collected so far, not yet in the daily counters. */
+const collected = () => (d1.sqlite.prepare(`SELECT e.value FROM loa_stats_pending p, json_each('[' || p.events || ']') e`).all() as {value:string}[]).map(r => JSON.parse(r.value) as {i:string;f:string[];c?:string});
+const rows = (table: string) => (d1.sqlite.prepare(`SELECT count(*) AS n FROM loa_stats_${table}`).get() as {n:number}).n;
 const day1 = Date.parse('2026-10-21T12:00:00Z'), day2 = Date.parse('2026-10-22T12:00:00Z');
 beforeEach(async () => {
  for (const key of Object.keys(env)) delete env[key];
- for (const table of ['events','counters','characters','rates','meta','legacy_days','legacy_ranges']) d1.sqlite.exec(`DELETE FROM loa_stats_${table}`);
+ for (const table of ['events','pending','counters','characters','rates','meta','legacy_days','legacy_ranges']) d1.sqlite.exec(`DELETE FROM loa_stats_${table}`);
  vi.restoreAllMocks();
 });
 
@@ -38,9 +41,7 @@ describe('usage stats', () => {
 		await count({event: 'lookup', region: 'NA', name: 'soulshan', class: 'made_up'}, db, day1);
 		await count({event: 'lookup', region: 'CE', name: 'Other', class: 'bard'}, db, day2);
 		await count({event: 'share_created'}, db, day2);
-		const stored = d1.sqlite.prepare('SELECT character_hash, fields FROM loa_stats_events').all() as {character_hash:string}[];
-		expect(new Set(stored.filter(r=>r.character_hash).map(r=>r.character_hash)).size).toBe(2);
-		expect(JSON.stringify(stored)).not.toMatch(/soulshan/i);
+		expect(JSON.stringify([collected(), d1.sqlite.prepare('SELECT * FROM loa_stats_characters').all()])).not.toMatch(/soulshan/i);
 
 		const report = await readStats(30, db, day2);
 		expect(report.from).toBe('2026-10-20');
@@ -53,8 +54,9 @@ describe('usage stats', () => {
 	it('does not count retried IDs again, including across UTC midnight', async () => {
 		const db = database();
 		const event = {event: 'budget_opened', id: crypto.randomUUID()} as const;
-		await record(event, db, day1);
-		await record(event, db, day2);
+		const midnight = Date.parse('2026-10-22T00:00:00Z');
+		await record(event, db, midnight - 5_000);
+		await record(event, db, midnight + 5_000);
 		const report = await readStats(7, db, day2);
 		expect(report.totals.budget_opened).toBe(1);
 		expect(report.explorationSince).toBe('2026-10-21');
@@ -107,7 +109,8 @@ describe('usage stats', () => {
 		const event={event:'upgrade_applied',category:'gem',v:3,id:crypto.randomUUID(),insight,sampling:samplingAttempt('decision')} as const;
 		expect(cleanEvent(event)).toEqual(event);
 		const db=database();
-		await record(cleanEvent(event)!,db,day1);await record(cleanEvent(event)!,db,day2);
+		const midnight=Date.parse('2026-10-22T00:00:00Z');
+		await record(cleanEvent(event)!,db,midnight-5_000);await record(cleanEvent(event)!,db,midnight+5_000);
 		const skipped={...event,id:crypto.randomUUID(),insight:undefined,sampling:samplingAttempt('decision','baseline-mismatch')};
 		expect(cleanEvent(skipped)).toEqual(skipped);
 		await record(cleanEvent(skipped)!,db,day2);
@@ -181,12 +184,52 @@ describe('D1 batch atomicity and retention', () => {
   await Promise.all([recordBatch([e,e],d1,day1,'a'),recordBatch([e],d1,day1,'b')]);
   expect((await readStats(7,d1,day1)).totals.sim_open).toBe(1);
  });
- it('rolls back a broken batch without partial counters or receipts', async () => {
-  const insert = (id:string, day:string) => d1.prepare(`INSERT INTO loa_stats_events(id,occurred_at,day,fields,version) VALUES(?,?,?,?,1)`)
-   .bind(id,new Date(day1).toISOString(),day,'["sim_open"]');
-  await expect(d1.batch([insert('valid','2026-10-21'),insert('bad','invalid-date')])).rejects.toThrow();
-  expect((await readStats(7,d1,day1)).totals).toEqual({});
-  expect(d1.sqlite.prepare('SELECT * FROM loa_stats_events').all()).toHaveLength(0);
+ it('collects a minute in one row and adds a finished day to the counters once', async () => {
+  const lookup = (name:string) => ({event:'lookup',region:'NA',name,class:'bard',id:crypto.randomUUID()} as const);
+  await record(lookup('A'),d1,day1); await record(lookup('B'),d1,day1+20_000); await record({event:'budget_opened'},d1,day1+90_000);
+  expect([rows('pending'),rows('counters'),rows('events')]).toEqual([2,0,0]);
+  const before = await readStats(7,d1,day2);
+  expect(before.totals).toMatchObject({lookup:2,'class:Bard':2,budget_opened:1});
+  // Yesterday stays collected for an hour, for retries sent around midnight.
+  const midnight = Date.parse('2026-10-22T00:00:00Z');
+  await record({event:'sim_open'},d1,midnight+30*60_000);
+  expect(rows('counters')).toBe(0);
+  await record({event:'sim_open'},d1,midnight+61*60_000);
+  await record({event:'sim_open'},d1,midnight+62*60_000);
+  expect(rows('counters')).toBeGreaterThan(0);
+  expect(collected().every(e => e.f[0]==='sim_open')).toBe(true);
+  const after = await readStats(7,d1,day2);
+  expect(after.totals).toEqual({...before.totals,sim_open:3});
+  expect([after.distinctCharacters,after.explorationSince]).toEqual([2,'2026-10-21']);
+ });
+ it('keeps accepting and reporting events while the daily roll-up fails', async () => {
+  await record({event:'sim_open'},d1,day1);
+  const log = vi.spyOn(console,'error').mockImplementation(() => {});
+  let calls = 0;
+  const failing = {prepare:(q:string)=>d1.prepare(q),batch:(list:Parameters<D1Database['batch']>[0])=>++calls===3?Promise.reject(new Error('limit')):d1.batch(list)} as D1Database;
+  expect(await record({event:'sim_open'},failing,day2)).toBe('accepted');
+  expect(log).toHaveBeenCalled();
+  expect((await readStats(7,d1,day2)).totals.sim_open).toBe(2);
+  await record({event:'sim_open'},d1,day2);
+  expect((await readStats(7,d1,day2)).totals.sim_open).toBe(3);
+ });
+ it('rejects malformed rows', () => {
+  expect(() => d1.sqlite.exec(`INSERT INTO loa_stats_pending VALUES('2026-10-21T12:00:00.000Z','{"i":')`)).toThrow();
+ });
+ it('counts Part 2 results and actions, and rejects anything outside the known ranges', async () => {
+  const {part2Result}=await import('$lib/part2-stats');
+  const part2=part2Result(4551,'support')!;
+  expect(part2).toEqual({role:'support',cp:'4to5k',raids:['Belgardin:Hard','Serca:Hard','Horizon Cathedral:Master']});
+  expect(part2Result(500,'dealer')?.raids).toEqual(['Belgardin:None','Serca:None','Horizon Cathedral:None']);
+  expect(part2Result(0,'dealer')).toBeUndefined();
+  expect(cleanEvent({event:'part2_result',part2})).toEqual({event:'part2_result',part2});
+  for(const bad of [undefined,{...part2,cp:4551},{...part2,raids:['Serca:Hard']},{...part2,raids:['x:Hard',...part2.raids.slice(1)]},{...part2,name:'private'}])
+   expect(cleanEvent({event:'part2_result',part2:bad})).toBeNull();
+  expect(cleanEvent({event:'part2_open',part2})).toBeNull();
+  expect(cleanEvent({event:'part2_action',action:'max'})).toEqual({event:'part2_action',action:'max'});
+  expect(cleanEvent({event:'part2_action',action:'other'})).toBeNull();
+  await record(cleanEvent({event:'part2_result',part2})!,d1,day1); await record(cleanEvent({event:'part2_action',action:'max'})!,d1,day1);
+  expect((await readStats(7,d1,day1)).totals).toMatchObject({'part2:cp:support:4to5k':1,'part2:raid:Serca:Hard':1,'part2:action:max':1});
  });
  it('does not charge retries against the limiter, and rejects oversized bursts as a batch', async () => {
   const {recordBatch} = await import('./stats');
@@ -198,9 +241,10 @@ describe('D1 batch atomicity and retention', () => {
  });
  it('retains aggregate history after detailed events expire', async () => {
   await record({event:'lookup',region:'NA',name:'Private',id:crypto.randomUUID()},d1,day1);
+  d1.sqlite.prepare(`INSERT INTO loa_stats_events(id,occurred_at,day,fields,version,imported) VALUES('old',?,'2026-10-21','["sim_open"]',3,1)`).run(new Date(day1).toISOString());
   const later=day1+91*86400000;
   await record({event:'sim_open'},d1,later);
-  expect(d1.sqlite.prepare('SELECT * FROM loa_stats_events').all()).toHaveLength(1);
+  expect([rows('events'),rows('pending')]).toEqual([0,1]);
   expect((await readStats(120,d1,later)).totals.lookup).toBe(1);
  });
  it('combines imported summaries without relabeling or duplicating their counters', async () => {
@@ -263,8 +307,9 @@ describe('D1 batch atomicity and retention', () => {
   for(const e of events()) expect(e).not.toBeNull();
   for(const e of events()) await record(e,d1,full);
   for(const e of events()) await record(e,d1,lean);
+  await record({event:'sim_open'},d1,lean+2*86_400_000);
   const stored=(day:string)=>(d1.sqlite.prepare('SELECT count(*) AS n FROM loa_stats_counters WHERE day=?').get(day) as {n:number}).n;
-  const fieldsOf=(day:string)=>(d1.sqlite.prepare('SELECT sum(json_array_length(fields)) AS n FROM loa_stats_events WHERE day=?').get(day) as {n:number}).n;
+  const fieldsOf=(day:string)=>(d1.sqlite.prepare('SELECT sum(value) AS n FROM loa_stats_counters WHERE day=?').get(day) as {n:number}).n;
   expect(fieldsOf('2026-11-17')).toBeLessThan(fieldsOf('2026-11-16')*0.65);
   expect(stored('2026-11-17')).toBeLessThan(stored('2026-11-16'));
   const report=await readStats(2,d1,lean);

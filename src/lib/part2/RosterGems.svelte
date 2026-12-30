@@ -21,6 +21,7 @@
 	import ItemIcon from '../upgrade-planner/sim/ItemIcon.svelte';
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import { btn } from '../upgrade-planner/sim/ui';
+	import { track } from '../stats';
 	import Part2Side from './Part2Side.svelte';
 	import PillStepper from './PillStepper.svelte';
 	import { addGems, characterGems, fuseGems, gemChanges, loadGemEdits, MAX_CURRENT_GEM, noEdits, noGems, rosterId, rosterMates, saveGemEdits, signedInMates, type RosterGemEdits } from './roster-gems';
@@ -102,6 +103,7 @@
 			loads++;
 			if (rosterId(data) !== roster) return void (error = `${data.name} is on another roster.`);
 			name = '';
+			track({ event: 'part2_action', action: 'roster_gems' }, 'part2:roster_gems');
 			markDone(characterKey(data));
 			if (characterKey(data) === character) onreload();
 		} catch (e) {
@@ -121,6 +123,7 @@
 		try {
 			await loadCharacter(m.region, m.name);
 			loads++;
+			if (m.key !== character) track({ event: 'part2_action', action: 'roster_gems' }, 'part2:roster_gems');
 			markDone(m.key);
 			if (m.key === character) onreload();
 		} catch (e) {

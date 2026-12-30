@@ -19,11 +19,19 @@ Usage collection and `/api/stats` use the Cloudflare D1 database bound as `STATS
 
 `STATS_KEY` is a **Secret** on the Cloudflare Pages project (Settings → Variables and Secrets): `wrangler.toml` manages plain variables, so plain ones set in the dashboard never reach the server. Redeploy after changing it. The D1 binding itself comes from `wrangler.toml`; bindings added in the dashboard are ignored while that file exists. Preview deployments do not ingest production events. There is no D1 in `vite dev`, so nothing is recorded locally.
 
-Apply schema changes with `npx wrangler d1 migrations apply STATS_DB --remote` (files in `migrations/d1`). Each browser batch costs one read for retry receipts, then one D1 transaction for the address limiter, the inserts and maintenance. Counters are kept by a trigger that fires only on rows actually inserted, so retries and racing duplicates are never counted twice. Only bounded counter dimensions, validated bucketed samples, hashed character identifiers and event IDs are retained; raw character names and addresses are not stored.
+Apply schema changes with `npx wrangler d1 migrations apply STATS_DB --remote` (files in `migrations/d1`), **before** deploying code that needs them: without `0003_batched_writes.sql`, stats are neither saved nor shown.
 
-Detailed observations and their retry receipts expire after 90 days; limiter buckets after two minutes. Both are pruned by the first batch of each UTC day. Daily counters and character hashes remain for reporting.
+The browser sends actions together: five seconds after the first one, or at once when the tab is hidden. Each request costs one read for retries, then one D1 transaction with two rows: the address limiter and `loa_stats_pending`, where one row collects every event of a UTC minute. The first request after 01:00 UTC adds the finished days to the daily counters and character days, then deletes their minutes; it is one transaction, so nothing is counted twice, and if it fails the next request tries again. `/api/stats` reads the counters plus the minutes not added yet, so today is always included. An event is counted once per ID until its day is added to the counters; a retry after that would count again.
 
-D1's free plan allows 100k rows written per day, and every index entry and deleted row counts. To stay well under it (live traffic was about 15 rows per event on 2026-11-16): events and limiter buckets are `WITHOUT ROWID` tables with no time index (`migrations/d1/0002_lean_writes.sql`), cleanup runs once a day, and from 2026-11-17 the server stores only detailed counters where summaries can be rebuilt from them (`src/lib/stats-compact.ts`). `/api/stats` rebuilds those summaries per day on read, so reports and the Collected counters list are unchanged.
+Only bounded counter dimensions, hashed character identifiers and hashed event IDs are stored; raw character names and addresses are not. Event IDs go with the daily total. Limiter buckets go at the same time. Daily counters and character hashes remain for reporting. `loa_stats_events` holds the detailed observations saved before this change; nothing reads them and they expire after 90 days.
+
+D1's free plan allows 100k rows written per day, and every index entry and deleted row counts. On 2026-12-30, about 1,500 visits reached it. Measured in Wrangler's local D1 with simulated visits: about 62 rows per visit before, about 6 now plus the daily total (15k rows for 1,500 visits), so roughly a quarter overall. Summaries that can be rebuilt from a detailed counter are not stored (`src/lib/stats-compact.ts`, since 2026-11-17), and since this change neither are counters no report reads: `opportunity:offer`, `plan:progression`, `plan:headroom`, `plan:model` and the budget samples' `insight:*`.
+
+### Part 2 counters
+
+- `part2:cp:<dealer|support>:<range>`: estimated CP after the transfer, without the player's edits. Once per character per page visit.
+- `part2:raid:<raid>:<difficulty|None>`: the highest difficulty that estimate opens in each raid. "Close" doesn't count as open.
+- `part2:action:<action>`: transfer_edit, roster_gems, cp_sources, sim_edit, next_upgrade, max (the Simulator's cards). Each once per page visit.
 
 ### Neon to D1 copy (2026-11-16)
 

@@ -12,7 +12,9 @@ describe('stats delivery', () => {
 		const queue = createStatsQueue(send);
 		queue.enqueue({ event: 'budget_opened' });
 		queue.enqueue({ event: 'build_saved' });
-		await vi.advanceTimersByTimeAsync(500);
+		await vi.advanceTimersByTimeAsync(4_900);
+		expect(send).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(100);
 		expect(send).toHaveBeenCalledTimes(1);
 		const first = send.mock.calls[0][1].body;
 		expect(JSON.parse(first).events).toHaveLength(2);
@@ -20,6 +22,17 @@ describe('stats delivery', () => {
 		await vi.advanceTimersByTimeAsync(2_000);
 		expect(send).toHaveBeenCalledTimes(2);
 		expect(send.mock.calls[1][1].body).toBe(first);
+	});
+
+	it('sends everything at once when the tab is left, also while a request is running', async () => {
+		const send = vi.fn(async () => { await new Promise(r => setTimeout(r, 50)); return new Response(null, {status: 204}); });
+		const queue = createStatsQueue(send);
+		for (let i = 0; i < 20; i++) queue.enqueue({event: 'budget_opened'});
+		void queue.flush();
+		for (let i = 0; i < 20; i++) queue.enqueue({event: 'budget_opened'});
+		void queue.flush(true);
+		await vi.advanceTimersByTimeAsync(200);
+		expect(send).toHaveBeenCalledTimes(3);
 	});
 
 	it('drops permanent failures and bounds queued traffic', async () => {

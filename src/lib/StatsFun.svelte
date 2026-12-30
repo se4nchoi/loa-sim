@@ -1,6 +1,8 @@
 <!-- The /stats "Fun facts" tab: headline facts from existing counters, plus the fun-stats ranges (see $lib/fun-stats). -->
 <script lang="ts">
 	import { EFFICIENCY_BUCKETS, POWER_BUCKETS, VISIT_CHARACTER_BUCKETS, VISIT_UPGRADE_BUCKETS } from '$lib/fun-stats';
+	import { PART2_ACTIONS, PART2_CP_BUCKETS, RAID_BINS } from '$lib/part2-stats';
+	import { RAIDS } from '$lib/part2/raids';
 	import { LEVEL_BUCKETS } from '$lib/plan-stats';
 	import { statsBreakdown, type StatsReport } from '$lib/stats-model';
 	import { CATEGORY_LABELS, type UpgradeCategory } from '$lib/upgrade-planner/upgrades';
@@ -46,7 +48,11 @@
 		{ title: 'Gold paid for +1% CP (applied, priced)', prefix: 'efficiency:', bins: EFFICIENCY_BUCKETS, unit: 'upgrades' },
 		{ title: 'Upgrades applied per visit', prefix: 'visit:upgrades:', bins: VISIT_UPGRADE_BUCKETS, unit: 'visits' },
 		{ title: 'Characters loaded per visit', prefix: 'visit:characters:', bins: VISIT_CHARACTER_BUCKETS, unit: 'visits' },
-	].map(h => ({ ...h, total: sum(h.prefix, h.bins) })));
+		{ title: 'Part 2 CP after transfer · dealers', prefix: 'part2:cp:dealer:', bins: PART2_CP_BUCKETS, unit: 'characters' },
+		{ title: 'Part 2 CP after transfer · supports', prefix: 'part2:cp:support:', bins: PART2_CP_BUCKETS, unit: 'characters' },
+		...RAIDS.map(r => ({ title: `Part 2 highest open · ${r.name}`, prefix: `part2:raid:${r.name}:`, bins: RAID_BINS, unit: 'characters' })),
+	].map(h => ({ ...h, total: sum(h.prefix, h.bins), empty: h.prefix.startsWith('part2:') ? 'No data in this range' : 'Collecting since the Nov 16 release' })));
+	const part2Visits = $derived(Math.max(1, ...PART2_ACTIONS.map(([k]) => n(`part2:action:${k}`))));
 </script>
 
 <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -101,11 +107,14 @@
 
 <div class="grid gap-5 lg:grid-cols-2">
 	{#each histograms as h}
-		<section class="panel p-5"><div class="mb-4 flex items-baseline justify-between gap-2"><h2 class="font-semibold">{h.title}</h2><span class="text-xs text-surface-400">{fmt(h.total)} {h.unit}</span></div>
+		<section class="panel p-5"><div class="mb-4 flex items-baseline justify-between gap-2"><h2 class="font-semibold">{h.title}</h2><span class="shrink-0 text-xs text-surface-400">{fmt(h.total)} {h.unit}</span></div>
 			{#if h.total}<div class="space-y-3">{#each h.bins as [key, label]}{@const v = n(h.prefix + key)}<div class="grid grid-cols-[6.25rem_minmax(0,1fr)_3.5rem] items-center gap-3 text-xs"><span class="text-surface-300">{label}</span><div class="h-2 rounded-full bg-neutral-800"><div class="h-full rounded-full bg-accent-500/75" style:width="{v / h.total * 100}%"></div></div><span class="text-right tabular-nums">{pct(v, h.total)}</span></div>{/each}</div>
-			{:else}<p class="py-6 text-center text-surface-400">Collecting since the Nov 16 release</p>{/if}
+			{:else}<p class="py-6 text-center text-surface-400">{h.empty}</p>{/if}
 		</section>
 	{/each}
+	<section class="panel p-5"><div class="mb-4 flex items-baseline justify-between gap-2"><h2 class="font-semibold">Part 2 actions</h2><span class="text-xs text-surface-400">visits</span></div>
+		<div class="space-y-3">{#each PART2_ACTIONS as [key, label]}{@const v = n(`part2:action:${key}`)}<div class="grid grid-cols-[10rem_minmax(0,1fr)_3.5rem] items-center gap-3 text-xs"><span class="text-surface-300">{label}</span><div class="h-2 rounded-full bg-neutral-800"><div class="h-full rounded-full bg-accent-500/75" style:width="{v / part2Visits * 100}%"></div></div><span class="text-right tabular-nums">{fmt(v)}</span></div>{/each}</div>
+	</section>
 </div>
 
 <style>

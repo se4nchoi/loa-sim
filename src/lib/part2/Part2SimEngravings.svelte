@@ -1,6 +1,7 @@
 <!-- The five engraving slots. Drag an engraving onto another to swap the two: its relic level goes along, the slots keep
      their levels. Pickers as in the simulator's Engravings card. -->
 <script lang="ts">
+	import { track } from '../stats';
 	import { engravingIcon } from '../upgrade-planner/icons';
 	import { engravingName } from '../upgrade-planner/upgrades';
 	import Glyph from '../upgrade-planner/sim/Glyph.svelte';
@@ -36,6 +37,7 @@
 			setBooks(build, e.row, MAX_BOOKS);
 			setSlot(build, slot, MAX_ENGRAVING_SLOT);
 		}
+		track({ event: 'part2_action', action: 'max' }, 'part2:max');
 	}
 
 	let drag = $state<{ slot: number; from: number; dy: number; over: number } | null>(null);

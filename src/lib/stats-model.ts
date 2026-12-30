@@ -2,6 +2,7 @@
 import type { PlanObservation } from './plan-stats';
 import type { InsightSample } from './stats-insights';
 import type { SamplingAttempt } from './stats-sampling';
+import type { Part2Action, Part2Result } from './part2-stats';
 import type { EfficiencyBucket, LevelBucket, PowerBucket, VisitCharacters, VisitUpgrades } from './fun-stats';
 export const ACTIVITY_EVENTS = [
 	['lookup', 'Character loads'], ['sim_open', 'Simulator opens'], ['build_saved', 'Builds saved'],
@@ -17,7 +18,7 @@ export const EXPLORATION_EVENTS = [
 
 export const UPGRADE_CATEGORIES = ['honing', 'quality', 'gem', 'core', 'astrogem', 'engraving', 'accessory', 'karma', 'skin'] as const;
 export type UpgradeCategory = typeof UPGRADE_CATEGORIES[number];
-export type ClientStatsEvent = 'lookup' | 'lookup_fail' | 'sim_open' | 'part2_open' | 'part2_sim_open' | 'build_saved' | 'visit_end' | typeof EXPLORATION_EVENTS[number][0];
+export type ClientStatsEvent = 'lookup' | 'lookup_fail' | 'sim_open' | 'part2_open' | 'part2_sim_open' | 'part2_result' | 'part2_action' | 'build_saved' | 'visit_end' | typeof EXPLORATION_EVENTS[number][0];
 export interface CountEvent {
 	event: ClientStatsEvent | 'share_created' | 'share_opened';
 	region?: string;
@@ -34,6 +35,10 @@ export interface CountEvent {
 	power?: PowerBucket;
 	role?: 'dealer' | 'support';
 	efficiency?: EfficiencyBucket;
+	/** part2_result only. */
+	part2?: Part2Result;
+	/** part2_action only. */
+	action?: Part2Action;
 	/** visit_end only. */
 	upgrades?: VisitUpgrades;
 	characters?: VisitCharacters;
