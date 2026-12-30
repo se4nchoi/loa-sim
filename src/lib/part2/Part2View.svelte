@@ -30,7 +30,17 @@
 	let { view, loadout, character, onreload }: { view: 'conversion' | 'simulate'; loadout: Loadout; character: string; onreload: () => void } = $props();
 	const out = $derived(convertLoadout(loadout));
 	const base = $derived(initBuild(loadout));
-	let build = $state<Part2Build>(untrack(() => loadBuild(character, base) ?? initBuild(loadout)));
+	/** The saved edits, unless they're too damaged to calculate with. */
+	function savedBuild(): Part2Build | null {
+		const saved = loadBuild(character, base);
+		try {
+			if (saved) part2Cp(loadout, saved, []);
+			return saved;
+		} catch {
+			return null;
+		}
+	}
+	let build = $state<Part2Build>(untrack(() => savedBuild() ?? initBuild(loadout)));
 	$effect(() => saveBuild(character, base, build));
 
 	const role = $derived(roleOf(loadout));
@@ -175,7 +185,7 @@
 {#if sourcesOpen && 'cp' in cp}<Part2CpDialog {cp} support={role === 'support'} onclose={() => (sourcesOpen = false)} />{/if}
 
 <EstimateNote />
-{#if simulating && 'missing' in cp}<p class="mt-3 text-sm text-yellow-400">No CP estimate: {cp.missing}</p>{/if}
+{#if 'missing' in cp}<p class="mt-3 text-sm text-yellow-400">No CP estimate: {cp.missing}</p>{/if}
 
 <!-- Stays in view while editing; the cards' own sticky headers stop below it. Its page-colored backing hides what scrolls past. -->
 <div class={simulating ? '' : '[--sim-sticky-top:6.5rem] max-sm:[--sim-sticky-top:8.5rem]'} style:--sim-sticky-top={simulating ? `${stickyTop}px` : undefined}>

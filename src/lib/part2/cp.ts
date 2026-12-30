@@ -33,7 +33,7 @@ const BASE_STAT: Record<Part2SlotId, number> = {
 };
 const WEAPON_POWER_SLOTS = new Set<Part2SlotId>(['weapon', 'vambraces', 'halidom', 'sigil']);
 /** Below this the stats follow another curve. */
-const MIN_STAT_LEVEL = 1675;
+export const MIN_STAT_LEVEL = 1675;
 export const slotStat = (id: Part2SlotId, itemLevel: number) => BASE_STAT[id] * 1.15 ** ((itemLevel - 1675) / 25);
 
 /** Attack Amplification per slot honing level 0–25, from the same tooltips (level 14 is interpolated). */

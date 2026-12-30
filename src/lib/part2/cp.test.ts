@@ -82,5 +82,6 @@ describe('part 2 CP', () => {
 		expect(ok(swap(1109, 'Spirit Absorption')).gaps).toEqual(['Without Spirit Absorption']);
 		expect(ok(run(sidereal, (b) => { Object.assign(b.sidereal!, { evolution: 8, infusion: 3 }); })).gaps).toEqual(['Without the Elgic 3 weapon’s bonus']);
 		expect(run(dealer, (b) => { delete b.gear.head; })).toHaveProperty('missing');
+		expect(run(sidereal, (b) => { Object.assign(b.sidereal!, { evolution: 7, infusion: 1 }); })).toHaveProperty('missing');
 	});
 });

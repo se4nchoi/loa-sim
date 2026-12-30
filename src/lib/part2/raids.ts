@@ -22,7 +22,7 @@ export const RAIDS: readonly { name: string; entries: RaidEntry[] }[] = [
 /** `close`: the CP estimate is too near to tell. */
 export type EntryState = 'open' | 'close' | 'locked';
 export function entryState(entry: RaidEntry, cp: number): EntryState {
-	// The estimate is at most CP_ERROR % off the real CP, either way.
+	// The estimate is usually within CP_ERROR % of the real CP.
 	if (cp < entry.cp * (1 - CP_ERROR / 100)) return 'locked';
 	return cp < entry.cp * (1 + CP_ERROR / 100) ? 'close' : 'open';
 }

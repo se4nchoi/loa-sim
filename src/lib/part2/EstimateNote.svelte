@@ -1,6 +1,6 @@
 <!-- What the part 2 numbers assume, folded under the estimate label. A card's own rules stay on the card. -->
 <script lang="ts">
-	import { CP_ERROR } from './cp';
+	import { CP_ERROR, MIN_STAT_LEVEL } from './cp';
 	import Part2Fold from './Part2Fold.svelte';
 	import { SIGIL_ERROR } from './scrolls';
 
@@ -13,6 +13,7 @@
 			'Item stats are the base. The other parts multiply it and share what they add together.',
 			'Damage engravings too rare to measure count as a typical one.',
 			'A Sidereal weapon’s bonus counts only at Elgic 4.',
+			`No estimate while a part 2 item is below ${MIN_STAT_LEVEL}, as with an early Sidereal weapon.`,
 			'The Ark Grid carries over. Core points are measured in lopec.kr’s simulator.',
 			'Core options count the same, except a dealer’s Chaos Star.'
 		] },
@@ -62,7 +63,7 @@
 </script>
 
 <Part2Fold id="estimate" title="Estimate" note>
-	{#snippet aside()}KR rules, CP ±{CP_ERROR}%{/snippet}
+	{#snippet aside()}KR rules, CP usually ±{CP_ERROR}%{/snippet}
 	<!-- Scrolls inside, so the numbers below stay near the top. -->
 	<div class="-mr-2 max-h-56 overflow-y-auto pr-2 text-xs">
 		<div class="gap-x-8 sm:columns-2 lg:columns-3">
