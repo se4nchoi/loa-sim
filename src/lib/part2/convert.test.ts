@@ -5,7 +5,7 @@ import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import { SIDEREAL_STAGES } from '../upgrade-planner/sidereal-data';
 import { gemParts } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
-import { convertGems, convertItemLevel, convertLoadout, scrollFor, STONE_SLOTS, type Part2SlotId, type RolledLine } from './convert';
+import { convertAccessory, convertGems, convertItemLevel, convertLoadout, scrollFor, STONE_SLOTS, type Part2SlotId, type RolledLine } from './convert';
 
 const dealer = soulshan as unknown as Loadout;
 const slot = (l: Loadout, id: Part2SlotId) => convertLoadout(l).slots.find((s) => s.id === id)!;
@@ -106,6 +106,12 @@ describe('accessory scrolls', () => {
 	});
 	it('ignores the order of lines and a third line that doesn’t count', () => {
 		expect(scrollFor('dps', 'finger', 'ancient', lines(['max_hp', 'high'], ['crit_dmg', 'high'], ['crit_rate', 'high']))).toEqual({ kind: 'scroll', grade: 3 });
+	});
+	it('tells main effects from a third one, which counts only next to two high main ones', () => {
+		const tags = (outgoing: 'high' | 'mid') => convertAccessory('neck', { grade: 'ancient', lines: lines(['add_dmg', 'high'], ['weapon_flat', 'high'], ['outgoing_dmg', outgoing]) }, 'dps')
+			.lines.map((x) => (x.counts ? (x.main ? 'main' : 'third') : null));
+		expect(tags('high')).toEqual(['main', 'third', 'main']);
+		expect(tags('mid')).toEqual(['main', null, 'main']);
 	});
 	it('grades support earrings on their own scale', () => {
 		const ear = (key: string, tier: 'high' | 'mid' | 'low') => scrollFor('support', 'ear', 'ancient', lines(['weapon_pct', 'high'], ['weapon_flat', 'high'], [key, tier]));

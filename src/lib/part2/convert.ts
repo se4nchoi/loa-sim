@@ -215,8 +215,8 @@ function readLine(l: Loadout, slot: AccessorySlot, stat: ItemStat): RolledLine {
 export interface Part2Scroll {
 	slot: AccessorySlot;
 	name: string;
-	/** The accessory's lines, as the simulator names them; `counts` for the ones that decided the grade. */
-	lines: { name: string; tier: Tier | null; counts: boolean }[];
+	/** The accessory's lines, as the simulator names them; `counts` for the ones that decided the grade, as a `main` or a third effect. */
+	lines: { name: string; tier: Tier | null; counts: boolean; main: boolean }[];
 	role: AccessoryRole;
 	result: ScrollResult;
 }
@@ -260,7 +260,7 @@ export function convertAccessory(slot: AccessorySlot, { grade, lines }: CurrentA
 	// The third effect is only looked at when both main ones are high.
 	const useThird = grade === 'ancient' && mains.length === 2 && mains.every((x) => x.tier === 'high');
 	const counts = (x: RolledLine) => main.includes(x.key) || (useThird && third.includes(x.key) && (x.tier === 'high' || x.tier === 'mid'));
-	return { slot, name: SLOT_SOURCES.find((s) => s.id === slot)!.name, lines: lines.map((x) => ({ name: lineName(x.key), tier: x.tier, counts: counts(x) })), ...best };
+	return { slot, name: SLOT_SOURCES.find((s) => s.id === slot)!.name, lines: lines.map((x) => ({ name: lineName(x.key), tier: x.tier, counts: counts(x), main: main.includes(x.key) })), ...best };
 }
 
 // --- Ability stone → engraving slots ------------------------------------------------------------

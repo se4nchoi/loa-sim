@@ -71,8 +71,26 @@
 	const label = (r: ScrollResult) => (r.kind === 'scroll' ? `Grade ${r.grade}` : r.kind === 'silver' ? 'Silver' : 'Unclear');
 
 	const row = 'grid grid-cols-1 gap-x-7 gap-y-6 @max-lg:py-3 @lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]';
-	const side = 'h-8 w-29 shrink-0';
+	const side = 'h-8 shrink-0';
+
+	interface Tag { text: string | null; title: string }
+	const lineTag = ({ counts, main }: { counts: boolean; main: boolean }): Tag =>
+		counts ? (main ? { text: 'Main', title: 'Main effect' } : { text: '3rd', title: 'Third effect' }) : { text: null, title: 'Doesn’t change the grade' };
+	const tierTag = (stat: BraceletStat): Tag => {
+		const { tier } = braceletRow(stat, role);
+		return tier ? { text: `T${tier}`, title: `Tier ${tier}` } : { text: null, title: 'No tier' };
+	};
 </script>
+
+<!-- How a line counts. Past the divider, level with its line; on phones, where part 2 is below, at the end of the line. -->
+{#snippet tag({ text, title }: Tag, place: string)}
+	<span class="h-6 w-10 shrink-0 items-center justify-center rounded-xs text-xs font-bold {text ? 'bg-accent-500/20 text-accent-100' : 'text-surface-500'} {place}" {title}>{text ?? '–'}</span>
+{/snippet}
+{#snippet tags(list: Tag[])}
+	<div class="hidden shrink-0 flex-col gap-1 self-start pt-9 @lg:flex">
+		{#each list as t, i (i)}<div class="flex h-8 items-center">{@render tag(t, 'flex')}</div>{/each}
+	</div>
+{/snippet}
 
 {#snippet head(slot: string, name: string)}
 	<div class="flex items-center gap-2.5">
@@ -103,14 +121,16 @@
 				<div class="flex min-w-0 flex-col gap-1 @lg:py-3">
 					{@render head(slot, s.name)}
 					{#each build.accessories[slot]!.lines as line, i (i)}
-						{@const counts = s.lines[i].counts}
-						<div class="flex items-center gap-2 transition-opacity {counts ? '' : 'opacity-50 focus-within:opacity-100 hover:opacity-100'}">
+						{@const { counts } = s.lines[i]}
+						<div class="flex items-center gap-1.5 transition-opacity {counts ? '' : 'opacity-50 focus-within:opacity-100 hover:opacity-100'}">
 							<LinePicker value={line.key} display={{ label: lineName(line.key), color: colorOf(line.tier) }} options={options(slot, i)} label={`${s.name} line ${i + 1}`} changed={!sameLine(base.accessories[slot]?.lines[i], line)} onpick={(key) => (build.accessories[slot]!.lines[i] = { key, tier: line.tier ?? 'high' })} />
 							<div class="{side} flex justify-end"><Segmented value={line.tier} options={TIER_OPTIONS} disabled={line.key === 'other'} label={`${s.name} line ${i + 1} roll`} onselect={(tier) => (build.accessories[slot]!.lines[i] = { key: line.key, tier })} size="h-8 min-w-9 px-1.5 text-xs" /></div>
+							{@render tag(lineTag(s.lines[i]), 'flex @lg:hidden')}
 						</div>
 					{/each}
 				</div>
 				<Part2Side stack label={`${s.name} in part 2`} class="flex items-center gap-2.5">
+					{@render tags(s.lines.map(lineTag))}
 					<ItemIcon src={s.result.kind === 'scroll' ? scrollIcon(slot, s.result.grade) : undefined} grade={s.result.kind === 'scroll' ? 6 : undefined} size="size-11" />
 					<div class="min-h-17 min-w-0 flex-1 text-xs tabular-nums">
 						{#if s.result.kind === 'scroll'}
@@ -129,19 +149,23 @@
 					{@render head('bracelet', 'Bracelet')}
 					{#each build.bracelet as stat, i (i)}
 						{@const line = braceletRow(stat, role)}
-						<div class="flex items-center gap-2 transition-opacity {line.tier ? '' : 'opacity-50 focus-within:opacity-100 hover:opacity-100'}">
+						<div class="flex items-center gap-1.5 transition-opacity {line.tier ? '' : 'opacity-50 focus-within:opacity-100 hover:opacity-100'}">
 							<LinePicker value={braceletKey(stat)} display={{ label: line.text, color: colorOf(line.roll) }} options={braceletOptions(i)} label={`Bracelet line ${i + 1}`} changed={!sameStat(base.bracelet?.[i], stat)} onpick={(key) => pickBracelet(i, key)} />
 							<div class="{side} flex justify-end"><Segmented value={line.roll} options={TIER_OPTIONS} disabled={!line.tier} label={`Bracelet line ${i + 1} roll`} onselect={(tier) => rollBracelet(i, tier)} size="h-8 min-w-9 px-1.5 text-xs" /></div>
+							{@render tag(tierTag(stat), 'flex @lg:hidden')}
 						</div>
 					{/each}
 				</div>
-				<Part2Side stack label="Bracelet in part 2" class="flex flex-col justify-center text-xs tabular-nums">
-					{#if sigil}
-						{@render gives('sigil', `Sigil scroll, ≈ Grade ${sigil} of 21`, sigilInfusion(sigil))}
-					{:else}
-						<div class="text-sm font-bold">Dismantled</div>
-						<div class="text-surface-400">No imbued effects</div>
-					{/if}
+				<Part2Side stack label="Bracelet in part 2" class="flex items-center gap-2.5">
+					{@render tags(build.bracelet.map(tierTag))}
+					<div class="min-w-0 flex-1 text-xs tabular-nums">
+						{#if sigil}
+							{@render gives('sigil', `Sigil scroll, ≈ Grade ${sigil} of 21`, sigilInfusion(sigil))}
+						{:else}
+							<div class="text-sm font-bold">Dismantled</div>
+							<div class="text-surface-400">No imbued effects</div>
+						{/if}
+					</div>
 				</Part2Side>
 			</li>
 		{/if}
