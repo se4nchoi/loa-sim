@@ -15,6 +15,14 @@ export function nextBracer(b: SimBracer | null): SimBracer | null {
 	return grade ? { grade, honing: b.honing } : null;
 }
 
+/** The grade Vambraces have at a honing level: their own while it allows the level, else the nearest that does. */
+export function bracerGradeAt(honing: number, own: BracerGrade | null): BracerGrade | null {
+	if (!own && !honing) return null;
+	const at = BRACER_GRADES.indexOf(own ?? 'epic');
+	if (honing < BRACER_LIMITS[BRACER_GRADES[at]][0]) return BRACER_GRADES.findLast((g) => BRACER_LIMITS[g][0] <= honing) ?? 'epic';
+	return BRACER_GRADES.slice(at).find((g) => honing <= BRACER_LIMITS[g][1]) ?? 'ancient';
+}
+
 // KR live values, published in LOPEC's enhancement calculator (2026-10-08):
 // https://www.lopec.kr/tool/enhancement
 // Grade progression: https://lostark.game.onstove.com/News/Notice/Views/13508

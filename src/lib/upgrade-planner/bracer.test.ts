@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bracerStats, readBracer, type BracerGrade } from './bracer';
+import { bracerGradeAt, bracerStats, readBracer, type BracerGrade } from './bracer';
 import { baseAttackPoint, PartType, partHigh } from './cp';
 import { initSimState, itemLevel, mainStatIndex, simulate } from './simulate';
 import { supportCombatPower } from './support';
@@ -133,5 +133,14 @@ describe('bracer Next Upgrades', () => {
 		const state = initSimState(l);
 		state.gear = {};
 		expect(bracerUpgrades(l, state)).toEqual([]);
+	});
+});
+
+describe('bracerGradeAt', () => {
+	it.each([
+		[20, 'relic', 'relic'], [21, 'relic', 'ancient'], [25, 'epic', 'ancient'], [20, 'ancient', 'ancient'],
+		[19, 'ancient', 'relic'], [15, 'relic', 'relic'], [3, 'relic', 'epic'], [0, null, null], [1, null, 'epic'], [16, null, 'relic']
+	] as const)('+%i from %s is %s', (honing, own, grade) => {
+		expect(bracerGradeAt(honing, own)).toBe(grade);
 	});
 });
