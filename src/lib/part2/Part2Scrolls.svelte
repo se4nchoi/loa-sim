@@ -14,7 +14,7 @@
 	import Part2Side from './Part2Side.svelte';
 	import { braceletChoices, braceletKey, braceletRow, infusionValue, MAX_PHASE, SCROLL_RULES, scrollInfusion, sigilGrade, sigilInfusion, withRoll, type Infusion, type InfusionSlot } from './scrolls';
 
-	let { loadout, build = $bindable(), base, changed, worth, onreset }: { /** % CP of a slot's scroll. */ worth: (slot: InfusionSlot) => number | null; loadout: Loadout; build: CurrentGear; base: CurrentGear; changed: boolean; onreset: () => void } = $props();
+	let { loadout, build = $bindable(), base, changed, onreset }: { loadout: Loadout; build: CurrentGear; base: CurrentGear; changed: boolean; onreset: () => void } = $props();
 
 	const role = $derived(roleOf(loadout));
 	const slots = $derived(ACCESSORY_SLOTS.filter((s) => build.accessories[s]));
@@ -82,11 +82,11 @@
 {/snippet}
 
 {#snippet gives(slot: InfusionSlot, title: string, scroll: Infusion)}
-	<div class="mb-1 flex flex-wrap items-start justify-between gap-x-2"><span class="text-sm font-bold">{title}</span><Part2Level name="Phase" value={scroll.phase} max={MAX_PHASE} cp={worth(slot)} /></div>
+	<div class="mb-1 flex flex-wrap items-start justify-between gap-x-2"><span class="text-sm font-bold">{title}</span><Part2Level name="Phase" value={scroll.phase} max={MAX_PHASE} /></div>
 	{#each effects(slot, scroll) as e (e.name)}<div class="flex flex-wrap justify-between gap-x-2 text-accent-200"><span>{e.name}</span><span>{e.values}</span></div>{/each}
 {/snippet}
 
-<SimCard title="Infusion scrolls" footnote="Each phase adds 15% to a scroll’s phase 1 effects. % CP is over an empty slot. Grade 1 is best. Accessories below quality 67 become silver. Only your best bracelet becomes a scroll. The new Bracelet and Halidom start empty.">
+<SimCard title="Infusion scrolls" footnote="Each phase adds 15% to a scroll’s phase 1 effects. Grade 1 is best. Accessories below quality 67 become silver. Only your best bracelet becomes a scroll. The new Bracelet and Halidom start empty.">
 	{#snippet actions()}
 		<button type="button" class={btn} onclick={max}>Max</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={onreset}>Reset</button>

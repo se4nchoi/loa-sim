@@ -10,7 +10,7 @@
 	import { initSimState, itemLevel, simulate, type SimState } from '../upgrade-planner/simulate';
 	import { coreStates } from '../upgrade-planner/upgrades';
 	import type { Loadout } from '../upgrade-planner/types';
-	import { convertLoadout, convertSlots, roleOf, type Part2Slot } from './convert';
+	import { convertLoadout, convertSlots, roleOf } from './convert';
 	import { part2Cp } from './cp';
 	import EstimateNote from './EstimateNote.svelte';
 	import CpSourceButton from './CpSourceButton.svelte';
@@ -23,8 +23,7 @@
 	import Part2Sim from './Part2Sim.svelte';
 	import Part2Summary from './Part2Summary.svelte';
 	import RosterGems from './RosterGems.svelte';
-	import { averageItemLevel, grownSlots, initBuild, loadBuild, noGrowth, saveBuild, type Growth, type Part2Build } from './sim';
-	import { emptyInfusion, type InfusionSlot } from './scrolls';
+	import { averageItemLevel, grownSlots, initBuild, loadBuild, noGrowth, saveBuild, type Part2Build } from './sim';
 	import { onlySection, resetSection, sectionChanged, SECTIONS, type Part2Delta, type SectionId } from './steps';
 
 	/** Mounted anew for each character. */
@@ -72,10 +71,6 @@
 		return (edit: (s: SimState) => void) => { edit(s); return cpOf({ ...b, arkGrid: s.arkGrid }) + simulate(loadout, s, sim).cp * 1e-6; };
 	};
 	const previewBuild = (mutate: (b: Part2Build) => void) => { const b = $state.snapshot(build) as Part2Build; mutate(b); return pct(cpOf(b), cpThen); };
-	/** % CP the conversion's refine levels or scroll add to a slot; null without an estimate. */
-	const worth = (without: Partial<Growth>) => { const rest = cpOf({ ...converted, growth: { ...converted.growth, ...without } }); return convertedCp && rest ? pct(convertedCp, rest) : null; };
-	const refineWorth = (s: Part2Slot) => worth({ refine: { [s.id]: -s.piece!.refine } });
-	const scrollWorth = (slot: InfusionSlot) => worth({ infusion: { [slot]: emptyInfusion() } });
 	const cpGain = $derived(cpThen - cpOf(simulating ? converted : base));
 	const convertedCp = $derived(cpOf(converted));
 	/** Each section's changes on their own. */
@@ -247,14 +242,14 @@
 <div class={simulating ? 'hidden' : ''}>
 <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
 	<div class="grid min-w-0 grid-cols-1 gap-4">
-		<Part2Equipment {loadout} bind:build {base} {slots} {refineWorth} changed={!same('gear', 'sidereal', 'vambraces')} onreset={() => reset('gear', 'sidereal', 'vambraces')} />
+		<Part2Equipment {loadout} bind:build {base} {slots} changed={!same('gear', 'sidereal', 'vambraces')} onreset={() => reset('gear', 'sidereal', 'vambraces')} />
 
 		<Part2Engravings {loadout} bind:build {base} stone={out.stone} changed={!same('stone', 'engravings')} onreset={() => reset('stone', 'engravings')} />
 	</div>
 
 	<div class="grid min-w-0 grid-cols-1 gap-4">
 		{#if out.scrolls.length || build.bracelet}
-			<Part2Scrolls {loadout} bind:build {base} worth={scrollWorth} changed={!same('accessories', 'bracelet')} onreset={() => reset('accessories', 'bracelet')} />
+			<Part2Scrolls {loadout} bind:build {base} changed={!same('accessories', 'bracelet')} onreset={() => reset('accessories', 'bracelet')} />
 		{/if}
 
 		<RosterGems {character} {onreload} bind:best={gems} />
