@@ -10,12 +10,13 @@
 	import type { Loadout } from '../upgrade-planner/types';
 	import type { CurrentGear, Part2Slot } from './convert';
 	import { equippedLook, GRADES, part2Icon } from './looks';
+	import Part2Level from './Part2Level.svelte';
 	import Part2Side from './Part2Side.svelte';
 	import PillStepper from './PillStepper.svelte';
-	import { MAX_ADVANCED, MAX_HONING } from './sim';
+	import { canRefine, MAX_ADVANCED, MAX_ELGIC, MAX_HONING, MAX_REFINE } from './sim';
 
-	let { loadout, build = $bindable(), base, slots, changed, onreset }: {
-		loadout: Loadout; build: CurrentGear; base: CurrentGear; /** What `build` turns into. */ slots: Part2Slot[]; changed: boolean; onreset: () => void;
+	let { loadout, build = $bindable(), base, slots, refineWorth, changed, onreset }: {
+		loadout: Loadout; build: CurrentGear; base: CurrentGear; /** What `build` turns into. */ slots: Part2Slot[]; /** % CP of an item's refine levels. */ refineWorth: (s: Part2Slot) => number | null; changed: boolean; onreset: () => void;
 	} = $props();
 
 	const ROWS: { slot: HoningSlot; name: string }[] = [
@@ -49,7 +50,7 @@
 
 {#snippet field(label: string)}<span class="text-[11px] text-surface-400">{label}</span>{/snippet}
 
-<SimCard title="Equipment">
+<SimCard title="Equipment" footnote="Each refine level adds 5 item level, and on Ancient items an effect. % CP is over refine 0.">
 	{#snippet actions()}
 		<button type="button" class={btn} onclick={max}>Max</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={onreset}>Reset</button>
@@ -107,8 +108,9 @@
 								{#if s.piece}
 									<div class="text-sm leading-tight font-bold tabular-nums"><span style:color={GRADES[s.piece.grade].color}>{s.piece.itemLevel}</span>{#if typeof s.honing === 'number'}<span class="ml-2">+{s.honing}</span>{/if}</div>
 									<div class="flex flex-wrap items-baseline gap-x-2.5 text-xs text-surface-300 tabular-nums">
-										{#if s.elgic}<span>Elgic <b class="text-lg leading-tight text-surface-50">{s.elgic}</b></span>{/if}
-										{#if s.piece.grade !== 'sidereal' || s.piece.refine}<span>Refine <b class="text-lg leading-tight text-surface-50">{s.piece.refine}</b></span>{/if}
+										{#if s.elgic}<Part2Level name="Elgic" value={s.elgic} max={MAX_ELGIC} />{/if}
+										{#if canRefine(s)}<Part2Level name="Refine" value={s.piece.refine} max={MAX_REFINE} cp={refineWorth(s)} />
+										{:else if s.piece.grade !== 'sidereal' || s.piece.refine}<Part2Level name="Refine" value={s.piece.refine} />{/if}
 									</div>
 								{:else}
 									<div class="text-xs text-surface-400">Not in the official table</div>

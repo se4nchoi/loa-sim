@@ -16,6 +16,8 @@ export const GEM_ROWS = [[0, 4], [4, 7], [7, 11]] as const;
 /** 11 and 12 are Radiant. */
 export const MAX_GEM = 12;
 export const MAX_REFINE = 5;
+/** A Sidereal weapon's last Elgic tier. */
+export const MAX_ELGIC = 4;
 export const MAX_ENGRAVING_SLOT = 7;
 /** Every refine level, up to the last (all gear of 182 KR characters). */
 const REFINE_ITEM_LEVEL = 5;
@@ -81,7 +83,7 @@ export function initBuild(l: Loadout): Part2Build {
 }
 
 /** Tier 4 gear; a Sidereal weapon only from Elgic 4, the tiers before turn into the next one instead. */
-export const canRefine = (s: Part2Slot) => s.piece?.tier === 4 && (s.piece.grade !== 'sidereal' || s.elgic === 4);
+export const canRefine = (s: Part2Slot) => s.piece?.tier === 4 && (s.piece.grade !== 'sidereal' || s.elgic === MAX_ELGIC);
 
 /** The 16 slots with the items replaced, before any refining or honing. */
 export function startSlots(build: Part2Build): Part2Slot[] {
