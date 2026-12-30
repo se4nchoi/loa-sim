@@ -114,6 +114,8 @@ export function signOut() {
 export interface RosterCharacter {
 	name: string;
 	region: Region;
+	/** Which of the player's rosters it's on; lists cached before 2026-12-30 don't have it. */
+	roster?: number;
 	/** bible class id (e.g. "soul_eater"), when given. */
 	classId?: string;
 	ilvl?: number;
@@ -144,7 +146,7 @@ const asCp = (v: unknown): RosterCharacter['cp'] => {
 export function parseRosters(body: unknown): RosterCharacter[] {
 	const rosters = Array.isArray(body) ? body : ((body as { rosters?: unknown[] })?.rosters ?? []);
 	const out: RosterCharacter[] = [];
-	for (const roster of rosters as Record<string, unknown>[]) {
+	for (const [index, roster] of (rosters as Record<string, unknown>[]).entries()) {
 		const chars = (roster?.characters ?? roster?.chars ?? []) as Record<string, unknown>[];
 		for (const c of chars) {
 			const region = asRegion(c.region ?? roster.region);
@@ -152,6 +154,7 @@ export function parseRosters(body: unknown): RosterCharacter[] {
 			out.push({
 				name: normalizeName(c.name),
 				region,
+				roster: index,
 				classId: typeof c.class === 'string' ? c.class : typeof c.classId === 'string' ? c.classId : undefined,
 				ilvl: typeof c.ilvl === 'number' ? c.ilvl : undefined,
 				lastUpdate: asTime(c.lastUpdate),

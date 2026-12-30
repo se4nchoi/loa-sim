@@ -95,6 +95,20 @@ export function rosterMates<T extends CharacterData>(character: string, saved: T
 	return saved.filter((c) => c === own || (id && rosterId(c) === id));
 }
 
+/** The same from the signed-in player's list, which can hold several rosters. Hidden characters are left out, except `character` itself. */
+export function signedInMates<T extends { region: string; name: string; roster?: number }>(character: string, list: T[], saved: CharacterData[], hidden: ReadonlySet<string>): T[] {
+	const own = list.find((c) => characterKey(c) === character);
+	const ids = new Map(saved.map((c) => [characterKey(c), rosterId(c)]));
+	const id = ids.get(character);
+	return list.filter((c) => {
+		const key = characterKey(c);
+		if (key === character) return true;
+		if (!own || c.region !== own.region || c.roster !== own.roster || hidden.has(key)) return false;
+		const other = ids.get(key);
+		return !id || !other || other === id;
+	});
+}
+
 /** What the player changed: characters left out, and tradeable gems added or removed per level. */
 export interface RosterGemEdits {
 	off: string[];

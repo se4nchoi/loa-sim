@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import type { Loadout } from '../upgrade-planner/types';
-import { addGems, characterGems, countGems, fuseGems, gemChanges, noGems, rosterId, rosterMates } from './roster-gems';
+import { addGems, characterGems, countGems, fuseGems, gemChanges, noGems, rosterId, rosterMates, signedInMates } from './roster-gems';
 
 const l = soulshan as unknown as Loadout;
 /** The fixture with its first gem swapped for another item id. */
@@ -90,6 +90,26 @@ describe('rosterMates', () => {
 	it('leaves a character without a roster id alone', () => {
 		expect(rosterId(saved[4])).toBeNull();
 		expect(names('na/old')).toEqual(['Old']);
+	});
+});
+
+describe('signedInMates', () => {
+	const c = (name: string, roster?: number, region = 'NA'): { name: string; region: string; roster?: number } => ({ name, region, roster });
+	const list = [c('Soulshan', 0), c('Brushann', 0), c('Elsewhere', 1), c('Abroad', 2, 'CE')];
+	const names = (key: string, from = list, hidden: string[] = [], saved: Parameters<typeof signedInMates>[2] = []) =>
+		signedInMates(key, from, saved, new Set(hidden)).map((x) => x.name);
+	it('keeps the player’s other rosters out', () => {
+		expect(names('na/soulshan')).toEqual(['Soulshan', 'Brushann']);
+		expect(names('na/elsewhere')).toEqual(['Elsewhere']);
+	});
+	it('leaves hidden characters out, except the open one', () => {
+		expect(names('na/soulshan', list, ['na/brushann'])).toEqual(['Soulshan']);
+		expect(names('na/brushann', list, ['na/brushann'])).toEqual(['Soulshan', 'Brushann']);
+	});
+	it('tells rosters apart by the loaded characters when the list doesn’t', () => {
+		const old = list.map(({ name, region }) => ({ name, region }));
+		const saved = [['Soulshan', 1], ['Elsewhere', 2]].map(([name, rid]) => ({ name, region: 'NA', header: { rid }, loadout: null })) as Parameters<typeof signedInMates>[2];
+		expect(names('na/soulshan', old, [], saved)).toEqual(['Soulshan', 'Brushann']);
 	});
 });
 

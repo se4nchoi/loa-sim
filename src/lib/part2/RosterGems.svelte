@@ -23,7 +23,7 @@
 	import { btn } from '../upgrade-planner/sim/ui';
 	import Part2Side from './Part2Side.svelte';
 	import PillStepper from './PillStepper.svelte';
-	import { addGems, characterGems, fuseGems, gemChanges, loadGemEdits, MAX_CURRENT_GEM, noEdits, noGems, rosterId, rosterMates, saveGemEdits, type RosterGemEdits } from './roster-gems';
+	import { addGems, characterGems, fuseGems, gemChanges, loadGemEdits, MAX_CURRENT_GEM, noEdits, noGems, rosterId, rosterMates, saveGemEdits, signedInMates, type RosterGemEdits } from './roster-gems';
 	import { GEM_ROWS, gemLook, MAX_GEM } from './sim';
 
 	let { character, onreload, best = $bindable() }: { /** Its key, region first. */ character: string; /** This character was loaded again. */ onreload: () => void; /** The levels in the 11 part 2 slots. */ best: number[] } = $props();
@@ -41,15 +41,14 @@
 		void loads;
 		return (cachedRoster()?.roster ?? []).some((c) => characterKey(c) === character);
 	});
-	/** In the Characters page's order: the signed-in roster without its hidden characters when this one is on it, otherwise the loaded characters of the same roster. */
+	/** In the Characters page's order: its signed-in roster without the hidden characters, otherwise the loaded characters of the same roster. */
 	const members = $derived.by(() => {
 		void loads;
 		const all = listSavedCharacters();
 		const saved = new Map(all.map((c) => [characterKey(c), c]));
 		const hidden = new Set(hiddenRosterKeys());
-		const region = character.split('/')[0];
 		const list: { region: string; name: string }[] = onSignedIn
-			? ordered((cachedRoster()?.roster ?? []).filter((c) => c.region.toLowerCase() === region && !hidden.has(characterKey(c))), readOrder('roster'))
+			? ordered(signedInMates(character, cachedRoster()?.roster ?? [], all, hidden), readOrder('roster'))
 			: ordered(rosterMates(character, all), readOrder('characters'));
 		return list.map((c) => {
 			const key = characterKey(c);
