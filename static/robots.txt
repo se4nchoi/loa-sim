@@ -4,6 +4,9 @@ Allow: /
 Disallow: /character/
 Disallow: /api/
 Disallow: /sim
+# Without a character they load nothing, and link previews need them.
+Allow: /part2$
+Allow: /part2/sim$
 Disallow: /part2
 Disallow: /oauth-test
 
