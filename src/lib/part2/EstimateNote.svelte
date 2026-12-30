@@ -21,7 +21,7 @@
 			'Your equipped gear is the best you own. The game takes the highest item level per slot.',
 			'Where the NA and KR rules differ, KR’s are used.',
 			'Refining adds 5 item level per level.',
-			'A Relic item can’t be upgraded to Ancient. A new Ancient one replaces it at refine 0; honing and infusion stay on the slot.',
+			'A Relic item can’t be upgraded to Ancient. A new Ancient one replaces it at refine 0; honing and Magick Infusion stay on the slot.',
 			'A special item’s +3, +6 or +10% raises its base stats. Max uses +10%. It’s a rare drop, so Next Upgrades leaves it out.',
 			'Each refine level gives Ancient gear and Elgic 4 weapons one effect. A transferred item’s are taken as Low Attack Power, as on nearly all KR ones.'
 		] },
@@ -36,19 +36,19 @@
 			'An engraving changed in the simulator keeps the relic level of the one it replaces.',
 			'Every support engraving counts the same.'
 		] },
-		{ part: 'Infusion scrolls', points: [
+		{ part: 'Magick Infusion Scrolls', points: [
 			'Accessories are quality 67 or higher. lostark.bible doesn’t list quality.',
 			'Every scroll is used.',
 			'An accessory with only one graded effect becomes silver. The rules only list pairs.',
-			'Infusion and refine effect names are translated from Korean.'
+			'Names of Magick Infusion and refine effects are translated from Korean.'
 		] },
-		{ part: 'Sigil scroll', points: [
+		{ part: 'Sigil Magick Infusion Scroll', points: [
 			'Your equipped bracelet is your best one.',
 			'KR published which bracelet effects count most, not their points.',
 			`The grade is fitted to bracelets KR players posted, usually within ${SIGIL_ERROR} grades (about 2% CP).`,
 			'No scroll fills the new Bracelet and Halidom slots.'
 		] },
-		{ part: 'KR average infusion', points: [
+		{ part: 'KR average Magick Infusion', points: [
 			'From 26 Bracelets and 21 Halidoms infused in the first week.',
 			'Most KR characters had neither infused yet.'
 		] },

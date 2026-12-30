@@ -20,7 +20,7 @@ export const UPDATES: SiteUpdate[] = [
 		title: 'Part 2 Beta',
 		points: [
 			'Transfer: your gear, accessories, stone, bracelet and gems converted to Part 2, with an estimated CP',
-			'Simulator: refining, honing, infusion and gems on the transferred character, with next upgrades by CP',
+			'Simulator: refining, honing, Magick Infusion and gems on the transferred character, with next upgrades by CP',
 			'Raid entry: raids open at your estimated CP, and the CP missing for the next one',
 			'Snapshot menu and ↻ reload, same as the simulator page',
 			'Based on the NA notice and KR live data'

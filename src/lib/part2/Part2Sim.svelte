@@ -69,7 +69,7 @@
 		run: () => { for (const id of ids) setRefineLines(build, id, (line) => ({ effect: line?.effect ?? 'attack', roll })); }
 	}));
 	const infusionRolls = INFUSION_ROLLS.map((label, roll) => ({
-		label, title: `Every infusion effect to ${label}`, color: INFUSION_COLORS[roll],
+		label, title: `Every Magick Infusion effect to ${label}`, color: INFUSION_COLORS[roll],
 		run: () => { for (const id of ACCESSORIES) infuse(build, role, id, (x) => { x.lines = x.lines.map((line) => ({ effect: line?.effect ?? 'power', roll })); }); }
 	}));
 
@@ -95,7 +95,7 @@
 				{#if choices.length}
 					{@const own = from.piece!.grade}
 					{@const swap = (g: Part2Grade) => (b: Part2Build) => setGrade(b, s.id, g === own ? null : (g as NewGrade))}
-					<div class="mt-1" title="A new item starts at refine 0. Honing and infusion stay.">
+					<div class="mt-1" title="A new item starts at refine 0. Honing and Magick Infusion stay.">
 						<MenuPicker value={s.piece.grade} options={[own, ...choices].map((g) => ({ value: g, label: GRADES[g].label, color: GRADES[g].color }))} label="{s.name} grade" changed={s.piece.grade !== own} preview={(g) => preview(swap(g))} onpick={(g) => swap(g)(build)}>
 							{#snippet trigger()}<span class="text-xs">{GRADES[s.piece!.grade].label}</span>{/snippet}
 						</MenuPicker>
@@ -235,11 +235,11 @@
 				<SetAll name="Grade" actions={grades('accessories')} />
 				<SetAll name="Special" actions={specials('accessories')} />
 				<SetAll name="Refine effects" actions={refineRolls(ACCESSORIES)} />
-				<SetAll name="Infusion" actions={infusionRolls} />
+				<SetAll name="Magick Infusion" actions={infusionRolls} />
 			</HScroll>
 			<HScroll class="gap-x-4 gap-y-1.5 sm:flex-wrap">
 				<SetAll name="Refine" actions={bump('refine', 'accessories', 'refine')} />
-				<SetAll name="Phase" actions={bump('phase', 'accessories', 'infusion phase')} />
+				<SetAll name="Phase" actions={bump('phase', 'accessories', 'Magick Infusion phase')} />
 			</HScroll>
 		</div>
 	{/snippet}
@@ -251,7 +251,7 @@
 			<li class="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem] items-center gap-x-2 sm:grid-cols-[minmax(0,1fr)_6.5rem_6.5rem] sm:gap-x-3 gap-y-2 py-2.5">
 				{@render item(s)}
 				{@render refine(s)}
-				<div class={label}>Phase<PillStepper compact class="mt-0.5" bind:value={() => x.phase, (v) => infuse(build, role, slot, (n) => (n.phase = v))} min={1} max={MAX_PHASE} changed={x.phase !== from.phase} label={`${s.name} infusion phase`} /></div>
+				<div class={label}>Phase<PillStepper compact class="mt-0.5" bind:value={() => x.phase, (v) => infuse(build, role, slot, (n) => (n.phase = v))} min={1} max={MAX_PHASE} changed={x.phase !== from.phase} label={`${s.name} Magick Infusion phase`} /></div>
 				<div class="col-span-full flex min-w-0 flex-col gap-1">
 					{#if hasAverage(slot)}
 						{@const on = same(build.growth.infusion[slot], KR_AVERAGE[slot])}
@@ -266,7 +266,7 @@
 							value={line ? String(INFUSION_CHOICES.findIndex((c) => c.effect === line.effect && c.roll === line.roll)) : 'none'}
 							display={v ? { label: `${v.name} ${v.text}`, color: INFUSION_COLORS[line.roll] } : { ...NO_CP, textColor: '#8a8a8a' }}
 							options={infusionOptions(slot, x.phase)}
-							label={`${s.name} infusion line ${i + 1}`}
+							label={`${s.name} Magick Infusion line ${i + 1}`}
 							changed={line?.effect !== from.lines[i]?.effect || line?.roll !== from.lines[i]?.roll}
 							preview={(value) => preview((b) => infuse(b, role, slot, set(value)))}
 							onpick={(value) => infuse(build, role, slot, set(value))}
