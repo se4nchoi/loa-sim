@@ -125,17 +125,29 @@ describe('a plan on newer gear', () => {
 		now.engravings.reverse();
 		expect(rebase(plan, was, now).growth).toMatchObject({ engravingOrder: [], engravingAs: {} });
 	});
+	it('moves slot levels to another stone: a goal or a lowered level stays, unless the stone already passes it', () => {
+		const stone = (levels: string) => STONE_SLOTS.findIndex((s) => s.levels.join() === levels);
+		const moved = (by: number, from: string, to: string) => {
+			const old = { ...initBuild(dealer), stone: stone(from) }, plan = structuredClone(old);
+			plan.growth.engravingSlots = { 0: by };
+			return grownEngravings(rebase(plan, old, { ...initBuild(dealer), stone: stone(to) }))[0].slot;
+		};
+		expect(moved(-3, '3,2', '2,2')).toBe(3);
+		expect(moved(-3, '3,2', '3,1')).toBe(4);
+		expect(moved(1, '3,1', '3,2')).toBe(7);
+		expect(moved(3, '2,2', '3,1')).toBe(6);
+	});
 	it('changes nothing on the same gear', () => {
 		const plan = initBuild(dealer);
 		plan.growth.refine = { head: 1 };
-		plan.growth.engravingSlots = { 4: 2 };
+		plan.growth.engravingSlots = { 0: -3, 4: 2 };
 		expect(rebase(plan, was, was)).toEqual(plan);
 	});
 });
 
 describe('saved edits', () => {
 	it('keeps what the page makes', () => {
-		const growth = { ...noGrowth(), grade: { head: 'ancient' as const }, refine: { head: 5 }, honing: { weapon: 3 }, special: { head: 10 }, books: { 0: -1 }, gems: { 3: 2 }, engravingOrder: [4, 1, 2, 3, 0],
+		const growth = { ...noGrowth(), grade: { head: 'ancient' as const }, refine: { head: 5 }, honing: { weapon: 3 }, special: { head: 10 }, books: { 0: -1 }, engravingSlots: { 0: -7, 3: 2 }, gems: { 3: 2 }, engravingOrder: [4, 1, 2, 3, 0],
 			engravingAs: { 0: 1118 }, refineLines: { head: [null, { effect: 'weapon' as const, roll: 0 }] }, infusion: { neck: { phase: 11, lines: [{ effect: 'power' as const, roll: 4 }, null, null] } } };
 		expect(cleanGrowth(growth, 5)).toEqual(growth);
 		expect(cleanGrowth({ refine: { head: 1 } }, 5)).toEqual({ ...noGrowth(), refine: { head: 1 } });

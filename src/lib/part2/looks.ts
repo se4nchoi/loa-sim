@@ -20,7 +20,11 @@ export const GRADES: Record<Part2Grade, { label: string; index: number; color: s
 export function equippedLook(l: Loadout, slot: string, infusion = 0): ItemLook {
 	const id = l.items?.find((i) => i.slot === slot)?.id;
 	const sidereal = id === undefined ? undefined : (SIDEREAL_ITEMS[id + infusion * 1000] ?? SIDEREAL_ITEMS[id]);
-	return sidereal ? { ...itemLook(id), icon: iconUrl(sidereal.icon) } : itemLook(id);
+	const look = sidereal ? { ...itemLook(id), icon: iconUrl(sidereal.icon) } : itemLook(id);
+	if (slot !== 'bracelet' || look.icon || id === undefined) return look;
+	// Some bracelets aren't in the item data. Those that are: Ancient ids start with 2134, Relic ones with 2133.
+	const ancient = String(id).startsWith('2134');
+	return { ...look, icon: iconUrl(ancient ? 'Acc_327' : 'Acc_328'), grade: look.grade ?? (ancient ? GRADES.ancient.index : GRADES.relic.index) };
 }
 
 /** New slots have one icon per grade from epic up; Vambraces and Belt also differ by class. */
@@ -33,5 +37,7 @@ export function part2Icon(l: Loadout, s: Part2Slot): string | undefined {
 	return bracerLook(l.classId, grade === 'legendary' ? 'epic' : grade).icon?.replaceAll('bracer', 'belt');
 }
 
+/** Sigil scrolls have one per grade, 1–21. */
+export const sigilScrollIcon = (grade: number) => iconUrl(`Use_15_${187 + grade}`);
 /** Scroll icons run by kind, then grade. */
 export const scrollIcon = (slot: string, grade: number) => iconUrl(`Use_15_${(slot === 'neck' ? 163 : slot.startsWith('ear') ? 169 : 175) + grade}`);

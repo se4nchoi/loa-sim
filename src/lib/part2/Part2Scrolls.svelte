@@ -9,7 +9,8 @@
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import { btn, ROLL_COLORS, type PickOption } from '../upgrade-planner/sim/ui';
 	import { bestLines, convertAccessory, lineChoices, lineName, roleOf, type BraceletStat, type CurrentGear, type RolledLine, type ScrollResult } from './convert';
-	import { equippedLook, scrollIcon } from './looks';
+	import { SILVER_ICON } from '../upgrade-planner/icons';
+	import { equippedLook, scrollIcon, sigilScrollIcon } from './looks';
 	import Part2Level from './Part2Level.svelte';
 	import Part2Side from './Part2Side.svelte';
 	import { braceletChoices, braceletKey, braceletRow, infusionValue, MAX_PHASE, SCROLL_RULES, scrollInfusion, sigilGrade, sigilInfusion, withRoll, type Infusion, type InfusionSlot } from './scrolls';
@@ -128,7 +129,7 @@
 					{/each}
 				</div>
 				<Part2Side stack label={`${s.name} in part 2`} class="flex items-center gap-2.5">
-					<ItemIcon src={s.result.kind === 'scroll' ? scrollIcon(slot, s.result.grade) : undefined} grade={s.result.kind === 'scroll' ? 6 : undefined} size="size-11" />
+					{#if s.result.kind !== 'unclear'}<ItemIcon src={s.result.kind === 'scroll' ? scrollIcon(slot, s.result.grade) : SILVER_ICON} grade={s.result.kind === 'scroll' ? 6 : undefined} size="size-11" />{/if}
 					<div class="min-h-17 min-w-0 flex-1 text-xs tabular-nums">
 						{#if s.result.kind === 'scroll'}
 							{@render gives(slot, label(s.result), scrollInfusion(s.result.grade))}
@@ -153,13 +154,16 @@
 						</div>
 					{/each}
 				</div>
-				<Part2Side stack label="Bracelet in part 2" class="flex flex-col justify-center text-xs tabular-nums">
+				<Part2Side stack label="Bracelet in part 2" class="flex items-center gap-2.5 text-xs tabular-nums">
+					{#if sigil}<ItemIcon src={sigilScrollIcon(sigil)} grade={6} size="size-11" />{/if}
+					<div class="min-w-0 flex-1">
 					{#if sigil}
-						{@render gives('sigil', `Sigil scroll, ≈ Grade ${sigil} of 21`, sigilInfusion(sigil))}
+						{@render gives('sigil', `≈ Grade ${sigil} of 21`, sigilInfusion(sigil))}
 					{:else}
 						<div class="text-sm font-bold">Dismantled</div>
 						<div class="text-surface-400">No imbued effects</div>
 					{/if}
+					</div>
 				</Part2Side>
 			</li>
 		{/if}
