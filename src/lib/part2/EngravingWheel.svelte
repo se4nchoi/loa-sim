@@ -5,10 +5,7 @@
 	import { MAX_BOOKS } from './sim';
 	import SlotMedal from './SlotMedal.svelte';
 
-	let { slots, active = null, class: cls = '' }: {
-		slots: { id: number; name: string; books: number; level: number }[];
-		/** The slot to light up. */ active?: number | null; class?: string;
-	} = $props();
+	let { slots, class: cls = '' }: { slots: { id: number; name: string; books: number; level: number }[]; class?: string } = $props();
 
 	const X = -660, Y = -650, W = 1320, H = 1220;
 	const ORBS = [[0, -480], [446, -172], [345, 350], [-345, 350], [-446, -172]];
@@ -26,10 +23,9 @@
 	<img src="/part2-engraving-wheel.webp" alt="" width="1056" height="976" class="absolute inset-0 size-full" />
 	<svg viewBox="{X} {Y} {W} {H}" class="absolute inset-0 size-full overflow-visible" fill="none" stroke-linecap="round" aria-hidden="true">
 		{#each slots as s, i (i)}
-			{#if s.level || active === i}
-				<g class={active === i ? 'lit' : 'raised'}>
+			{#if s.level}
+				<g class="raised">
 					<circle cx={ORBS[i][0]} cy={ORBS[i][1]} r="89" class="ring" />
-					{#if active === i}<circle cx={ORBS[i][0]} cy={ORBS[i][1]} r="116" stroke="#ffd21f" stroke-width="5" />{/if}
 					<path d={beam(i)} class="glow" /><path d={beam(i)} class="edge" /><path d={beam(i)} class="core" />
 				</g>
 			{/if}
@@ -47,7 +43,7 @@
 						{/each}
 					</span>
 				</div>
-				<div class="medal" style={place(MEDALS[i], 128)} aria-hidden="true"><SlotMedal level={s.level} active={active === i} class="w-full" /></div>
+				<div class="medal" style={place(MEDALS[i], 128)} aria-hidden="true"><SlotMedal level={s.level} class="w-full" /></div>
 			</li>
 		{/each}
 	</ul>
@@ -69,6 +65,4 @@
 	.nodes .on .a { fill: #ffa45c; } .nodes .on .b { fill: #ff6a22; } .nodes .on .c { fill: #f2440f; } .nodes .on .d { fill: #b52a06; }
 	@container (width < 21rem) { .name { font-size: 11px; font-weight: 600; } .nodes { gap: 1px; } .nodes svg { width: 10px; height: 10px; } }
 	.raised .ring { stroke: #c98a35; stroke-width: 7; } .raised .glow { stroke: #ff9a2b59; stroke-width: 22; } .raised .edge { stroke: #b9721f; stroke-width: 11; } .raised .core { stroke: #ffcf73; stroke-width: 4; }
-	.lit { filter: drop-shadow(0 0 5px #ffb02e); }
-	.lit .ring { stroke: #ffc24a; stroke-width: 13; } .lit .glow { stroke: #ff9a2b8c; stroke-width: 34; } .lit .edge { stroke: #ffc033; stroke-width: 18; } .lit .core { stroke: #fffbe0; stroke-width: 7; }
 </style>

@@ -26,7 +26,8 @@
 		columns = 1,
 		full = false,
 		iconOnly = false,
-		round = false
+		round = false,
+		heading
 	}: {
 		value: T;
 		options: MenuOption<T>[];
@@ -51,6 +52,8 @@
 		iconOnly?: boolean;
 		/** With `iconOnly`: a round trigger with no box of its own. */
 		round?: boolean;
+		/** What the options' values are: the menu's title. Their columns then line up, the current one's CP left empty. */
+		heading?: string;
 	} = $props();
 
 	// The simulated score, so a preview can show raw CP next to its percent.
@@ -187,6 +190,7 @@
 			class="absolute top-full z-40 mt-1 grid max-h-80 w-max max-w-[min(26rem,92vw)] gap-px overflow-auto overscroll-contain rounded-xs border border-surface-600 bg-surface-900 p-1 shadow-xl shadow-black/70 {align === 'right' ? 'right-0' : 'left-0'}"
 			style:grid-template-columns={cells ? `repeat(${columns}, minmax(max-content, 1fr))` : 'minmax(0, 1fr)'}
 		>
+			{#if heading}<div class="px-2.5 pt-1.5 pb-1 text-lg leading-tight font-bold text-white" style:grid-column="1 / -1" role="presentation">{heading}</div>{/if}
 			{#if searchable}
 				<div class="sticky top-0 z-10 bg-surface-900 p-1" style:grid-column="1 / -1">
 					<input
@@ -238,9 +242,12 @@
 							{@const p = previews.get(o.value)!}
 							<!-- Cells (core points) stack % and raw CP under the label so they stay narrow. -->
 							<span class="flex {cells ? 'flex-col items-center font-normal' : 'flex-row items-baseline gap-2'}">
-								<span class="{cells ? 'text-[10px]' : 'text-xs font-semibold'} tabular-nums {p > 0.005 ? 'text-green-400' : p < -0.005 ? 'text-red-400' : 'text-surface-500'}">{formatPct(p)}%</span>
+								<span class="{cells ? 'text-[10px]' : 'text-xs font-semibold'} {heading ? 'w-14 text-right' : ''} tabular-nums {p > 0.005 ? 'text-green-400' : p < -0.005 ? 'text-red-400' : 'text-surface-500'}">{formatPct(p)}%</span>
 								{#if raw(p)}<span class="text-surface-400 tabular-nums {cells ? 'text-[10px]' : 'w-12 text-right text-xs'}">{raw(p)}</span>{/if}
 							</span>
+						{:else if heading && preview}
+							<!-- The current level: empty CP columns, so its value lines up with the others. -->
+							<span class="flex shrink-0 gap-2 text-xs" aria-hidden="true"><span class="w-14"></span>{#if cpNow}<span class="w-12"></span>{/if}</span>
 						{/if}
  {/if}
 					</button>

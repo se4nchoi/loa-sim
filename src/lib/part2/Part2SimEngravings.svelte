@@ -9,9 +9,9 @@
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import { btn, btnAccent, range, RELIC_COLOR, STONE_COLOR, type MenuOption } from '../upgrade-planner/sim/ui';
 	import { slotLevel, STONE_SLOTS, SUPPORT_ENGRAVINGS, type AccessoryRole } from './convert';
-	import EngravingWheel from './EngravingWheel.svelte';
 	import { DEALER_ENGRAVINGS } from './cp';
 	import { grownEngravings, MAX_BOOKS, MAX_ENGRAVING_SLOT, type GrownEngraving, type Part2Build } from './sim';
+	import { slotEffect, slotEffectName } from './slot-effects';
 	import SlotMedal from './SlotMedal.svelte';
 	import { type Part2Delta, resetSection, setBooks, setEngraving, setSlotLevel, swapEngravings } from './steps';
 
@@ -30,7 +30,10 @@
 			.map((id) => ({ value: id, label: engravingName(id), iconUrl: engravingIcon(id) })).sort((a, b) => a.label.localeCompare(b.label));
 	};
 	const books = (e: GrownEngraving): MenuOption<number>[] => range(e.minBooks, MAX_BOOKS).map((lv) => ({ value: lv, label: `Relic Lv. ${lv}`, glyph: 'relic', color: lv ? RELIC_COLOR : undefined, muted: !lv }));
-	const LEVELS: MenuOption<number>[] = range(0, MAX_ENGRAVING_SLOT).map((lv) => ({ value: lv, label: `Slot Lv. ${lv}`, color: lv ? STONE_COLOR : undefined, muted: !lv }));
+	const levels = (id: number): MenuOption<number>[] => range(0, MAX_ENGRAVING_SLOT).map((lv) => {
+		const effect = slotEffect(id, lv);
+		return { value: lv, label: `Lv. ${lv}`, color: lv ? STONE_COLOR : undefined, muted: !lv, detail: effect ? { label: effect, color: 'var(--color-surface-200)' } : undefined };
+	});
 
 	function max() {
 		for (const [slot, e] of engravings.entries()) {
@@ -41,7 +44,6 @@
 	}
 
 	let drag = $state<{ pointer: number; slot: number; from: number; dy: number; over: number } | null>(null);
-	let hover = $state<number | null>(null);
 	let list = $state<HTMLUListElement>();
 	let handles = $state<HTMLButtonElement[]>([]);
 	function move(e: PointerEvent) {
@@ -72,16 +74,15 @@
 		<button type="button" class="{btnAccent} cursor-pointer" onclick={max}>Max</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!delta.changed} onclick={() => resetSection(build, base, 'engravings')}>Reset</button>
 	{/snippet}
-	<EngravingWheel active={drag?.over ?? hover} slots={engravings.map((e) => ({ id: e.id, name: e.name, books: e.books, level: e.slot }))} />
-	<div class="mt-2 grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-2 pb-1 text-center text-xs text-surface-400"><span>Slot</span><span class="pl-2 text-left">Engraving</span></div>
+	<div class="-mt-1 grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-2 pb-1 text-center text-xs text-surface-400"><span>Slot</span><span class="pl-2 text-left">Engraving</span></div>
 	<ul bind:this={list} class={drag ? 'select-none' : ''}>
 		{#each engravings as e, slot (slot)}
 			{@const lifted = drag?.slot === slot}
 			{@const target = drag?.over === slot}
-			<li class="grid h-13 grid-cols-[3.5rem_minmax(0,1fr)] gap-x-2" onpointerenter={(ev) => { if (ev.pointerType === 'mouse') hover = slot; }} onpointerleave={() => (hover = null)}>
+			<li class="grid h-13 grid-cols-[3.5rem_minmax(0,1fr)] gap-x-2">
 				<!-- The slot stays put; its level is the slot's own. -->
 				<div class="relative flex items-center justify-center border-x border-[#5b4a39]/50 bg-[#120f10] {slot ? '' : 'rounded-t-sm border-t'} {slot === engravings.length - 1 ? 'rounded-b-sm border-b' : ''}">
-					<MenuPicker iconOnly round value={e.slot} options={LEVELS} label="Slot {slot + 1} level: {e.slot}" changed={e.slot !== given(slot)}
+					<MenuPicker iconOnly round value={e.slot} options={levels(e.id)} heading={slotEffectName(e.id)} label="Slot {slot + 1} level: {e.slot}" changed={e.slot !== given(slot)}
 						onpick={(lv) => setSlotLevel(build, slot, lv)} preview={(lv) => preview((b) => setSlotLevel(b, slot, lv))}>
 						{#snippet trigger()}<SlotMedal level={e.slot} active={target} class="w-10" /><span class="absolute -right-0.5 -bottom-0.5 flex size-3.5 items-center justify-center rounded-full border border-surface-600 bg-surface-900 text-surface-300"><svg class="size-2" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 4l4 4 4-4z" /></svg></span>{/snippet}
 					</MenuPicker>
