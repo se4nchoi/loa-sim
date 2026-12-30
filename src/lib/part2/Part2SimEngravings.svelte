@@ -10,6 +10,7 @@
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import { btn, btnAccent, range, RELIC_COLOR, STONE_COLOR, type MenuOption } from '../upgrade-planner/sim/ui';
 	import { slotLevel, STONE_SLOTS, SUPPORT_ENGRAVINGS, type AccessoryRole } from './convert';
+	import EngravingWheel from './EngravingWheel.svelte';
 	import { DEALER_ENGRAVINGS } from './cp';
 	import { grownEngravings, MAX_BOOKS, MAX_ENGRAVING_SLOT, type GrownEngraving, type Part2Build } from './sim';
 	import { grow, type Part2Delta, resetSection, setBooks, setEngraving, swapEngravings } from './steps';
@@ -68,7 +69,8 @@
 		<button type="button" class="{btnAccent} cursor-pointer" onclick={max}>Max</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!delta.changed} onclick={() => resetSection(build, base, 'engravings')}>Reset</button>
 	{/snippet}
-	<ul bind:this={list} class="-my-1.5 divide-y divide-neutral-950 {drag ? 'select-none' : ''}">
+	<EngravingWheel class="mb-4" slots={engravings.map((e) => ({ id: e.id, name: e.name, books: e.books, level: e.slot }))} />
+	<ul bind:this={list} class="-mb-1.5 border-t border-neutral-950 divide-y divide-neutral-950 {drag ? 'select-none' : ''}">
 		{#each engravings as e, slot (slot)}
 			{@const lifted = drag?.slot === slot}
 			{@const target = drag && !lifted && drag.over === slot}
