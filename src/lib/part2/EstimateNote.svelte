@@ -27,7 +27,7 @@
 		] },
 		{ part: 'Raid entry', points: [
 			'KR requirements as of December 30, taken as the same for supports.',
-			`Close: within ${CP_ERROR}% of the CP, as near as the estimate can tell.`
+			`Close: within ${CP_ERROR}% of the CP, the estimate’s usual error.`
 		] },
 		{ part: 'Engravings', points: [
 			'Your equipped stone is your best one.',

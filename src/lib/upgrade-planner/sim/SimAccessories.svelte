@@ -100,7 +100,7 @@
 	}
 </script>
 
-<SimCard title="Accessories" {delta} info="Open a line to compare every alternative. Weapon Power lines are approximate.">
+<SimCard title="Accessories" {delta} info="Weapon Power lines are approximate.">
 	{#snippet actions()}
 		<button type="button" class={btnAccent} onclick={() => slots.forEach(maxDps)} title={`Every accessory: both main ${goal} lines at High`}>Max {goalShort}</button>
 		<button type="button" class={btn} onclick={() => {

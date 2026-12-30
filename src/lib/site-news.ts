@@ -19,10 +19,10 @@ export const UPDATES: SiteUpdate[] = [
 		kind: 'new',
 		title: 'Part 2 Beta',
 		points: [
-			'Transfer shows what your gear, accessories, stone, bracelet and gems become in Part 2, with an estimated CP',
-			'Simulator starts from that character: refine, hone, infuse and fuse from there, and see the next upgrades by CP',
-			'Raid entry shows which raids that CP gets you into, and how much CP the next one needs',
-			'Reload the character or pick an earlier snapshot there, as in the simulator',
+			'Transfer: your gear, accessories, stone, bracelet and gems converted to Part 2, with an estimated CP',
+			'Simulator: refining, honing, infusion and gems on the transferred character, with next upgrades by CP',
+			'Raid entry: raids open at your estimated CP, and the CP missing for the next one',
+			'Snapshot menu and ↻ reload, same as the simulator page',
 			'Based on the NA notice and KR live data'
 		]
 	},
@@ -57,7 +57,7 @@ export const UPDATES: SiteUpdate[] = [
 		title: 'New address',
 		points: [
 			'loa-sim moved to loa-sim.pages.dev; old loa-sim.vercel.app links redirect here',
-			'Traffic outgrew the old host’s free plan; the new one keeps the site free and up',
+			'Traffic outgrew the old host’s free plan',
 			'Saved characters, runs and prices come along on your first visit through the old address'
 		]
 	},
@@ -171,7 +171,7 @@ export const UPDATES: SiteUpdate[] = [
 		kind: 'new',
 		title: 'Saved snapshots',
 		points: [
-			'lostark.bible only keeps your latest snapshots, so gear you swapped out used to be gone; now every snapshot you load is kept in your browser',
+			'Every snapshot you load is kept in your browser; lostark.bible only keeps the latest ones',
 			'Up to 8 per character (the oldest go first); the same gear at the same CP isn’t saved twice',
 			'Pick or delete them from the snapshot menu under your character’s name',
 			'↻ next to that menu reloads your character from lostark.bible without leaving the simulator'
@@ -181,13 +181,13 @@ export const UPDATES: SiteUpdate[] = [
 		date: '2026-10-12',
 		kind: 'improved',
 		title: 'Astrogem WP',
-		points: ['You can pick astrogems over the core’s Willpower to plan ahead; they show red and don’t count until the core can power them']
+		points: ['Astrogems over the core’s Willpower can be picked; they show red and don’t count until the core can power them']
 	},
 	{
 		date: '2026-10-12',
 		kind: 'improved',
 		title: 'Character load UX',
-		points: ['Loading a character keeps you on the Characters tab, so you can load several in a row']
+		points: ['Loading a character keeps you on the Characters tab']
 	},
 	{
 		date: '2026-10-12',
@@ -204,7 +204,7 @@ export const UPDATES: SiteUpdate[] = [
 		kind: 'new',
 		title: 'CP Breakdown',
 		points: [
-			'Press ? on the CP Simulator card to see how your CP is made up: base attack, then each section’s bonus and its share of your CP',
+			'? on the CP Simulator card opens a CP breakdown: base attack, each section’s bonus and its share of your CP',
 			'Sections are grouped into Character, Gear and Systems, and base attack shows what +1% main stat, Weapon Power or Atk. adds'
 		]
 	},
@@ -212,16 +212,16 @@ export const UPDATES: SiteUpdate[] = [
 		date: '2026-10-11',
 		kind: 'new',
 		title: 'Paradise orbs',
-		points: ['Swap orbs and try different Paradise power to see the CP change; each orb scales with its own season’s power']
+		points: ['Paradise orbs and power can be simulated; each orb scales with its own season’s power']
 	},
 	{ date: '2026-10-11', kind: 'improved', title: 'Faster simulator', points: ['CP recalculates once you stop changing things, so sliders and steppers stay responsive'] },
 	{ date: '2026-10-11', kind: 'fix', title: 'iPhone zoom', points: ['Tapping a field no longer zooms the page in'] },
-	{ date: '2026-10-10', kind: 'new', title: 'Skin upgrades', points: ['Skins add main stat (Legendary: +2% per piece), so they show up in Next Upgrades with gold prices'] },
-	{ date: '2026-10-10', kind: 'new', title: 'Equipment quality', points: ['Try higher quality on your gear and see the CP and the cost'] },
-	{ date: '2026-10-10', kind: 'new', title: 'Gem tier swaps', points: ['Switch gems between T3 and T4 to see what moving a gem to T4 is worth'] },
+	{ date: '2026-10-10', kind: 'new', title: 'Skin upgrades', points: ['Skins add main stat (Legendary: +2% per piece) and show up in Next Upgrades with gold prices'] },
+	{ date: '2026-10-10', kind: 'new', title: 'Equipment quality', points: ['Gear quality can be simulated, with its CP and cost'] },
+	{ date: '2026-10-10', kind: 'new', title: 'Gem tier swaps', points: ['Gems can be switched between T3 and T4'] },
 	{ date: '2026-10-10', kind: 'fix', title: 'Gem skill icons', points: ['Guardian Knight and Asura gem skills showed the wrong icons'] },
 	{ date: '2026-10-09', kind: 'new', title: 'Change budget', points: ['The Budget button adds up the gold cost of everything you’ve changed, using your material prices and bound mats'] },
-	{ date: '2026-10-09', kind: 'new', title: 'Accessory rolls', points: ['Choose which roll combos All Upgrades compares (H-H, H-M, …), so it matches what you’d actually buy'] },
+	{ date: '2026-10-09', kind: 'new', title: 'Accessory rolls', points: ['Choose which roll combos All Upgrades compares (H-H, H-M, …)'] },
 	{ date: '2026-10-09', kind: 'improved', title: 'Phone layout', points: ['CP stays pinned at the top, and Next Upgrades opens from the bottom'] }
 ];
 
