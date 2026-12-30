@@ -21,7 +21,7 @@
 			'Where the NA and KR rules differ, KR’s are used.',
 			'Refining adds 5 item level per level.',
 			'A Relic item can’t be upgraded to Ancient. A new Ancient one replaces it at refine 0; honing and infusion stay on the slot.',
-			'A special item’s +3, +6 or +10% raises its base stats. It’s a rare drop, so Max and Next Upgrades leave it out.',
+			'A special item’s +3, +6 or +10% raises its base stats. Max uses +10%. It’s a rare drop, so Next Upgrades leaves it out.',
 			'Each refine level gives Ancient gear and Elgic 4 weapons one effect. A transferred item’s are taken as Low Attack Power, as on nearly all KR ones.'
 		] },
 		{ part: 'Raid entry', points: [

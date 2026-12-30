@@ -5,7 +5,7 @@ import { slotLevel, STONE_SLOTS } from './convert';
 import { DEFAULT_REFINE_LINE, isFocusLine, refineLines, type RefineLine } from './refine';
 import type { SectionDelta } from '../upgrade-planner/sim/ui';
 import { emptyInfusion, INFUSION_LINES, infusionsOf, MAX_PHASE, scrollInfusions, type Infusion, type InfusionSlot } from './scrolls';
-import { canRefine, grownEngravings, grownGems, grownSlots, MAX_BOOKS, MAX_ENGRAVING_SLOT, MAX_GEM, MAX_HONING, MAX_REFINE, NEW_ITEM_LEVEL, newGrades, noGrowth, startSlots, type Growth, type NewGrade, type Part2Build } from './sim';
+import { canRefine, grownEngravings, grownGems, grownSlots, MAX_BOOKS, MAX_ENGRAVING_SLOT, MAX_GEM, MAX_HONING, MAX_REFINE, NEW_ITEM_LEVEL, newGrades, noGrowth, SPECIAL_BONUSES, startSlots, type Growth, type NewGrade, type Part2Build } from './sim';
 
 // The game's order, top to bottom.
 export const EQUIPMENT: readonly Part2SlotId[] = ['head', 'shoulder', 'upper_body', 'belt', 'lower_body', 'hand', 'weapon', 'vambraces'];
@@ -127,6 +127,7 @@ export function bumpAll(build: Part2Build, role: AccessoryRole, what: 'refine' |
 
 export function maxSection(build: Part2Build, role: AccessoryRole, section: 'equipment' | 'accessories') {
 	raiseGrade(build, section, 'ancient');
+	setSpecial(build, section, Math.max(...SPECIAL_BONUSES));
 	bumpAll(build, role, 'refine', section, MAX_REFINE);
 	if (section === 'equipment') bumpAll(build, role, 'honing', section, MAX_HONING);
 	for (const slot of section === 'equipment' ? EQUIPMENT : ACCESSORIES) setRefineLines(build, slot, (_, i) => ({ effect: isFocusLine(i) ? 'focus' : 'weapon', roll: 0 }));

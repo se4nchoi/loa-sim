@@ -39,6 +39,7 @@ describe.each([['dealer', soulshan], ['support', brushann]])('%s', (_, json) => 
 	it('sets all, refine and honing never below the conversion', () => {
 		const b = maxed();
 		expect(grownSlots(b).every((s) => s.piece!.refine === MAX_REFINE && s.piece!.itemLevel === 1825)).toBe(true);
+		expect(grownSlots(b).every((s) => s.piece!.grade === 'sidereal' || s.special === 10)).toBe(true);
 		expect(cp(b)).toBeGreaterThan(cp(base) * 1.2);
 		for (const part of ['refine', 'phase'] as const) bumpAll(b, role, part, 'accessories', -20);
 		for (const part of ['refine', 'honing'] as const) bumpAll(b, role, part, 'equipment', -30);
