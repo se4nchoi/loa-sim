@@ -4,11 +4,12 @@
 	import { iconUrl } from '../upgrade-planner/icons';
 	import HScroll from '../upgrade-planner/sim/HScroll.svelte';
 	import ItemIcon from '../upgrade-planner/sim/ItemIcon.svelte';
+	import MenuPicker from '../upgrade-planner/sim/MenuPicker.svelte';
 	import LinePicker from '../upgrade-planner/sim/LinePicker.svelte';
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import { btn, btnAccent, ROLL_COLORS, type PickOption } from '../upgrade-planner/sim/ui';
 	import type { Loadout } from '../upgrade-planner/types';
-	import { convertSlots, roleOf, type Part2Slot, type Part2SlotId } from './convert';
+	import { convertSlots, roleOf, type Part2Grade, type Part2Slot, type Part2SlotId } from './convert';
 	import { GRADES, part2Icon } from './looks';
 	import Part2SimEngravings from './Part2SimEngravings.svelte';
 	import PillStepper from './PillStepper.svelte';
@@ -92,14 +93,12 @@
 				{@const from = converted.get(s.id)!}
 				{@const choices = newGrades(from)}
 				{#if choices.length}
-					<!-- The native picker lies over the label: its own text is 16px on phones and would be cut off. -->
-					<div class="relative -ml-1 flex h-5 w-fit items-center gap-1 rounded-xs border px-1 text-[11px] leading-none transition hover:border-surface-400 hover:bg-surface-800 hover:text-surface-50 has-focus-visible:border-surface-200 {s.piece.grade === from.piece!.grade ? 'border-surface-700 text-surface-300' : 'border-accent-500 text-surface-100'}">
-						{GRADES[s.piece.grade].label}
-						<svg class="size-2.5 text-surface-400" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 4l4 4 4-4z" /></svg>
-						<select aria-label="{s.name} grade" title="A new item starts at refine 0. Honing and infusion stay." class="absolute inset-0 size-full cursor-pointer opacity-0"
-							bind:value={() => s.piece!.grade, (g) => setGrade(build, s.id, g === from.piece!.grade ? null : (g as NewGrade))}>
-							{#each [from.piece!.grade, ...choices] as g (g)}<option value={g}>{GRADES[g].label}</option>{/each}
-						</select>
+					{@const own = from.piece!.grade}
+					{@const swap = (g: Part2Grade) => (b: Part2Build) => setGrade(b, s.id, g === own ? null : (g as NewGrade))}
+					<div class="mt-1" title="A new item starts at refine 0. Honing and infusion stay.">
+						<MenuPicker value={s.piece.grade} options={[own, ...choices].map((g) => ({ value: g, label: GRADES[g].label, color: GRADES[g].color }))} label="{s.name} grade" changed={s.piece.grade !== own} preview={(g) => preview(swap(g))} onpick={(g) => swap(g)(build)}>
+							{#snippet trigger()}<span class="text-xs">{GRADES[s.piece!.grade].label}</span>{/snippet}
+						</MenuPicker>
 					</div>
 				{:else}<div class="h-5 truncate text-[11px] leading-5 text-surface-400">{s.elgic ? `Elgic ${s.elgic}` : GRADES[s.piece.grade].label}</div>{/if}
 			{:else}
