@@ -1,6 +1,7 @@
 <!-- The part 2 character, every part of it upgradable from what the conversion gives. Slots are laid out like the game's
      character window (KR game guide, 2026-12-23): armor and weapons left, accessories and artifacts right. -->
 <script lang="ts">
+	import { track } from '../stats';
 	import { iconUrl } from '../upgrade-planner/icons';
 	import HScroll from '../upgrade-planner/sim/HScroll.svelte';
 	import ItemIcon from '../upgrade-planner/sim/ItemIcon.svelte';
@@ -79,7 +80,7 @@
 </script>
 
 {#snippet cardActions(onmax: () => void, section: SectionId)}
-	<button type="button" class="{btnAccent} cursor-pointer" onclick={onmax}>Max</button>
+	<button type="button" class="{btnAccent} cursor-pointer" onclick={() => { onmax(); track({ event: 'part2_action', action: 'max' }, 'part2:max'); }}>Max</button>
 	<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!sections[section].changed} onclick={() => resetSection(build, base, section)}>Reset</button>
 {/snippet}
 

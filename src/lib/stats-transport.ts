@@ -4,6 +4,9 @@ import { STATS_SCHEMA } from './stats-versions';
 type Pending = { event: CountEvent; attempts: number };
 type ClientEvent = Omit<CountEvent, 'id'>;
 
+/** Actions this close together share a request: each one costs D1 rows. Leaving the tab sends them at once. */
+const COLLECT_MS = 5_000;
+
 /** Bounded, memory-only delivery. A timeout after commit reuses IDs instead of inflating counts. */
 export function createStatsQueue(send: typeof fetch, uuid = () => crypto.randomUUID()) {
 	const pending: Pending[] = [];
@@ -42,7 +45,7 @@ export function createStatsQueue(send: typeof fetch, uuid = () => crypto.randomU
 	}
 	function enqueue(event: ClientEvent) {
 		if (pending.length >= 64) return;
-		try { pending.push({ event: { ...event, id: uuid(), v: STATS_SCHEMA }, attempts: 0 }); schedule(); }
+		try { pending.push({ event: { ...event, id: uuid(), v: STATS_SCHEMA }, attempts: 0 }); schedule(COLLECT_MS); }
 		catch { /* Analytics must never interrupt the action being observed. */ }
 	}
 	return { enqueue, flush };

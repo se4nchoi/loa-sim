@@ -11,19 +11,20 @@ import { EXPLORATION_EVENTS, UPGRADE_CATEGORIES, type CountEvent, type StatsDay,
 import { className, resolveClass } from '$lib/upgrade-planner/class-names';
 import { COMPACT_FROM, compactFields, expandCounts } from '$lib/stats-compact';
 import { EFFICIENCY_BUCKETS, POWER_BUCKETS, VISIT_CHARACTER_BUCKETS, VISIT_UPGRADE_BUCKETS, isKey } from '$lib/fun-stats';
+import { cleanPart2Result, PART2_ACTIONS } from '$lib/part2-stats';
 import type { D1Database } from './d1';
 export type { CountEvent, StatsDay, StatsReport } from '$lib/stats-model';
 
 export const STATS_START = '2026-10-20';
 export const MAX_STATS_DAYS = 3660;
-const CLIENT_EVENTS = ['lookup', 'lookup_fail', 'sim_open', 'part2_open', 'part2_sim_open', 'build_saved', 'visit_end', ...EXPLORATION_EVENTS.map(([event])=>event)];
+const CLIENT_EVENTS = ['lookup', 'lookup_fail', 'sim_open', 'part2_open', 'part2_sim_open', 'part2_result', 'part2_action', 'build_saved', 'visit_end', ...EXPLORATION_EVENTS.map(([event])=>event)];
 const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);
 /** DEPLOY_ENV is set per Cloudflare Pages environment (production / preview); unset counts. */
 export const statsEnabled = () => !env.DEPLOY_ENV || env.DEPLOY_ENV === 'production';
 
 export function cleanEvent(body: unknown): CountEvent | null {
 	if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
-	const { event, region, name, class: cls, id, source, category, plan, insight, sampling, v, level, power, role, efficiency, upgrades, characters } = body as Record<string, unknown>;
+	const { event, region, name, class: cls, id, source, category, plan, insight, sampling, v, level, power, role, efficiency, upgrades, characters, part2, action } = body as Record<string, unknown>;
 	if (typeof event !== 'string' || !CLIENT_EVENTS.includes(event)) return null;
 	const out: CountEvent = { event: event as CountEvent['event'] };
 	if (v!==undefined) { if(v!==2 && v!==3) return null; out.v=v; }
@@ -58,6 +59,15 @@ export function cleanEvent(body: unknown): CountEvent | null {
 		if (!isKey(VISIT_UPGRADE_BUCKETS, upgrades) || !isKey(VISIT_CHARACTER_BUCKETS, characters)) return null;
 		out.upgrades = upgrades; out.characters = characters;
 	} else if (upgrades !== undefined || characters !== undefined) return null;
+	if (event === 'part2_result') {
+		const result = cleanPart2Result(part2);
+		if (!result) return null;
+		out.part2 = result;
+	} else if (part2 !== undefined) return null;
+	if (event === 'part2_action') {
+		if (!isKey(PART2_ACTIONS, action)) return null;
+		out.action = action;
+	} else if (action !== undefined) return null;
 	if (plan !== undefined) {
 		if (event !== 'build_saved' || !plan || typeof plan !== 'object' || Array.isArray(plan)) return null;
 		const p = plan as Record<string, unknown>;
@@ -121,10 +131,10 @@ export function observation(e: CountEvent, at: number) {
 	}
 	if (e.efficiency) fields.push(`efficiency:${e.efficiency}`, `efficiency:${e.category}:${e.efficiency}`);
 	if (e.event === 'visit_end') fields.push(`visit:upgrades:${e.upgrades}`, `visit:characters:${e.characters}`);
+	if (e.part2) fields.push(`part2:cp:${e.part2.role}:${e.part2.cp}`, ...e.part2.raids.map(r => `part2:raid:${r}`));
+	if (e.action) fields.push(`part2:action:${e.action}`);
 	if (e.category) fields.push(`upgrade:${e.category}`);
 	if (e.plan) fields.push('plan:count', `plan:cp:${e.plan.cp}`, `plan:level:${e.plan.target}`, `plan:role:${e.plan.role}`);
-	if(e.plan?.model)fields.push(`plan:model:${e.plan.model}`);
-	if (e.plan?.start) fields.push(`plan:progression:${e.plan.model??'legacy'}:${e.plan.region??'unknown'}:${e.plan.classId??'unknown'}:${e.plan.role}:${e.plan.start}:${e.plan.target}`,`plan:headroom:${e.plan.model??'legacy'}:${e.plan.region??'unknown'}:${e.plan.classId??'unknown'}:${e.plan.role}:${e.plan.start}:${e.plan.cp}`);
 	for (const section of e.plan?.sections??[]) fields.push(`plan:section:${section}`);
 	for (const milestone of e.plan?.milestones??[]) fields.push(`plan:milestone:${milestone}`);
 	for(const key of ['dominant','shape','weapon','gems'] as const) if(e.plan?.[key]) fields.push(`plan:${key}:${e.plan[key]}`);
@@ -136,26 +146,35 @@ export function observation(e: CountEvent, at: number) {
 	const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 	const character = e.event === 'lookup' && e.region && e.name ? hash(`${e.region}/${e.name}`.toLowerCase()).slice(0, 16) : '';
 	const day = dayOf(at);
-	return {id: hash(e.id ?? randomUUID()), at: new Date(at).toISOString(), day, fields: day >= COMPACT_FROM ? compactFields(fields) : fields,
-		character, exploration: EXPLORATION_EVENTS.some(([event])=>event===e.event),
-		sample: e.insight ?? e.plan ?? null, sampling: e.sampling ?? null, version: e.v ?? 1};
+	return {id: hash(e.id ?? randomUUID()).slice(0, 24), fields: day >= COMPACT_FROM ? compactFields(fields) : fields,
+		character, exploration: EXPLORATION_EVENTS.some(([event])=>event===e.event)};
 }
 
 const RATE_LIMIT = 120;
 const RETAIN_EVENTS_MS = 90 * 86_400_000;
+const HOUR_MS = 3_600_000;
+/** How far back a retried event is looked for. The browser gives up after three tries, well within this. */
+const RETRY_WINDOW_MS = 5 * 60_000;
+
+/** The collected events that match `where`, one row per event ID (racing retries can store one twice). */
+const pendingEvents = (where: string) => `pending AS MATERIALIZED (
+	SELECT min(substr(p.minute, 1, 10)) AS day, min(e.value) AS event
+	FROM loa_stats_pending p, json_each('[' || p.events || ']') e WHERE ${where} GROUP BY e.value ->> '$.i')`;
 
 /**
- * Stores a batch in D1: one read for retry receipts, then one transaction for the limiter, the events and
- * maintenance. Counters come from a trigger on actual inserts, so duplicate IDs never count twice, even when
- * two submissions race. No Postgres or Redis fallback.
+ * Stores a batch in D1: one read for retries, then one transaction for the limiter and the row that collects this
+ * minute's events. rollUp() turns finished days into counters. No Postgres or Redis fallback.
  */
 export async function recordBatch(events: CountEvent[], db: D1Database | undefined, at: number, address?: string): Promise<'accepted' | 'limited'> {
 	if (!db) throw new Error('Stats storage is unavailable.');
 	if (!events.length || events.length > 16) throw new Error('Invalid stats batch.');
 	const unique = [...new Map(events.map(e => observation(e, at)).map(o => [o.id, o])).values()];
-	const placeholders = unique.map(() => '?').join(',');
+	const minuteOf = (t: number) => new Date(Math.floor(t / 60_000) * 60_000).toISOString();
+	const minute = minuteOf(at);
 	const [receipts, cleanup] = await db.batch<{id?: string; value?: string}>([
-		db.prepare(`SELECT id FROM loa_stats_events WHERE id IN (${placeholders})`).bind(...unique.map(o => o.id)),
+		db.prepare(`SELECT i.value AS id FROM json_each(?1) i WHERE EXISTS
+			(SELECT 1 FROM loa_stats_pending p WHERE p.minute >= ?2 AND instr(p.events, i.value))`)
+			.bind(JSON.stringify(unique.map(o => o.id)), minuteOf(at - RETRY_WINDOW_MS)),
 		db.prepare(`SELECT value FROM loa_stats_meta WHERE key = 'cleanup-day'`),
 	]);
 	const known = new Set(receipts.results.map(r => r.id));
@@ -163,27 +182,45 @@ export async function recordBatch(events: CountEvent[], db: D1Database | undefin
 	// Duplicate retries consume no allowance.
 	if (!pending.length) return 'accepted';
 	const rate = address ? createHash('sha256').update(address).digest('hex') : '';
-	const bucket = new Date(Math.floor(at / 60_000) * 60_000).toISOString();
 	const statements = [];
 	if (rate) statements.push(db.prepare(`INSERT INTO loa_stats_rates (subject_hash, bucket, hits) VALUES (?1, ?2, ?3)
 		ON CONFLICT (subject_hash, bucket) DO UPDATE SET hits = min(${RATE_LIMIT + 1}, hits + excluded.hits) RETURNING hits`)
-		.bind(rate, bucket, pending.length));
-	for (const o of pending) statements.push(db.prepare(`INSERT INTO loa_stats_events
-		(id, occurred_at, day, character_hash, fields, sample, sampling, version, exploration)
-		SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
-		WHERE NOT EXISTS (SELECT 1 FROM loa_stats_rates WHERE subject_hash = ?10 AND bucket = ?11 AND hits > ${RATE_LIMIT})
-		ON CONFLICT (id) DO NOTHING`).bind(o.id, o.at, o.day, o.character, JSON.stringify(o.fields),
-		o.sample ? JSON.stringify(o.sample) : null, o.sampling ? JSON.stringify(o.sampling) : null,
-		o.version, o.exploration ? 1 : 0, rate, bucket));
-	// Keep summaries, but bound detailed observations to 90 days. Once per UTC day (the first batch after midnight),
-	// because each deleted row and index entry counts as a D1 row written. Limiter buckets go at the same time.
-	const today = dayOf(at);
-	if ((cleanup?.results[0]?.value ?? '') < today) statements.push(
+		.bind(rate, minute, pending.length));
+	statements.push(db.prepare(`INSERT INTO loa_stats_pending (minute, events) SELECT ?1, ?2
+		WHERE NOT EXISTS (SELECT 1 FROM loa_stats_rates WHERE subject_hash = ?3 AND bucket = ?1 AND hits > ${RATE_LIMIT})
+		ON CONFLICT (minute) DO UPDATE SET events = events || ',' || excluded.events`).bind(minute,
+		pending.map(o => JSON.stringify({i: o.id, f: o.fields, ...(o.character ? {c: o.character} : {}), ...(o.exploration ? {x: 1} : {})})).join(','), rate));
+	const results = await db.batch<{hits: number}>(statements);
+	// An hour late, so a retry sent around midnight still finds its first try.
+	const today = dayOf(at - HOUR_MS);
+	if ((cleanup?.results[0]?.value ?? '') < today) {
+		// Reports read unfinished days too, so a failure here loses nothing and the next batch tries again.
+		try { await rollUp(db, today, at); }
+		catch (e) { console.error('Stats roll-up failed', e); }
+	}
+	return rate && Number(results[0]?.results[0]?.hits) > RATE_LIMIT ? 'limited' : 'accepted';
+}
+
+/**
+ * Adds the days before `today` to the daily counters, then deletes their collected events, old detailed observations
+ * and limiter buckets. One transaction: a second run finds nothing left to add.
+ */
+async function rollUp(db: D1Database, today: string, at: number) {
+	const days = `WITH ${pendingEvents('p.minute < ?1')}`;
+	await db.batch([
+		db.prepare(`${days} INSERT INTO loa_stats_counters (day, field, value)
+			SELECT day, f.value, count(*) FROM pending, json_each(event, '$.f') f WHERE true GROUP BY day, f.value
+			ON CONFLICT (day, field) DO UPDATE SET value = value + excluded.value`).bind(today),
+		db.prepare(`${days} INSERT OR IGNORE INTO loa_stats_characters (day, character_hash)
+			SELECT DISTINCT day, event ->> '$.c' FROM pending WHERE event ->> '$.c' IS NOT NULL`).bind(today),
+		db.prepare(`${days} INSERT INTO loa_stats_meta (key, value)
+			SELECT 'exploration-since', min(day) FROM pending WHERE event ->> '$.x' = 1 GROUP BY 1
+			ON CONFLICT (key) DO UPDATE SET value = min(value, excluded.value)`).bind(today),
+		db.prepare('DELETE FROM loa_stats_pending WHERE minute < ?').bind(today),
 		db.prepare(`INSERT INTO loa_stats_meta (key, value) VALUES ('cleanup-day', ?1) ON CONFLICT (key) DO UPDATE SET value = excluded.value`).bind(today),
 		db.prepare('DELETE FROM loa_stats_events WHERE occurred_at < ?').bind(new Date(at - RETAIN_EVENTS_MS).toISOString()),
-		db.prepare('DELETE FROM loa_stats_rates WHERE bucket < ?').bind(new Date(at - 120_000).toISOString()));
-	const results = await db.batch<{hits: number}>(statements);
-	return rate && Number(results[0]?.results[0]?.hits) > RATE_LIMIT ? 'limited' : 'accepted';
+		db.prepare('DELETE FROM loa_stats_rates WHERE bucket < ?').bind(new Date(at - 120_000).toISOString()),
+	]);
 }
 
 export async function record(e: CountEvent, db: D1Database | undefined, at = Date.now(), address?: string) {
@@ -209,28 +246,32 @@ export async function readStats(days: number, db: D1Database | undefined, now = 
 		dates.push(day);
 	}
 	if (!dates.length) dates.push(dayOf(now));
-	// One snapshot: counters plus imported Redis summaries, which stay in their own tables.
+	// One snapshot: counters, the events not added to them yet, and imported Redis summaries, which stay in their own tables.
+	const pending = pendingEvents(`p.minute >= ?1 AND p.minute < ?2 || 'U'`);
+	const seen = `${pending}, seen AS (SELECT day, character_hash FROM loa_stats_characters WHERE day BETWEEN ?1 AND ?2
+		UNION SELECT day, event ->> '$.c' FROM pending WHERE event ->> '$.c' IS NOT NULL)`;
 	const [counts, characters, summary] = await db.batch([
-		db.prepare(`SELECT day, field, sum(value) AS value FROM (
+		db.prepare(`WITH ${pending} SELECT day, field, sum(value) AS value FROM (
 			SELECT day, field, value FROM loa_stats_counters WHERE day BETWEEN ?1 AND ?2
+			UNION ALL SELECT day, f.value, 1 FROM pending, json_each(event, '$.f') f
 			UNION ALL SELECT d.day, c.key, CAST(c.value AS INTEGER) FROM loa_stats_legacy_days d, json_each(d.counts) c
 				WHERE d.day BETWEEN ?1 AND ?2
 		) GROUP BY day, field`).bind(dates.at(-1), dates[0]),
-		db.prepare(`SELECT day, sum(value) AS value FROM (
-			SELECT day, count(*) AS value FROM loa_stats_characters WHERE day BETWEEN ?1 AND ?2 GROUP BY day
+		db.prepare(`WITH ${seen} SELECT day, sum(value) AS value FROM (
+			SELECT day, count(*) AS value FROM seen GROUP BY day
 			UNION ALL SELECT day, characters FROM loa_stats_legacy_days WHERE day BETWEEN ?1 AND ?2
 		) GROUP BY day`).bind(dates.at(-1), dates[0]),
-		db.prepare(`SELECT
-			(SELECT count(DISTINCT character_hash) FROM loa_stats_characters WHERE day BETWEEN ?1 AND ?2)
+		db.prepare(`WITH ${seen} SELECT
+			(SELECT count(DISTINCT character_hash) FROM seen)
 			+ coalesce((SELECT r.characters FROM loa_stats_legacy_ranges r,
 				(SELECT min(day) AS first, max(day) AS last FROM loa_stats_legacy_days WHERE day BETWEEN ?1 AND ?2) l
 				WHERE r.first_day = l.first AND r.last_day = l.last), 0) AS distinct_count,
 			EXISTS (SELECT 1 FROM loa_stats_legacy_days WHERE day BETWEEN ?1 AND ?2) AS legacy,
-			(SELECT value FROM loa_stats_meta WHERE key = 'exploration-since') AS since,
-			(SELECT count(*) FROM (SELECT 1 FROM loa_stats_characters WHERE day BETWEEN ?1 AND ?2
-				GROUP BY character_hash HAVING count(*) > 1)) AS returning_count,
-			(SELECT coalesce(max(n), 0) FROM (SELECT count(*) AS n FROM loa_stats_characters WHERE day BETWEEN ?1 AND ?2
-				GROUP BY character_hash)) AS most_days`).bind(dates.at(-1), dates[0]),
+			(SELECT min(day) FROM (SELECT value AS day FROM loa_stats_meta WHERE key = 'exploration-since'
+				UNION ALL SELECT day FROM pending WHERE event ->> '$.x' = 1)) AS since,
+			(SELECT count(*) FROM (SELECT 1 FROM seen GROUP BY character_hash HAVING count(*) > 1)) AS returning_count,
+			(SELECT coalesce(max(n), 0) FROM (SELECT count(*) AS n FROM seen GROUP BY character_hash)) AS most_days`)
+			.bind(dates.at(-1), dates[0]),
 	]);
 	const head = summary?.results[0] as {distinct_count: number; legacy: number; since: string | null; returning_count: number; most_days: number} | undefined;
 	if (!counts || !characters || !head) throw new Error('Invalid stats report.');

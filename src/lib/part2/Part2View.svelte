@@ -10,6 +10,8 @@
 	import { initSimState, itemLevel, simulate, type SimState } from '../upgrade-planner/simulate';
 	import { coreStates } from '../upgrade-planner/upgrades';
 	import type { Loadout } from '../upgrade-planner/types';
+	import { track } from '../stats';
+	import { part2Result } from '../part2-stats';
 	import { convertLoadout, convertSlots, roleOf } from './convert';
 	import { part2Cp } from './cp';
 	import EstimateNote from './EstimateNote.svelte';
@@ -109,6 +111,7 @@
 			future = [];
 			lastAt = Date.now();
 			last = now;
+			track({ event: 'part2_action', action: 'sim_edit' }, 'part2:sim_edit');
 		});
 	});
 	function restore(json: string) { last = json; lastAt = 0; Object.assign(build, JSON.parse(json)); }
@@ -122,7 +125,17 @@
 	}
 	const resetSim = (section?: SectionId) => { for (const { id } of SECTIONS) if (!section || id === section) resetSection(build, base, id); };
 
+	const transferEdits = () => JSON.stringify({ ...build, growth: null, arkGrid: null });
+	const loadedTransfer = untrack(transferEdits);
+	$effect(() => { if (transferEdits() !== loadedTransfer) track({ event: 'part2_action', action: 'transfer_edit' }, 'part2:transfer_edit'); });
+	// The character as loaded, once per page visit.
+	$effect(() => untrack(() => {
+		const cp = part2Cp(loadout, base, gems), result = 'cp' in cp ? part2Result(cp.cp, role === 'support' ? 'support' : 'dealer') : undefined;
+		if (result) track({ event: 'part2_result', part2: result }, `part2:result:${character}`);
+	}));
+
 	let sourcesOpen = $state(false);
+	function openSources() { sourcesOpen = true; track({ event: 'part2_action', action: 'cp_sources' }, 'part2:cp_sources'); }
 	/** Phones: Next Upgrades sits in a drawer under the CP bar. */
 	let drawerOpen = $state(false), drawerTop = $state(0), wide = $state(true);
 	/** Where the cards' headers stick: under the site header and the phone bar. */
@@ -166,7 +179,7 @@
 
 {#snippet summary()}
 	<Part2Summary current={{ itemLevel: now, cp: cpNow ?? null }} converted={{ itemLevel: averageItemLevel(slots), cp: convertedCp }} simulated={{ itemLevel: then, cp: cpThen }}
-		{sections} support={role === 'support'} canUndo={past.length > 0} canRedo={future.length > 0} onundo={undo} onredo={redo} onreset={resetSim} onsources={() => (sourcesOpen = true)} />
+		{sections} support={role === 'support'} canUndo={past.length > 0} canRedo={future.length > 0} onundo={undo} onredo={redo} onreset={resetSim} onsources={openSources} />
 {/snippet}
 {#snippet jump(pad: string)}
 	{@const icon = 'h-7 w-9 shrink-0 cursor-pointer rounded-xs border border-surface-700 bg-surface-800 text-sm font-semibold text-surface-200 transition hover:bg-surface-700 hover:text-surface-50 disabled:pointer-events-none disabled:opacity-40'}
@@ -205,7 +218,7 @@
 			<span aria-hidden="true" class="text-surface-500">→</span>
 			{#if 'cp' in cp}
 				<span class="text-xl font-bold max-sm:text-lg {cpColor}" title="Part 2">≈{Math.round(cp.cp).toLocaleString('en-US')}</span>
-				<CpSourceButton onclick={() => (sourcesOpen = true)} />
+				<CpSourceButton onclick={openSources} />
 				{#if Math.abs(cpGain) >= 0.5}<span class="ml-auto text-sm font-semibold {cpGain > 0 ? 'text-green-400' : 'text-red-400'}" title="From your changes">{cpGain > 0 ? '+' : ''}{Math.round(cpGain).toLocaleString('en-US')}</span>{/if}
 			{:else}
 				<span class="text-xl font-bold max-sm:text-lg" title={cp.missing}>–</span>

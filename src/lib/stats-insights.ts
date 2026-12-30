@@ -170,7 +170,7 @@ export function cleanInsight(value:unknown, categories: readonly string[], versi
 export function insightFields(sample:InsightSample, version:2|3=3): string[] {
 	const c=sample.cohort, cohort=`${c.model}:${c.region}:${c.classId}:${c.role}:${c.start}`;
 	const common=[`insight:version:${version}`,`insight:model:${c.model}`,`insight:class:${c.classId}:${sample.kind}`,`insight:region:${c.region}:${sample.kind}`];
-	if (sample.kind==='budget') return [...common,`budget:coverage:${sample.coverage}`,`budget:bound:${sample.bound}`,`budget:assumption:${sample.assumption}`,
+	if (sample.kind==='budget') return [`budget:coverage:${sample.coverage}`,`budget:bound:${sample.bound}`,`budget:assumption:${sample.assumption}`,
 		...sample.limitations.map(reason=>`budget:limitation:${reason}`),
 		...(sample.gold?[`budget:cost:${sample.gold}`,`budget:curve:${cohort}:${sample.gold}:${sample.gain}:${sample.bound}:${sample.assumption}`]:[])];
 	if (sample.kind==='decision') return [...common,`decision:mode:${sample.mode}`,`decision:rank:${sample.mode}:${sample.rank}`,
@@ -179,6 +179,5 @@ export function insightFields(sample:InsightSample, version:2|3=3): string[] {
 		...(sample.best?[`decision:pair:${sample.mode}:${sample.best}:${sample.chosen}:${sample.assumption}`]:[])];
 	return [...common,`opportunity:best:${sample.best}`,`opportunity:coverage:${sample.coverage}`,
 		`opportunity:outcome:${version}:${cohort}:${sample.coverage}:${sample.bestAssumption??'unrecorded'}:${sample.best}`,
-		...sample.offers.map(o=>`opportunity:offer-context:${version}:${cohort}:${sample.coverage}:${o.assumption??'unrecorded'}:${o.band}:${o.category}:${o.gain}`),
-		...sample.offers.map(o=>`opportunity:offer:${cohort}:${o.band}:${o.category}:${o.gain}:${sample.assumption}`)];
+		...sample.offers.map(o=>`opportunity:offer-context:${version}:${cohort}:${sample.coverage}:${o.assumption??'unrecorded'}:${o.band}:${o.category}:${o.gain}`)];
 }

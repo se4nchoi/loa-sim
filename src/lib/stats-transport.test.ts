@@ -12,7 +12,9 @@ describe('stats delivery', () => {
 		const queue = createStatsQueue(send);
 		queue.enqueue({ event: 'budget_opened' });
 		queue.enqueue({ event: 'build_saved' });
-		await vi.advanceTimersByTimeAsync(500);
+		await vi.advanceTimersByTimeAsync(4_900);
+		expect(send).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(100);
 		expect(send).toHaveBeenCalledTimes(1);
 		const first = send.mock.calls[0][1].body;
 		expect(JSON.parse(first).events).toHaveLength(2);
