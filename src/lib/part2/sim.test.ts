@@ -125,6 +125,18 @@ describe('a plan on newer gear', () => {
 		now.engravings.reverse();
 		expect(rebase(plan, was, now).growth).toMatchObject({ engravingOrder: [], engravingAs: {} });
 	});
+	it('moves slot levels to another stone: a goal or a lowered level stays, unless the stone already passes it', () => {
+		const stone = (levels: string) => STONE_SLOTS.findIndex((s) => s.levels.join() === levels);
+		const moved = (by: number, from: string, to: string) => {
+			const old = { ...initBuild(dealer), stone: stone(from) }, plan = structuredClone(old);
+			plan.growth.engravingSlots = { 0: by };
+			return grownEngravings(rebase(plan, old, { ...initBuild(dealer), stone: stone(to) }))[0].slot;
+		};
+		expect(moved(-3, '3,2', '2,2')).toBe(3);
+		expect(moved(-3, '3,2', '3,1')).toBe(4);
+		expect(moved(1, '3,1', '3,2')).toBe(7);
+		expect(moved(3, '2,2', '3,1')).toBe(6);
+	});
 	it('changes nothing on the same gear', () => {
 		const plan = initBuild(dealer);
 		plan.growth.refine = { head: 1 };

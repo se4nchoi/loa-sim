@@ -53,8 +53,7 @@ export interface Growth {
 	engravingAs: Record<number, number>;
 	/** Relic levels by engraving (index); below 0 only on a changed one, whose own books aren't known. */
 	books: Record<number, number>;
-	/** Slot levels by engraving slot; they stay when engravings swap. */
-	/** Against the level the stone gives; below zero for a slot set lower. */
+	/** By engraving slot, against the level the stone gives: below 0 for a slot set lower. They stay when engravings swap. */
 	engravingSlots: Record<number, number>;
 	/** By gem slot. */
 	gems: Record<number, number>;

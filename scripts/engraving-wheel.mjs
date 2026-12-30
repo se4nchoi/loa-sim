@@ -1,5 +1,6 @@
 // Draws static/part2-engraving-wheel.webp, the stone rose window behind the part 2 engraving slots.
 // Shapes are drawn as a height map, then lit from the upper right. Run: node scripts/engraving-wheel.mjs
+// Needs sharp, which Wrangler brings along; the site itself doesn't use it.
 // The layout (viewBox, orb and medal places) matches src/lib/part2/EngravingWheel.svelte.
 import sharp from 'sharp';
 

@@ -5,7 +5,7 @@ import type { Loadout } from '../upgrade-planner/types';
 import { roleOf } from './convert';
 import { part2Cp } from './cp';
 import { grownEngravings, grownGems, grownSlots, initBuild, MAX_GEM, MAX_HONING, MAX_REFINE, noGrowth, type Part2Build } from './sim';
-import { bumpAll, maxSection, nextSteps, onlySection, raiseGrade, resetSection, sectionChanged, setBooks, setEngraving, setGrade, setSlotLevel, setSpecial, swapEngravings, SECTIONS } from './steps';
+import { bumpAll, maxSection, nextSteps, onlySection, raiseGrade, resetSection, sectionChanged, setBooks, setEngraving, setGrade, setSlotLevel, setSpecial, setStone, swapEngravings, SECTIONS } from './steps';
 
 const GEMS = [10, 10, 10, 9, 9, 9, 9, 8, 8, 8, 7];
 describe.each([['dealer', soulshan], ['support', brushann]])('%s', (_, json) => {
@@ -136,5 +136,9 @@ describe('slot levels', () => {
 		expect(grownEngravings(b)[0].slot).toBe(3);
 		setSlotLevel(b, 0, 7);
 		expect(b.growth.engravingSlots).toEqual({});
+		setSlotLevel(b, 0, 5);
+		setSlotLevel(b, 4, 2);
+		setStone(b, -1);
+		expect(grownEngravings(b).map((e) => e.slot)).toEqual([0, 0, 0, 0, 2]);
 	});
 });

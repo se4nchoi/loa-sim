@@ -89,6 +89,12 @@ export function swapEngravings(build: Part2Build, a: number, b: number) {
 	[order[a], order[b]] = [order[b], order[a]];
 	build.growth.engravingOrder = order.every((row, slot) => row === slot) ? [] : order;
 }
+/** Levels set below the old stone's mean nothing on another one. */
+export function setStone(build: Part2Build, stone: number) {
+	if (stone === build.stone) return;
+	build.stone = stone;
+	for (const [slot, by] of Object.entries(build.growth.engravingSlots)) if (by < 0) delete build.growth.engravingSlots[Number(slot)];
+}
 /** Any level: slots can also go below what the stone gives. */
 export function setSlotLevel(build: Part2Build, slot: number, level: number) {
 	const by = level - slotLevel(STONE_SLOTS[build.stone], slot);

@@ -40,7 +40,7 @@
 			<li aria-label="{s.name}: slot Lv. {s.level}, Relic Lv. {s.books}">
 				<div class="orb" style={place(ORBS[i], 154)} title={s.name}>
 					<img src={engravingIcon(s.id)} alt="" />
-					<span class="name">{s.name}</span>
+					<span class="name" style:max-width={i % 5 === 1 || i % 5 === 4 ? '274%' : '410%'}>{s.name}</span>
 					<span class="nodes" aria-hidden="true">
 						{#each { length: MAX_BOOKS } as _, n (n)}
 							<svg viewBox="0 0 20 20" class:on={n < s.books}><path d="M10 0L20 10 10 20 0 10z" fill="#120a08" /><path d="M10 2.5V10H2.5z" class="a" /><path d="M10 2.5L17.5 10H10z" class="b" /><path d="M2.5 10H10V17.5z" class="c" /><path d="M10 10H17.5L10 17.5z" class="d" /></svg>
@@ -59,9 +59,9 @@
 	.orb, .medal { position: absolute; transform: translate(-50%, -50%); }
 	.orb { aspect-ratio: 1; }
 	.orb > img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-	/* Seats the picture in its frame. */
+	/* Seats the picture in its frame. A name wraps before it reaches the panel's edge. */
 	.orb::before { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px #000, inset 0 0 4px 1px #000a; }
-	.name { position: absolute; bottom: calc(100% + 24%); left: 50%; width: max-content; transform: translateX(-50%); font-size: 12px; line-height: 1.1; font-weight: 700; color: #ff7d38; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 3px #000, 0 0 6px #000; }
+	.name { position: absolute; bottom: calc(100% + 24%); left: 50%; width: max-content; transform: translateX(-50%); text-align: center; text-wrap: balance; font-size: 12px; line-height: 1.1; font-weight: 700; color: #ff7d38; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 3px #000, 0 0 6px #000; }
 	.nodes { position: absolute; top: calc(100% + 8%); left: 50%; display: flex; gap: 2px; transform: translateX(-50%); }
 	.nodes svg { width: 11px; height: 11px; }
 	.nodes .a { fill: #57504c; } .nodes .b { fill: #47413e; } .nodes .c { fill: #36312f; } .nodes .d { fill: #292523; }

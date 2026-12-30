@@ -7,6 +7,7 @@
 	import { btn } from '../upgrade-planner/sim/ui';
 	import type { Loadout } from '../upgrade-planner/types';
 	import { slotLevel, STONE_SLOTS, type Part2Stone } from './convert';
+	import { setStone } from './steps';
 	import EngravingWheel from './EngravingWheel.svelte';
 	import { equippedLook } from './looks';
 	import Part2Side from './Part2Side.svelte';
@@ -25,7 +26,7 @@
 	const look = $derived.by(() => { const own = equippedLook(loadout, 'ability_stone'); return own.icon ? own : itemLook(9104550); });
 
 	function max() {
-		build.stone = 0;
+		setStone(build, 0);
 		for (const e of build.engravings) e.books = MAX_BOOKS;
 	}
 </script>
@@ -45,7 +46,7 @@
 			</div>
 			<div role="radiogroup" aria-label="Ability stone nodes" class="mt-2 grid grid-cols-5 gap-1">
 				{#each STONES as s (s.value)}
-					<button type="button" role="radio" aria-checked={build.stone === s.value} title={s.title} class="h-8 cursor-pointer rounded-xs border text-xs font-semibold tabular-nums transition {build.stone === s.value ? 'border-accent-700 bg-accent-700/25 text-surface-50' : 'border-surface-700 bg-surface-950 text-surface-400 hover:bg-surface-800 hover:text-surface-100'}" onclick={() => (build.stone = s.value)}>{s.label}</button>
+					<button type="button" role="radio" aria-checked={build.stone === s.value} title={s.title} class="h-8 cursor-pointer rounded-xs border text-xs font-semibold tabular-nums transition {build.stone === s.value ? 'border-accent-700 bg-accent-700/25 text-surface-50' : 'border-surface-700 bg-surface-950 text-surface-400 hover:bg-surface-800 hover:text-surface-100'}" onclick={() => setStone(build, s.value)}>{s.label}</button>
 				{/each}
 			</div>
 			<ul class="mt-3 divide-y divide-neutral-950 border-t border-neutral-950">
