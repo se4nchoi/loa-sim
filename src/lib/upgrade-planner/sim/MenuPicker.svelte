@@ -186,7 +186,7 @@
 			popover="manual"
 			style:color="var(--color-surface-100)"
 			role="listbox"
-			aria-label={label}
+			aria-label={heading ? `${label}, ${heading}` : label}
 			class="absolute top-full z-40 mt-1 grid max-h-80 w-max max-w-[min(26rem,92vw)] gap-px overflow-auto overscroll-contain rounded-xs border border-surface-600 bg-surface-900 p-1 shadow-xl shadow-black/70 {align === 'right' ? 'right-0' : 'left-0'}"
 			style:grid-template-columns={cells ? `repeat(${columns}, minmax(max-content, 1fr))` : 'minmax(0, 1fr)'}
 		>

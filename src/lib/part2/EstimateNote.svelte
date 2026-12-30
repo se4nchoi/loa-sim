@@ -35,7 +35,7 @@
 			'You keep the same 5 engravings.',
 			'An engraving changed in the simulator keeps the relic level of the one it replaces.',
 			'Every support engraving counts the same.',
-			'Slot effects are from Namuwiki. They don’t change the CP estimate.'
+			'The slot menu’s effect values are from Namuwiki. The CP estimate doesn’t use them.'
 		] },
 		{ part: 'Magick Infusion Scrolls', points: [
 			'Accessories are quality 67 or higher. lostark.bible doesn’t list quality.',

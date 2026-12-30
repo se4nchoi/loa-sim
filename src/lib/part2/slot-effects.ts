@@ -1,7 +1,7 @@
 // What an engraving slot's level adds, by the engraving in it. Values: Namuwiki's engraving page (2026-12-31); the official
-// guide shows the same ones for Keen Blunt Weapon. All-Out Attack's slot and relic rows are swapped there: its relic books
-// add 3% at Lv. 4 (cp.ts), so the seven values up to 5.25% are the slot's. Crushing Fist has the same mix-up with nothing
-// to check it against, so it's left out.
+// guide shows the same ones for Keen Blunt Weapon. All-Out Attack's slot and relic rows are swapped there: its CP row in cp.ts
+// (14.4 / 16.8 / 4.2) is 0.8 × 18% base, 21% with relic books and 5.25% from the slot, as for Super Charge, so the seven
+// values up to 5.25% are the slot's. Crushing Fist has the same mix-up with nothing to check it against, so it's left out.
 
 type Values = number | readonly number[];
 /** A number is what each level adds. */
