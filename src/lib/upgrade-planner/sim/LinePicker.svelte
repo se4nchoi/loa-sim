@@ -86,12 +86,12 @@
 	</button>
 	{#if open}
 		<div
-			use:placeMenu
+			use:placeMenu={{ align: 'left', fit: false, maxWidth: 480 }}
 			popover="manual"
 			style:color="var(--color-surface-100)"
 			role="listbox"
 			aria-label={label}
-			class="absolute top-full left-0 z-40 mt-1 max-h-96 w-max max-w-[min(30rem,92vw)] min-w-full overflow-y-auto overscroll-contain rounded-xs border border-surface-600 bg-surface-900 py-1 shadow-xl shadow-black/70"
+			class="absolute top-full left-0 z-40 mt-1 max-h-96 w-max min-w-full overflow-y-auto overscroll-contain rounded-xs border border-surface-600 bg-surface-900 py-1 shadow-xl shadow-black/70"
 		>
 			{#if options.length >= SEARCH_MIN}
 				<div class="sticky top-0 z-10 bg-surface-900 px-2 pt-1 pb-1.5">
@@ -117,9 +117,9 @@
 						class="flex w-full flex-row items-center gap-3 px-3 py-2 text-left hover:bg-surface-800 {o.value === value ? 'bg-surface-800/70' : ''}"
 						onclick={() => pick(o.value)}
 					>
-						<span class="flex flex-1 flex-row items-center gap-2 {edge} text-sm" style:border-color={o.color}>
+						<span class="flex min-w-0 flex-1 flex-row items-center gap-2 {edge} text-sm" style:border-color={o.color}>
 							{#if o.iconUrl}<img src={o.iconUrl} alt="" class="size-6 shrink-0 rounded-xs" loading="lazy" />{/if}
-							<span class="sm:whitespace-nowrap" style:color={o.textColor}>{o.label}</span>
+							<span class="min-w-0" style:color={o.textColor}>{o.label}</span>
 						</span>
 						{#if o.detail}<span class="w-24 text-right text-xs whitespace-nowrap tabular-nums" style:color={o.detail.color}>{o.detail.label}</span>{/if}
 						{#if o.value === value}

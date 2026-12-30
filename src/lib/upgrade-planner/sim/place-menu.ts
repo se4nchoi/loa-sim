@@ -9,9 +9,10 @@
 
 import { tick } from 'svelte';
 
-export function placeMenu(node: HTMLElement, options: 'left' | 'right' | { align: 'left' | 'right'; fit: boolean } = 'left') {
+export function placeMenu(node: HTMLElement, options: 'left' | 'right' | { align: 'left' | 'right'; fit: boolean; /** In px; the screen's width without one. */ maxWidth?: number } = 'left') {
 	const align = typeof options === 'string' ? options : options.align;
 	const fit = typeof options !== 'string' && options.fit;
+	const widest = (typeof options !== 'string' && options.maxWidth) || Infinity;
 	const anchor = node.parentElement!;
 	// The class max-height (if any), read before inline styles override it.
 	const cssMax = parseFloat(getComputedStyle(node).maxHeight) || Infinity;
@@ -28,7 +29,7 @@ export function placeMenu(node: HTMLElement, options: 'left' | 'right' | { align
 		node.style.right = 'auto';
 		node.style.alignContent = 'start';
 		node.style.width = fit ? `${Math.min(at.width, window.innerWidth - margin * 2)}px` : 'max-content';
-		node.style.maxWidth = `${window.innerWidth - margin * 2}px`;
+		node.style.maxWidth = `${Math.min(widest, window.innerWidth - margin * 2)}px`;
 		node.style.minWidth = `${Math.min(at.width, window.innerWidth - margin * 2)}px`;
 		// Natural height: let it size to content, then read it back (scrollHeight excludes the border).
 		node.style.height = 'auto';
