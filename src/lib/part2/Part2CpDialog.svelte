@@ -17,7 +17,7 @@
 		engravings: { name: 'Engravings', what: 'The 5 engravings with their relic books', hue: '#e24d8b' },
 		stone: { name: 'Engraving slots', what: 'Slot levels, which your ability stone starts', hue: '#0aac23' },
 		arkGrid: { name: 'Ark Grid', what: 'Cores and astrogems', hue: '#9887ef' },
-		scrolls: { name: 'Infusion', what: 'Phases and effects of the accessory and artifact slots', hue: '#eb6263' }
+		scrolls: { name: 'Magick Infusion', what: 'Phases and effects of the accessory and artifact slots', hue: '#eb6263' }
 	};
 	const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 	const share = (n: number) => `${((n / cp.cp) * 100).toFixed(1)}%`;

@@ -163,7 +163,7 @@ export function nextSteps(build: Part2Build, gems: readonly number[], role: Acce
 	const infused = infusionsOf(build, role);
 	for (const slot of ACCESSORIES) {
 		const phase = infused[slot]?.phase ?? 1;
-		if (phase < MAX_PHASE) steps.push({ key: `phase:${slot}`, name: `${names.get(slot)} infusion phase`, from: `${phase}`, to: `${phase + 1}`, apply: (b) => infuse(b, role, slot, (x) => { x.phase = phase + 1; }) });
+		if (phase < MAX_PHASE) steps.push({ key: `phase:${slot}`, name: `${names.get(slot)} phase`, from: `${phase}`, to: `${phase + 1}`, apply: (b) => infuse(b, role, slot, (x) => { x.phase = phase + 1; }) });
 	}
 	grownEngravings(build).forEach((e, i) => {
 		if (e.books < MAX_BOOKS) steps.push({ key: `books:${e.row}`, name: `${e.name} relic level`, from: `${e.books}`, to: `${e.books + 1}`, apply: (b) => setBooks(b, e.row, e.books + 1) });

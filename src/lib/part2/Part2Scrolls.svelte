@@ -86,7 +86,7 @@
 	{#each effects(slot, scroll) as e (e.name)}<div class="flex flex-wrap justify-between gap-x-2 text-accent-200"><span>{e.name}</span><span>{e.values}</span></div>{/each}
 {/snippet}
 
-<SimCard title="Infusion scrolls" footnote="Each phase adds 15% to a scroll’s phase 1 effects. Grade 1 is best. Accessories below quality 67 become silver. Only your best bracelet becomes a scroll. The new Bracelet and Halidom start empty.">
+<SimCard title="Magick Infusion Scrolls" footnote="Each phase adds 15% to a scroll’s phase 1 effects. Grade 1 is best. Accessories below quality 67 become silver. Only your best bracelet becomes a scroll. The new Bracelet and Halidom start empty.">
 	{#snippet actions()}
 		<button type="button" class={btn} onclick={max}>Max</button>
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={onreset}>Reset</button>
