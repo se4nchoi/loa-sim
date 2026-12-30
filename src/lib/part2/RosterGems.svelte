@@ -148,7 +148,7 @@
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!edited} onclick={() => (edits = noEdits())}>Reset</button>
 	{/snippet}
 	<div class="@container">
-	<div class="grid grid-cols-1 gap-x-7 gap-y-7 @lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+	<div class="grid grid-cols-1 gap-x-7 gap-y-7 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
 		<section aria-label="Current gems" class="min-w-0">
 			<h3 class="text-sm font-bold text-surface-300">Current</h3>
 			{#if onSignedIn}
@@ -161,7 +161,7 @@
 				<button type="button" class="{cta} mt-2 justify-center" onclick={() => startSignIn(location.pathname + location.search)}>Sign in to load your roster</button>
 			{/if}
 			<p class="mt-2 text-xs text-surface-400">Tradeable gems seen in snapshots. Adjust to what you own.</p>
-			<div class="mt-3 grid grid-cols-3 gap-x-1.5 gap-y-3 @lg:grid-cols-2">
+			<div class="mt-3 grid grid-cols-3 gap-x-1.5 gap-y-3 @xl:grid-cols-2">
 				{#each LEVELS as lv (lv)}
 					{@const look = gemLook(lv)}
 					<div class="flex flex-col items-center gap-1.5">

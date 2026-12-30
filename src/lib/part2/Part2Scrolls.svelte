@@ -70,15 +70,15 @@
 	}
 	const label = (r: ScrollResult) => (r.kind === 'scroll' ? `Grade ${r.grade}` : r.kind === 'silver' ? 'Silver' : 'Unclear');
 
-	const row = 'grid grid-cols-1 gap-x-7 gap-y-6 @max-lg:py-3 @lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]';
+	const row = 'grid grid-cols-1 gap-x-7 gap-y-6 @max-xl:py-3 @xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]';
 	const side = 'h-8 shrink-0';
 
 	interface Tag { text: string | null; title: string; roll: Tier | null }
 	const rolled = (title: string, roll: Tier | null) => (roll ? `${title}, ${roll} roll` : title);
-	const lineTag = ({ counts, main, tier }: { counts: boolean; main: boolean; tier: Tier | null }): Tag =>
+	const lineTag = ({ counts, main, tier }: { counts: boolean; main: boolean; tier: Tier | null }, result: ScrollResult): Tag =>
 		counts
 			? { text: main ? 'Main' : '3rd', title: rolled(main ? 'Main effect' : 'Third effect', tier), roll: tier }
-			: { text: null, title: 'Doesn’t change the grade', roll: null };
+			: { text: null, title: result.kind === 'unclear' ? 'Not counted' : 'Doesn’t change the grade', roll: null };
 	const tierTag = (stat: BraceletStat): Tag => {
 		const { tier, roll } = braceletRow(stat, role);
 		return tier ? { text: `T${tier}`, title: rolled(`Tier ${tier}`, roll), roll } : { text: null, title: 'No tier', roll: null };
@@ -108,22 +108,22 @@
 		<button type="button" class="{btn} disabled:pointer-events-none disabled:opacity-40" disabled={!changed} onclick={onreset}>Reset</button>
 	{/snippet}
 	<div class="@container">
-	<div class="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-x-7 @max-lg:hidden">
+	<div class="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-x-7 @max-xl:hidden">
 		<span class="self-center text-sm font-bold text-surface-300">Current</span>
 		<Part2Side arrow={false}><div class="flex items-baseline justify-between"><span class="text-sm font-bold text-accent-200">Part 2</span><span class="text-xs text-surface-300">Quality 67+</span></div></Part2Side>
 	</div>
-	<ul class="divide-y divide-neutral-950 @lg:border-t @lg:border-neutral-950">
+	<ul class="divide-y divide-neutral-950 @xl:border-t @xl:border-neutral-950">
 		{#each slots as slot (slot)}
 			{@const s = convertAccessory(slot, build.accessories[slot]!, role)}
 			<li class={row}>
-				<div class="flex min-w-0 flex-col gap-1 @lg:py-3">
+				<div class="flex min-w-0 flex-col gap-1 @xl:py-3">
 					{@render head(slot, s.name)}
 					{#each build.accessories[slot]!.lines as line, i (i)}
 						{@const { counts } = s.lines[i]}
 						<div class="flex items-center gap-1.5 transition-opacity {counts ? '' : 'opacity-50 focus-within:opacity-100 hover:opacity-100'}">
 							<LinePicker value={line.key} display={{ label: lineName(line.key), color: colorOf(line.tier) }} options={options(slot, i)} label={`${s.name} line ${i + 1}`} changed={!sameLine(base.accessories[slot]?.lines[i], line)} onpick={(key) => (build.accessories[slot]!.lines[i] = { key, tier: line.tier ?? 'high' })} />
 							<div class="{side} flex justify-end"><Segmented value={line.tier} options={TIER_OPTIONS} disabled={line.key === 'other'} label={`${s.name} line ${i + 1} roll`} onselect={(tier) => (build.accessories[slot]!.lines[i] = { key: line.key, tier })} size="h-8 min-w-9 px-1.5 text-xs" /></div>
-							{@render tag(lineTag(s.lines[i]))}
+							{@render tag(lineTag(s.lines[i], s.result))}
 						</div>
 					{/each}
 				</div>
@@ -142,7 +142,7 @@
 		{/each}
 		{#if build.bracelet}
 			<li class={row}>
-				<div class="flex min-w-0 flex-col gap-1 @lg:py-3">
+				<div class="flex min-w-0 flex-col gap-1 @xl:py-3">
 					{@render head('bracelet', 'Bracelet')}
 					{#each build.bracelet as stat, i (i)}
 						{@const line = braceletRow(stat, role)}

@@ -94,7 +94,7 @@
 	<meta property="og:image" content="https://loa-sim.pages.dev/og-part2.jpg" />
 	<meta property="og:image:width" content="1200" />
 	<meta property="og:image:height" content="630" />
-	<meta property="og:image:alt" content="Part 2 Transfer: item level, estimated CP, raid entry and converted gear" />
+	<meta property="og:image:alt" content="Part 2: preview your character" />
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
