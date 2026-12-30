@@ -180,9 +180,10 @@ export interface RolledLine { key: string; tier: Tier | null }
 export function scrollFor(role: AccessoryRole, family: AccessoryFamily, grade: 'relic' | 'ancient', lines: readonly RolledLine[]): ScrollResult {
 	const { main, third } = VALID[role][family];
 	const [a, b] = main.map((key) => lines.find((l) => l.key === key));
-	// The rules grade pairs of main lines only; what one of them alone becomes isn't stated.
-	if (!a && !b) return { kind: 'silver' };
-	if (!a || !b || !a.tier || !b.tier) return { kind: 'unclear' };
+	// Every grade the rules list is a pair of main lines, so one alone has none. They don't spell that case out;
+	// loadex.pages.dev/transfer reads it as silver too (2026-12-30).
+	if (!a || !b) return { kind: 'silver' };
+	if (!a.tier || !b.tier) return { kind: 'unclear' };
 	const highs = [a, b].filter((l) => l.tier === 'high').length;
 	if (grade === 'relic') return role === 'support' && family !== 'ear' && highs === 2 ? { kind: 'scroll', grade: 5 } : { kind: 'silver' };
 	const extra = highs === 2 ? lines.find((l) => third.includes(l.key)) : undefined;

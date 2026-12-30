@@ -117,8 +117,8 @@ describe('accessory scrolls', () => {
 		expect(scrollFor('support', 'neck', 'relic', hh)).toEqual({ kind: 'scroll', grade: 5 });
 		expect(scrollFor('dps', 'neck', 'relic', lines(['add_dmg', 'high'], ['outgoing_dmg', 'high']))).toEqual({ kind: 'silver' });
 	});
-	it('does not guess for one main line or an unknown roll', () => {
-		expect(scrollFor('dps', 'ear', 'ancient', lines(['atk_pct', 'high']))).toEqual({ kind: 'unclear' });
+	it('gives no scroll without a pair of main lines, and does not guess for an unknown roll', () => {
+		expect(scrollFor('support', 'ear', 'ancient', lines(['weapon_pct', 'high'], ['s_shield', 'mid'], ['max_hp', 'low']))).toEqual({ kind: 'silver' });
 		expect(scrollFor('dps', 'neck', 'ancient', lines(['add_dmg', 'high'], ['outgoing_dmg', null]))).toEqual({ kind: 'unclear' });
 		expect(scrollFor('dps', 'ear', 'ancient', lines(['max_hp', 'high']))).toEqual({ kind: 'silver' });
 	});

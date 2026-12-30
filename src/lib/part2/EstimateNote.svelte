@@ -38,6 +38,7 @@
 		{ part: 'Infusion scrolls', points: [
 			'Accessories are quality 67 or higher. lostark.bible doesn’t list quality.',
 			'Every scroll is used.',
+			'An accessory with only one graded effect becomes silver. The rules only list pairs.',
 			'Infusion and refine effect names are translated from Korean.'
 		] },
 		{ part: 'Sigil scroll', points: [
