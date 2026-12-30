@@ -190,7 +190,7 @@
 			class="absolute top-full z-40 mt-1 grid max-h-80 w-max max-w-[min(26rem,92vw)] gap-px overflow-auto overscroll-contain rounded-xs border border-surface-600 bg-surface-900 p-1 shadow-xl shadow-black/70 {align === 'right' ? 'right-0' : 'left-0'}"
 			style:grid-template-columns={cells ? `repeat(${columns}, minmax(max-content, 1fr))` : 'minmax(0, 1fr)'}
 		>
-			{#if heading}<div class="px-2.5 pt-1.5 pb-1 text-lg leading-tight font-bold text-white" style:grid-column="1 / -1" role="presentation">{heading}</div>{/if}
+			{#if heading}<div class="px-2.5 pt-1.5 pb-1 text-sm font-semibold text-white" style:grid-column="1 / -1" role="presentation">{heading}</div>{/if}
 			{#if searchable}
 				<div class="sticky top-0 z-10 bg-surface-900 p-1" style:grid-column="1 / -1">
 					<input
