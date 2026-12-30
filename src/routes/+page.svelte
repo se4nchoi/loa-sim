@@ -368,7 +368,7 @@
 		{:else if !signedIn}
 			<div class="flex flex-row flex-wrap items-center gap-3 px-3 py-3">
 				<button type="button" class={primary} onclick={() => startSignIn()}>Sign in with lostark.bible</button>
-				<span class="text-xs text-surface-400">Lists all your characters</span>
+				<span class="text-xs text-surface-400">Lists the characters on your linked rosters</span>
 			</div>
 		{:else if roster?.length === 0}
 			<p class="px-3 py-3 text-sm text-surface-400">No characters on your linked rosters yet.</p>
@@ -427,7 +427,7 @@
 		<summary class="cursor-pointer font-semibold text-surface-100 hover:text-accent-200">How to use</summary>
 		<ul class="mt-2 list-disc space-y-1 pl-5">
 			<li>Load a character by name, or sign in and pick one from your roster.</li>
-			<li>Simulates honing, accessories, gems, engravings, ark grid, bracelet and karma.</li>
+			<li>Change honing, accessories, gems, engravings, ark grid, bracelet and karma.</li>
 			<li>
 				Data comes from lostark.bible, as of its last snapshot. To record the loadout you want:
 				<ol class="mt-1 list-decimal space-y-0.5 pl-5">
