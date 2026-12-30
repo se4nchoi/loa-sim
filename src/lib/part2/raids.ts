@@ -1,6 +1,6 @@
 // Which part 2 raids a character can enter. Pure.
 //
-// Requirements: KR update of 2026-12-23, the same on mokoko.co.kr/guide/gold (2026-12-27) and loadex.pages.dev/transfer (2026-12-30).
+// Requirements: KR update of 2026-12-23 (cdn-lostark.game.onstove.com/uploadfiles/97f8fbe1de1f40a4ad8fd25d347c96f4.html), the same on mokoko.co.kr/guide/gold (2026-12-27) and loadex.pages.dev/transfer (2026-12-30).
 // Neither tells supports apart. KR's director said the item level part goes away with the next week's patch
 // (inven.co.kr/webzine/news/?news=324954, 2026-12-25); no Western numbers were published by 2026-12-30.
 

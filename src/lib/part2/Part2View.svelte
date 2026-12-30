@@ -171,6 +171,7 @@
 {/snippet}
 
 <EstimateNote />
+<Part2Raids cp={cpThen} itemLevel={then} />
 {#if simulating && 'missing' in cp}<p class="mt-3 text-sm text-yellow-400">No CP estimate: {cp.missing}</p>{/if}
 
 <!-- Stays in view while editing; the cards' own sticky headers stop below it. Its page-colored backing hides what scrolls past. -->
@@ -199,7 +200,7 @@
 	</dl>
 </div>
 
-<div class="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2"><Part2Cp {cp} /><Part2Raids cp={cpThen} itemLevel={then} /></div>
+<div class="mb-4"><Part2Cp {cp} /></div>
 {/if}
 
 {#if simulating}
@@ -211,7 +212,6 @@
 			{#if cores.length}
 				<section id="part2-arkgrid" aria-label="Ark Grid" class="min-w-0 scroll-mt-(--sim-sticky-top)"><SimArkGrid bind:sim={() => gridSim, () => {}} base={{ ...sim, arkGrid: base.arkGrid }} {cores} {loadout} {preview} delta={sections.arkGrid} score={gridScore} /></section>
 			{/if}
-			<Part2Raids cp={cpThen} itemLevel={then} />
 			<Part2Cp {cp} />
 		</div>
 		<!-- The totals stay in view; the list below them scrolls on short screens. -->

@@ -21,7 +21,7 @@
 <SimCard title="Part 2 CP by source">
 	{#if 'cp' in cp}
 		{@const top = Math.max(...cp.parts.map((p) => p.cp))}
-		<ul class="grid grid-cols-1 gap-y-1.5 text-sm tabular-nums">
+		<ul class="grid grid-cols-1 gap-x-8 gap-y-1.5 text-sm tabular-nums lg:grid-cols-2">
 			{#each cp.parts as p (p.id)}
 				<li class="grid h-6 grid-cols-[7rem_minmax(0,1fr)_3.25rem_2.5rem] items-center gap-x-2.5" title={NAMES[p.id].title}>
 					<span class="truncate text-surface-300">{NAMES[p.id].name}</span>
