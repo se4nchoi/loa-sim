@@ -15,6 +15,10 @@
 
 	const view = $derived(page.params.view === 'sim' ? 'simulate' : 'conversion');
 	const path = $derived(view === 'simulate' ? '/part2/sim' : '/part2');
+	/** What a shared link shows. */
+	const about = $derived(view === 'simulate'
+		? { title: 'loa-sim: Part 2 Simulator', text: 'Refining, honing, infusion, engravings and gems on your Part 2 character, with next upgrades by CP. For NA and EUC, based on KR rules.' }
+		: { title: 'loa-sim: Part 2 Preview', text: 'Your gear, accessories, stone, bracelet and gems converted to Lost Ark Part 2, with an estimated CP. For NA and EUC, based on KR rules.' });
 	const wanted = $derived(page.url.searchParams.get('c'));
 	let loaded = $state(0);
 	const saved = $derived((void loaded, loadSavedCharacter(wanted)));
@@ -83,6 +87,15 @@
 <svelte:head>
 	<title>{saved ? `${saved.name} · ` : ''}{view === 'simulate' ? 'Part 2 Simulator' : 'Part 2 Transfer'} | loa-sim</title>
 	<meta name="robots" content="noindex" />
+	<meta name="description" content={about.text} />
+	<meta property="og:type" content="website" />
+	<meta property="og:title" content={about.title} />
+	<meta property="og:description" content={about.text} />
+	<meta property="og:image" content="https://loa-sim.pages.dev/og-part2.jpg" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content="Part 2 Transfer: item level, estimated CP, raid entry and converted gear" />
+	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
 {#if loading}
