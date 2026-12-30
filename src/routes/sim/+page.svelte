@@ -6,8 +6,8 @@
 	import CharacterSkeleton from '$lib/character/CharacterSkeleton.svelte';
 	import CharacterView from '$lib/character/CharacterView.svelte';
 	import { parseCharacterInput, type LoadoutKind } from '$lib/bible-data';
-	import { characterKey, eraseSnapshot, loadSavedCharacter, rememberViewed, setLoadoutKind, setSnapshot } from '$lib/saved-character';
-	import { gearKey, gearOf, listSnapshots, recordSnapshots } from '$lib/snapshot-history';
+	import { characterKey, eraseSnapshot, knownGear, loadSavedCharacter, olderSnapshots, rememberViewed, setLoadoutKind, setSnapshot } from '$lib/saved-character';
+	import { gearKey, type Snapshot } from '$lib/snapshot-history';
 	import { loadCharacter } from '$lib/load-character';
 	import { track } from '$lib/stats';
 	import { untrack } from 'svelte';
@@ -39,23 +39,16 @@
 		switched = eraseSnapshot(characterKey(saved), id) ?? switched;
 		erased++;
 	};
-	// Kept snapshots other than bible's two current loadouts. Characters saved before history existed start theirs here.
-	let older = $state<ReturnType<typeof listSnapshots>>([]);
+	let older = $state<Snapshot[]>([]);
 	$effect(() => {
 		void erased;
 		if (!saved) return;
 		const key = characterKey(saved);
 		rememberViewed(key);
 		if (build) { older = []; return; }
-		recordSnapshots(key, saved, saved.savedAt);
-		// The chosen snapshot can be folded into a copy of the same gear: go back to bible's loadout then.
-		if (saved.snapshotId && !listSnapshots(key).some((s) => s.id === saved.snapshotId)) {
-			switched = eraseSnapshot(key, saved.snapshotId) ?? switched;
-			return;
-		}
-		// Same gear as one of bible's two (re-snapshotted unchanged) isn't listed twice.
-		const listed = new Set((['current', 'estimated'] as const).flatMap((k) => (saved.loadouts?.[k] ? [gearKey(saved.loadouts[k]!)] : [])));
-		older = listSnapshots(key).filter((s) => !listed.has(gearOf(s)) || s.id === saved.snapshotId);
+		const kept = olderSnapshots(saved);
+		if (kept) older = kept;
+		else switched = eraseSnapshot(key, saved.snapshotId!) ?? switched;
 	});
 	// Once per character per page visit, when visible. Returning through navigation creates a new visit.
 	const viewed = new Set<string>();
@@ -110,10 +103,7 @@
 	async function onreload() {
 		if (!saved) return false;
 		const key = characterKey(saved);
-		const known = new Set([
-			...listSnapshots(key).map(gearOf),
-			...(['current', 'estimated'] as const).flatMap((k) => (saved.loadouts?.[k] ? [gearKey(saved.loadouts[k]!)] : []))
-		]);
+		const known = knownGear(saved);
 		const data = await loadCharacter(saved.region, saved.name);
 		switched = loadSavedCharacter(key);
 		erased++; // refresh the snapshot list
