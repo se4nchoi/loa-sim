@@ -68,7 +68,7 @@
 		</nav>
 	</header>
 	<div role="status" aria-live="polite" aria-atomic="true" class="pointer-events-none fixed top-14 left-1/2 z-[60] -translate-x-1/2">
-		{#if loadHint}<p class="whitespace-nowrap rounded-sm border border-neutral-700 bg-surface-900 px-4 py-2 text-sm text-surface-200 shadow-lg shadow-black/30">Load a character first !</p>{/if}
+		{#if loadHint}<p class="whitespace-nowrap rounded-sm bg-yellow-400 px-6 py-3 text-base font-bold text-neutral-950 shadow-lg shadow-black/50">Load a character first !</p>{/if}
 	</div>
 
 	<MovedNotice />
