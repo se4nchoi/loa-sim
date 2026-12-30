@@ -210,14 +210,14 @@
 
 <svelte:head>
 	<title>loa-sim · Lost Ark Combat Power Simulator</title>
-	<meta name="description" content="Lost Ark Combat Power simulator for NA and EUC. Load your character from lostark.bible, change honing, gems, accessories, engravings, ark grid and more, and see the CP change. Next Upgrades ranks your best upgrades by CP or by gold." />
+	<meta name="description" content="Lost Ark Combat Power simulator for NA and EUC. Simulates honing, gems, accessories, engravings and ark grid on your lostark.bible character. Ranks upgrades by CP or by gold per 1% CP." />
 	<link rel="canonical" href="https://loa-sim.pages.dev/" />
 	<meta name="google-site-verification" content="AkbK2dowunRF4576qIMFXciNLrINRR_7sBLEcygkbMo" />
 	<meta name="google-site-verification" content="t0DO9aw-SHwKsbaWLZkCJmmkRfOlv1rcckTJdCivZT4" />
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content="loa-sim" />
 	<meta property="og:title" content="loa-sim · Lost Ark Combat Power Simulator" />
-	<meta property="og:description" content="Lost Ark Combat Power simulator for NA and EUC. Load your character from lostark.bible, change honing, gems, accessories, engravings, ark grid and more, and see the CP change. Next Upgrades ranks your best upgrades by CP or by gold." />
+	<meta property="og:description" content="Lost Ark Combat Power simulator for NA and EUC. Simulates honing, gems, accessories, engravings and ark grid on your lostark.bible character. Ranks upgrades by CP or by gold per 1% CP." />
 	<meta property="og:url" content="https://loa-sim.pages.dev/" />
 	<meta property="og:image" content="https://loa-sim.pages.dev/og.png" />
 	<meta property="og:image:width" content="1675" />
@@ -297,9 +297,8 @@
 <div class="flex min-w-0 flex-col gap-4 pt-6">
 	<div class="flex flex-col gap-1">
 		<h1 class="text-2xl font-bold">Combat Power Simulator</h1>
-		<p class="text-sm text-surface-300">Load a character, change its gear, and see what each change does to Combat Power.</p>
 		<ul class="list-disc pl-5 text-xs text-surface-400">
-			<li>Uses only what lostark.bible already shows publicly for a character.</li>
+			<li>Uses only public lostark.bible data.</li>
 			<li>Characters, your roster and edits stay in your browser. Sharing creates a public build link that expires in 30 days.</li>
 		</ul>
 	</div>
@@ -336,7 +335,7 @@
 		<span class="flex min-w-0 flex-1 flex-col items-start gap-1.5">
 			<span class="rounded-full bg-yellow-400 px-2 py-0.5 text-[11px] leading-tight font-bold text-neutral-950">Part 2 Beta</span>
 			<span class="text-xl leading-tight font-bold text-surface-50">What will your character be in Part 2 ?</span>
-			<span class="text-sm text-surface-300">Transfers your gear by the KR rules and estimates the new CP. Then refine, hone and infuse from there.</span>
+			<span class="text-sm text-surface-300">Gear transfer, estimated CP and simulator, based on KR rules</span>
 		</span>
 		<svg class="size-7 shrink-0 text-yellow-400 transition-transform group-hover:translate-x-1" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h13M10.5 4l6 6-6 6" /></svg>
 	</a>
@@ -369,7 +368,7 @@
 		{:else if !signedIn}
 			<div class="flex flex-row flex-wrap items-center gap-3 px-3 py-3">
 				<button type="button" class={primary} onclick={() => startSignIn()}>Sign in with lostark.bible</button>
-				<span class="text-xs text-surface-400">Lists your characters to load in one click.</span>
+				<span class="text-xs text-surface-400">Lists the characters on your linked rosters</span>
 			</div>
 		{:else if roster?.length === 0}
 			<p class="px-3 py-3 text-sm text-surface-400">No characters on your linked rosters yet.</p>
@@ -428,7 +427,7 @@
 		<summary class="cursor-pointer font-semibold text-surface-100 hover:text-accent-200">How to use</summary>
 		<ul class="mt-2 list-disc space-y-1 pl-5">
 			<li>Load a character by name, or sign in and pick one from your roster.</li>
-			<li>Change honing, accessories, gems, engravings, ark grid, bracelet and karma; Combat Power updates as you go.</li>
+			<li>Change honing, accessories, gems, engravings, ark grid, bracelet and karma.</li>
 			<li>
 				Data comes from lostark.bible, as of its last snapshot. To record the loadout you want:
 				<ol class="mt-1 list-decimal space-y-0.5 pl-5">

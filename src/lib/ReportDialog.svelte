@@ -35,8 +35,8 @@
 		!title.trim() && !body.trim() ? '' : title.trim().length < REPORT_MIN.title ? 'Add a title' : body.trim().length < REPORT_MIN.body ? 'Add a few more words to Details' : ''
 	);
 	const PLACEHOLDER: Record<ReportKind, { title: string; body: string }> = {
-		bug: { title: 'Gem card runs off the screen on my phone', body: 'What happened, and what you expected instead. Steps to get there help a lot.' },
-		feature: { title: 'Show CP per gold for bracelets', body: 'What you’d like, and how you’d use it.' },
+		bug: { title: 'Gem card runs off the screen on my phone', body: 'What happened, what you expected, and the steps to get there.' },
+		feature: { title: 'Show CP per gold for bracelets', body: 'What to add, and what it’s for.' },
 		data: { title: 'Bracelet CP is off by ~10', body: 'Which number looks wrong, what you expected, and where the right one comes from (in game, lostark.bible, …).' }
 	};
 

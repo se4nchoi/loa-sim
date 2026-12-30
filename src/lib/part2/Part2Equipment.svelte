@@ -1,6 +1,7 @@
 <!-- Each current piece, adjustable, next to the part 2 pieces its item level sets. -->
 <script lang="ts">
 	import type { HoningSlot } from '../upgrade-planner/honing-data';
+	import { bracerGradeAt } from '../upgrade-planner/bracer';
 	import { bracerLook } from '../upgrade-planner/icons';
 	import { gearItemLevel, initSimState } from '../upgrade-planner/simulate';
 	import { setSiderealInfusion, siderealItemLevel, siderealMaxEvolution } from '../upgrade-planner/sidereal';
@@ -30,8 +31,8 @@
 		if (build.vambraces !== null) build.vambraces = MAX_HONING;
 	}
 	const vambraces = $derived.by(() => {
-		const { bracer } = initSimState(loadout);
-		return bracer ? bracerLook(loadout.classId, bracer.grade) : null;
+		const grade = bracerGradeAt(build.vambraces ?? 0, initSimState(loadout).bracer?.grade ?? null);
+		return grade ? bracerLook(loadout.classId, grade) : null;
 	});
 	/** What a piece sets, itself first. */
 	const results = (slot: HoningSlot) => slots.filter((s) => s.source === slot).sort((a, b) => Number(b.id === slot) - Number(a.id === slot));

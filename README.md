@@ -4,8 +4,6 @@
 
 **Combat Power simulator for Lost Ark (NA / CE)**
 
-Load your character, change your gear, and see exactly what each change does to your Combat Power.
-
 **[loa-sim.pages.dev](https://loa-sim.pages.dev)** · [ramen shop Discord](https://lostark.bible/discord) · character data from [lostark.bible](https://lostark.bible)
 
 <img src="docs/screenshots/next-upgrades.png" alt="Simulator: equipment honing, gems, and Next Upgrades ranked by gold per 1% CP" width="900" />
