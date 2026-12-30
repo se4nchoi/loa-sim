@@ -369,7 +369,7 @@ const gearStat = (slot: HoningSlot, g: SimGear) => {
 };
 
 /** Item level as bible shows it: the mean of the six pieces' honing item levels. */
-export function itemLevel(state: SimState): number | null {
+export function itemLevel(state: Pick<SimState, 'gear' | 'sidereal'>): number | null {
 	const slots = HONING_SLOTS.filter((s) => state.gear[s] || (s === 'weapon' && state.sidereal));
 	if (slots.length !== HONING_SLOTS.length) return null;
 	return slots.reduce((sum, s) => sum + (s === 'weapon' && state.sidereal
@@ -434,9 +434,9 @@ export const optionLevel = (arkGrid: SimCore[], optionId: number) =>
 	);
 
 /** Core points a core has in this state (bible's points, moved by the astrogem edits). */
-export function simCorePoints(l: Loadout, state: SimState, base: SimState, coreId: number): number {
+export function simCorePoints(l: Loadout, state: Pick<SimState, 'arkGrid'>, base: Pick<SimState, 'arkGrid'>, coreId: number): number {
 	const bible = coreStates(l).find((c) => c.id === coreId)?.points ?? 0;
-	const find = (s: SimState) => s.arkGrid.find((c) => c.id === coreId);
+	const find = (s: Pick<SimState, 'arkGrid'>) => s.arkGrid.find((c) => c.id === coreId);
 	return bible + corePointsOf(find(state)) - corePointsOf(find(base));
 }
 

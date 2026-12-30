@@ -5,7 +5,8 @@ import type { SamplingAttempt } from './stats-sampling';
 import type { EfficiencyBucket, LevelBucket, PowerBucket, VisitCharacters, VisitUpgrades } from './fun-stats';
 export const ACTIVITY_EVENTS = [
 	['lookup', 'Character loads'], ['sim_open', 'Simulator opens'], ['build_saved', 'Builds saved'],
-	['share_created', 'Shares created'], ['share_opened', 'Share requests']
+	['share_created', 'Shares created'], ['share_opened', 'Share requests'],
+	['part2_open', 'Part 2 Transfer opens'], ['part2_sim_open', 'Part 2 Simulator opens']
 ] as const;
 
 export const EXPLORATION_EVENTS = [
@@ -16,7 +17,7 @@ export const EXPLORATION_EVENTS = [
 
 export const UPGRADE_CATEGORIES = ['honing', 'quality', 'gem', 'core', 'astrogem', 'engraving', 'accessory', 'karma', 'skin'] as const;
 export type UpgradeCategory = typeof UPGRADE_CATEGORIES[number];
-export type ClientStatsEvent = 'lookup' | 'lookup_fail' | 'sim_open' | 'build_saved' | 'visit_end' | typeof EXPLORATION_EVENTS[number][0];
+export type ClientStatsEvent = 'lookup' | 'lookup_fail' | 'sim_open' | 'part2_open' | 'part2_sim_open' | 'build_saved' | 'visit_end' | typeof EXPLORATION_EVENTS[number][0];
 export interface CountEvent {
 	event: ClientStatsEvent | 'share_created' | 'share_opened';
 	region?: string;

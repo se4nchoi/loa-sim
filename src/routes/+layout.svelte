@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { dev } from '$app/environment';
 	import { page } from '$app/state';
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, setContext } from 'svelte';
 	import { installTouchTips } from '$lib/touch-tips';
 	import { loadSavedCharacter } from '$lib/saved-character';
 	import MovedNotice from '$lib/MovedNotice.svelte';
@@ -16,17 +16,24 @@
 	let hintTimer: ReturnType<typeof setTimeout>;
 	onDestroy(() => clearTimeout(hintTimer));
 	function openTab(event: MouseEvent, href: string) {
-		if (href !== '/sim' || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || loadSavedCharacter()) return;
+		if (href === '/' || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || loadSavedCharacter()) return;
 		event.preventDefault();
 		loadHint = true;
 		clearTimeout(hintTimer);
 		hintTimer = setTimeout(() => loadHint = false, 3_000);
 	}
+	setContext('loa-sim:open-tab', openTab);
 
 	const tabs = [
 		{ href: '/', label: 'Characters', active: (p: string) => p === '/' },
 		{ href: '/sim', label: 'Simulator', active: (p: string) => p.startsWith('/sim') || p.startsWith('/character') || p.startsWith('/s/') }
 	];
+	const part2Tabs = [
+		{ href: '/part2', label: 'Transfer', active: (p: string) => p === '/part2' },
+		{ href: '/part2/sim', label: 'Simulator', active: (p: string) => p === '/part2/sim' }
+	];
+	/** Between the part 2 tabs the character on screen stays. */
+	const part2Search = $derived(page.url.pathname.startsWith('/part2') ? page.url.search : '');
 </script>
 
 <svelte:head>
@@ -40,26 +47,28 @@
 	{/if}
 </svelte:head>
 
+{#snippet tab(t: { href: string; label: string; active: (p: string) => boolean }, href: string)}
+	{@const on = t.active(page.url.pathname)}
+	<a {href} onclick={(event) => openTab(event, t.href)}
+		class="flex items-center border-b-2 px-3 whitespace-nowrap transition max-sm:px-1.5 max-[374px]:px-1! {on ? 'border-accent-500 text-surface-50' : 'border-transparent text-surface-300 hover:text-surface-50'}"
+		aria-current={on ? 'page' : undefined}>{t.label}</a>
+{/snippet}
+
 <div class="flex min-h-screen flex-col">
 	<!-- Fixed height: the phone CP bar docks right under it (top-12). -->
 	<header class="sticky top-0 z-50 h-12 bg-neutral-900/80 shadow-sm shadow-neutral-800 backdrop-blur">
-		<nav class="mx-auto flex h-full max-w-[1680px] items-stretch gap-1 px-4 text-sm font-semibold">
-			<a href="/" class="mr-4 flex items-center text-base whitespace-nowrap hover:opacity-80">loa-sim</a>
-			{#each tabs as t (t.href)}
-				{@const on = t.active(page.url.pathname)}
-				<a
-					href={t.href}
-					onclick={(event) => openTab(event, t.href)}
-					class="flex items-center border-b-2 px-3 transition {on ? 'border-accent-500 text-surface-50' : 'border-transparent text-surface-300 hover:text-surface-50'}"
-					aria-current={on ? 'page' : undefined}
-				>
-					{t.label}
-				</a>
-			{/each}
+		<nav class="mx-auto flex h-full max-w-[1680px] items-stretch gap-1 px-4 text-sm font-semibold max-sm:gap-0 max-sm:px-3 max-sm:text-[13px]">
+			<a href="/" class="mr-4 flex items-center text-base max-sm:mr-1 whitespace-nowrap hover:opacity-80">loa-sim</a>
+			{#each tabs as t (t.href)}{@render tab(t, t.href)}{/each}
+			<div role="group" aria-label="Part 2 Beta" class="ml-2 flex flex-col border-x border-yellow-400/20 bg-yellow-400/8 max-sm:ml-1">
+				<span class="mt-1 self-center rounded-full bg-yellow-400 px-1.5 py-0.5 text-[9px] leading-none font-bold whitespace-nowrap text-neutral-950">Part 2 Beta</span>
+				<!-- Equal widths put the pill over the line between the two; phones have no room for that. -->
+				<div class="flex flex-1 sm:grid sm:grid-cols-2 sm:*:justify-center">{#each part2Tabs as t (t.href)}{@render tab(t, t.href + part2Search)}{/each}</div>
+			</div>
 		</nav>
 	</header>
 	<div role="status" aria-live="polite" aria-atomic="true" class="pointer-events-none fixed top-14 left-1/2 z-[60] -translate-x-1/2">
-		{#if loadHint}<p class="whitespace-nowrap rounded-sm border border-neutral-700 bg-surface-900 px-4 py-2 text-sm text-surface-200 shadow-lg shadow-black/30">Load a character first to simulate !</p>{/if}
+		{#if loadHint}<p class="whitespace-nowrap rounded-sm bg-yellow-400 px-6 py-3 text-base font-bold text-neutral-950 shadow-lg shadow-black/50">Load a character first !</p>{/if}
 	</div>
 
 	<MovedNotice />

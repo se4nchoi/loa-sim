@@ -24,6 +24,7 @@ describe('usage stats', () => {
 	it('accepts only known browser events with valid fields', () => {
 		expect(cleanEvent({event: 'lookup', region: 'na', name: 'Soulshan', class: 'souleater'})).toEqual({event: 'lookup', region: 'NA', name: 'Soulshan', class: 'souleater'});
 		expect(cleanEvent({event: 'sim_open', region: 'XX'})).toEqual({event: 'sim_open'});
+		for (const event of ['part2_open', 'part2_sim_open']) expect(cleanEvent({event})).toEqual({event});
 		expect(cleanEvent({event: 'share_created'})).toBeNull();
 		expect(cleanEvent({event: 'anything'})).toBeNull();
 		expect(cleanEvent({event: 'lookup', region: 'KR', name: 'A'})).toBeNull();

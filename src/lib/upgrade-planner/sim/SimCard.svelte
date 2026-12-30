@@ -7,6 +7,7 @@
 		title,
 		delta,
 		info,
+		footnote,
 		actions,
 		toolbar,
 		children
@@ -14,6 +15,8 @@
 		title: string;
 		delta?: SectionDelta;
 		info?: string;
+		/** Small print below the card's content. */
+		footnote?: string;
 		actions?: Snippet;
 		/** A second header row that sticks with the header (e.g. Gems' level buttons). */
 		toolbar?: Snippet;
@@ -39,5 +42,5 @@
 		</div>
 		{#if toolbar}<div class="min-w-0 basis-full pt-1 text-sm font-normal">{@render toolbar()}</div>{/if}
 	</div>
-	<div class="px-4 py-3 max-sm:px-3">{@render children()}</div>
+	<div class="px-4 py-3 max-sm:px-3">{@render children()}{#if footnote}<p class="mt-3 border-t border-neutral-950 pt-2.5 text-xs leading-relaxed text-surface-400">{footnote}</p>{/if}</div>
 </div>

@@ -15,7 +15,8 @@ export const RELOAD_MINUTES = (2 * CHARACTER_CACHE_SECONDS) / 60;
 export interface CharacterData {
 	name: string;
 	region: string;
-	header: { ilvl?: number; class?: string; title?: string; guild?: { name?: string } | null } | null;
+	/** `rid` is the same for every character of a roster. */
+	header: { rid?: number; ilvl?: number; class?: string; title?: string; guild?: { name?: string } | null } | null;
 	/** The loadout being simulated: one of `loadouts`. */
 	loadout: Loadout | null;
 	/**

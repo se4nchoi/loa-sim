@@ -12,7 +12,8 @@
 	import { className } from '$lib/upgrade-planner/class-names';
 	import { loadCharacter } from '$lib/load-character';
 	import { trackCharacterLoad } from '$lib/stats';
-	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { getContext, onMount } from 'svelte';
 	import SiteNews from '$lib/SiteNews.svelte';
 	import SiteNewsStrip from '$lib/SiteNewsStrip.svelte';
 
@@ -88,7 +89,8 @@
 			/* default */
 		}
 		try {
-			await completeSignIn(new URL(location.href)); // the production callback lands here
+			const done = await completeSignIn(new URL(location.href)); // the production callback lands here
+			if (done && done.back) return void goto(done.back, { replaceState: true });
 		} catch (e) {
 			rosterError = e instanceof Error ? e.message : String(e);
 		}
@@ -130,6 +132,8 @@
 	});
 	/** A character being loaded by name that has no row yet: it gets a skeleton row where it will appear. */
 	const loadingNew = $derived(!!loading && !savedByKey.has(loading) && !rosterKeys.has(loading));
+	/** The header's: without a loaded character it says to load one instead of opening the page. */
+	const openTab = getContext<(event: MouseEvent, href: string) => void>('loa-sim:open-tab');
 	const openUrl = (c: { region: string; name: string }) => `/sim?c=${encodeURIComponent(characterKey(c))}`;
 
 	/** Character just loaded or reloaded, for a brief ✓ on its button. */
@@ -322,9 +326,20 @@
 	{:else if searched}
 		<p class="-mt-2 text-sm text-surface-300">
 			✓ Loaded {searched.name}{#if searched.region !== 'NA'} ({searched.region}){/if} ·
-			<a href={openUrl(searched)} class="text-accent-300 underline hover:text-accent-200">Open in simulator</a>
+			<a href={openUrl(searched)} class="text-accent-300 underline hover:text-accent-200">Open in simulator</a> ·
+			<a href={`/part2?c=${encodeURIComponent(characterKey(searched))}`} class="text-accent-300 underline hover:text-accent-200">Part 2</a>
 		</p>
 	{/if}
+
+	<a href="/part2" onclick={(event) => openTab(event, '/part2')}
+		class="group flex items-center gap-4 rounded-xs border border-yellow-400/40 bg-linear-to-r from-yellow-400/15 to-accent-500/15 px-5 py-5 transition hover:border-yellow-400/80 hover:from-yellow-400/25 hover:to-accent-500/25 max-sm:px-4">
+		<span class="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+			<span class="rounded-full bg-yellow-400 px-2 py-0.5 text-[11px] leading-tight font-bold text-neutral-950">Part 2 Beta</span>
+			<span class="text-xl leading-tight font-bold text-surface-50">What will your character be in Part 2 ?</span>
+			<span class="text-sm text-surface-300">Transfers your gear by the KR rules and estimates the new CP. Then refine, hone and infuse from there.</span>
+		</span>
+		<svg class="size-7 shrink-0 text-yellow-400 transition-transform group-hover:translate-x-1" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h13M10.5 4l6 6-6 6" /></svg>
+	</a>
 </div>
 <div class="flex min-w-0 flex-col gap-4 pb-6 lg:col-start-1">
 	<SiteNewsStrip />
@@ -353,7 +368,7 @@
 			</div>
 		{:else if !signedIn}
 			<div class="flex flex-row flex-wrap items-center gap-3 px-3 py-3">
-				<button type="button" class={primary} onclick={startSignIn}>Sign in with lostark.bible</button>
+				<button type="button" class={primary} onclick={() => startSignIn()}>Sign in with lostark.bible</button>
 				<span class="text-xs text-surface-400">Lists your characters to load in one click.</span>
 			</div>
 		{:else if roster?.length === 0}

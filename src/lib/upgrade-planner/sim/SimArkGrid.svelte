@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import { astrogemWillpower } from '../arkgrid-optimize';
-	import { maxArkGridCore, maxScore } from '../sim-max';
+	import { maxArkGridCore, maxScore, type ScoreEdit } from '../sim-max';
 	import { astrogemEfficiencyChoices, astrogemTypeChoices, setAstrogemEfficiency, setAstrogemType } from '../astrogem-edit';
 	import { formatPct } from '../format';
 	import { ASTROGEM_ITEMS, ASTROGEM_KINDS } from '../game-data';
@@ -30,7 +30,8 @@
 		cores,
 		loadout,
 		delta,
-		preview
+		preview,
+		score = () => maxScore(loadout, $state.snapshot(sim), $state.snapshot(base))
 	}: {
 		sim: SimState;
 		base: SimState;
@@ -38,12 +39,14 @@
 		loadout: Loadout;
 		delta: SectionDelta;
 		preview: PreviewEdit;
+		/** What Max searches by; the simulated CP unless given. */
+		score?: () => ScoreEdit;
 	} = $props();
 
 	const role = getContext<() => RoleTables>('loa-sim:role');
 	const support = $derived(role().support);
 	function maxCore(core: CoreState, gi?: number) {
-		maxArkGridCore(loadout, sim, core, maxScore(loadout, $state.snapshot(sim), $state.snapshot(base)), gi);
+		maxArkGridCore(loadout, sim, core, score(), gi);
 	}
 	/** Astrogem options that score for this role (dealer: Atk./Add./Boss; support: Ally Dmg / Brand / Ally Atk.). */
 	const SCORING = $derived(new Set(role().astrogemOptions));
@@ -168,9 +171,13 @@
 
 
 	// What one more core point / option level is worth from the current state. A probe astrogem carries only
-	// the points or levels, so the preview isolates them.
-	const probe = (core: SimState['arkGrid'][number], corePoints: number, opts: { id: number; level: number }[] = []) =>
-		core.gems.push({ itemId: core.gems[0]?.itemId ?? 0, corePoints, costReduc: 0, opts });
+	// the points or levels, so the preview isolates them. It costs no Willpower: on a finished core (all Willpower
+	// used) a full-cost probe wouldn't be powered, and every preview read +0.00%.
+	const probe = (core: SimState['arkGrid'][number], corePoints: number, opts: { id: number; level: number }[] = []) => {
+		const gem: SimAstrogem = { itemId: core.gems[0]?.itemId ?? 0, corePoints, costReduc: 0, opts };
+		gem.costReduc = astrogemWillpower(gem);
+		core.gems.push(gem);
+	};
 	const GRADE_CAP: Record<CoreGrade, number> = { heroic: 10, legendary: 14, relic: 20, ancient: 20 };
 	function pointValue(ci: number, points: number, grade: CoreGrade) {
 		const next = CORE_BREAKPOINTS.find((bp) => bp > points && bp <= GRADE_CAP[grade]);
