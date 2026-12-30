@@ -21,8 +21,10 @@ export function equippedLook(l: Loadout, slot: string, infusion = 0): ItemLook {
 	const id = l.items?.find((i) => i.slot === slot)?.id;
 	const sidereal = id === undefined ? undefined : (SIDEREAL_ITEMS[id + infusion * 1000] ?? SIDEREAL_ITEMS[id]);
 	const look = sidereal ? { ...itemLook(id), icon: iconUrl(sidereal.icon) } : itemLook(id);
-	// Some bracelets aren't in the item data. The CDN has two pictures, Ancient and Relic; only Ancient ones use the first.
-	return slot === 'bracelet' && !look.icon ? { ...look, icon: iconUrl('Acc_328') } : look;
+	if (slot !== 'bracelet' || look.icon || id === undefined) return look;
+	// Some bracelets aren't in the item data. Those that are: Ancient ids start with 2134, Relic ones with 2133.
+	const ancient = String(id).startsWith('2134');
+	return { ...look, icon: iconUrl(ancient ? 'Acc_327' : 'Acc_328'), grade: look.grade ?? (ancient ? GRADES.ancient.index : GRADES.relic.index) };
 }
 
 /** New slots have one icon per grade from epic up; Vambraces and Belt also differ by class. */
