@@ -2,7 +2,7 @@
 // Several characters can be kept; the most recently loaded comes first.
 
 import { estimateFits, type CharacterData, type LoadoutKind } from '$lib/bible-data';
-import { findSnapshot, forgetSnapshots, recordSnapshots, removeSnapshot } from '$lib/snapshot-history';
+import { findSnapshot, forgetSnapshots, gearKey, gearOf, listSnapshots, recordSnapshots, removeSnapshot, type Snapshot } from '$lib/snapshot-history';
 import { isStoredLoadout, storedRecord } from '$lib/stored-loadout';
 import type { Loadout } from '$lib/upgrade-planner/types';
 
@@ -205,3 +205,20 @@ export function eraseSnapshot(key: string, id: string): SavedCharacter | null {
 	}
 	return entry;
 }
+
+const bibleGear = (c: SavedCharacter) => (['current', 'estimated'] as const).flatMap((k) => (c.loadouts?.[k] ? [gearKey(c.loadouts[k]!)] : []));
+
+/** Kept snapshots other than bible's two current loadouts. Characters saved before history existed start theirs here.
+ *  Null when the chosen one was folded into a copy of the same gear: go back to bible's loadout then. */
+export function olderSnapshots(c: SavedCharacter): Snapshot[] | null {
+	const key = characterKey(c);
+	recordSnapshots(key, c, c.savedAt);
+	const kept = listSnapshots(key);
+	if (c.snapshotId && !kept.some((s) => s.id === c.snapshotId)) return null;
+	// Same gear as one of bible's two (re-snapshotted unchanged) isn't listed twice.
+	const listed = new Set(bibleGear(c));
+	return kept.filter((s) => !listed.has(gearOf(s)) || s.id === c.snapshotId);
+}
+
+/** The gear this browser has of a character, to tell whether a reload brought something new. */
+export const knownGear = (c: SavedCharacter) => new Set([...listSnapshots(characterKey(c)).map(gearOf), ...bibleGear(c)]);

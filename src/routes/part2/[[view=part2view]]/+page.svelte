@@ -7,7 +7,9 @@
 	import CharacterSkeleton from '$lib/character/CharacterSkeleton.svelte';
 	import { loadCharacter } from '$lib/load-character';
 	import Part2View from '$lib/part2/Part2View.svelte';
-	import { characterKey, loadSavedCharacter, rememberViewed } from '$lib/saved-character';
+	import SnapshotPicker from '$lib/character/SnapshotPicker.svelte';
+	import { characterKey, eraseSnapshot, knownGear, loadSavedCharacter, olderSnapshots, rememberViewed, setLoadoutKind, setSnapshot } from '$lib/saved-character';
+	import { gearKey, type Snapshot } from '$lib/snapshot-history';
 	import { track } from '$lib/stats';
 	import { className } from '$lib/upgrade-planner/class-names';
 
@@ -19,6 +21,25 @@
 
 	// The tabs come back to this character, also after others of its roster are loaded.
 	$effect(() => { if (saved) rememberViewed(characterKey(saved)); });
+
+	// The snapshot picker, as on the simulator page. Every change is saved, then read again.
+	let older = $state<Snapshot[]>([]);
+	$effect(() => {
+		if (!saved) return;
+		const kept = olderSnapshots(saved);
+		if (kept) older = kept;
+		else onerase(saved.snapshotId!);
+	});
+	const change = (edit: (key: string) => void) => { if (saved) { edit(characterKey(saved)); loaded++; } };
+	const onerase = (id: string) => change((key) => eraseSnapshot(key, id));
+	/** Loads bible's latest (one request, this click); true when it's gear not kept here yet. */
+	async function onreload() {
+		if (!saved) return false;
+		const known = knownGear(saved);
+		const data = await loadCharacter(saved.region, saved.name);
+		loaded++;
+		return [data.loadouts?.current, data.loadouts?.estimated, data.otherRole].some((l) => l && !known.has(gearKey(l)));
+	}
 
 	// Each tab once per character per page visit, when visible, like the simulator page.
 	const viewed = new Set<string>();
@@ -65,7 +86,7 @@
 </svelte:head>
 
 {#if loading}
-	<CharacterSkeleton name={loading.name} region={loading.region} />
+	<CharacterSkeleton picker name={loading.name} region={loading.region} />
 {:else if error}
 	<div class="space-y-3 text-sm">
 		<p role="alert" class="text-red-400">{error}</p>
@@ -80,9 +101,15 @@
 			{#if saved.loadout}<span class="rounded-xs bg-surface-900 px-2 py-0.5">{className(saved.loadout.classId)}</span>{/if}
 		</div>
 		<h1 class="text-3xl font-bold">{saved.name} <span class="text-xl font-semibold whitespace-nowrap text-surface-300">in part 2</span></h1>
+		<span class="text-sm text-surface-300">Snapshot loaded {new Date(saved.savedAt).toLocaleString()}</span>
 		<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-surface-300">
 			<a class="underline hover:text-surface-50" href="https://www.playlostark.com/en-gb/news/articles/part-2-changes-gear-growth-systems" target="_blank" rel="noopener">Official rules</a>
+			<a class="underline hover:text-surface-50" href={`https://lostark.bible/character/${saved.region}/${encodeURIComponent(saved.name)}`} target="_blank" rel="noopener">View on lostark.bible</a>
 		</div>
+		{#key characterKey(saved)}
+			<SnapshotPicker loadouts={saved.loadouts} loadoutKind={saved.loadoutKind} snapshotId={saved.snapshotId} {older} {onerase} {onreload}
+				onloadout={(kind) => change((key) => setLoadoutKind(key, kind))} onsnapshot={(id) => change((key) => setSnapshot(key, id))} />
+		{/key}
 	</div>
 	{#if saved.loadout}
 		{#key saved}<Part2View {view} loadout={saved.loadout} character={characterKey(saved)} onreload={() => loaded++} />{/key}
