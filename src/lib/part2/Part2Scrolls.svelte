@@ -158,7 +158,7 @@
 					{#if sigil}<ItemIcon src={sigilScrollIcon(sigil)} grade={6} size="size-11" />{/if}
 					<div class="min-w-0 flex-1">
 					{#if sigil}
-						{@render gives('sigil', `Sigil scroll, ≈ Grade ${sigil} of 21`, sigilInfusion(sigil))}
+						{@render gives('sigil', `≈ Grade ${sigil} of 21`, sigilInfusion(sigil))}
 					{:else}
 						<div class="text-sm font-bold">Dismantled</div>
 						<div class="text-surface-400">No imbued effects</div>
