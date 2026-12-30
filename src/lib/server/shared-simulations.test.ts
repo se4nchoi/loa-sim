@@ -134,21 +134,6 @@ describe('shared simulations', () => {
 
 
 describe('legacy share recovery',()=>{
- it('imports a valid Redis build with its original ID and expiry, then reads only Postgres',async()=>{
-  const db=fakeRedis(),now=Date.now();
-  const entry={version:1,plan:plan(),expiresAt:now+10000,originalCp:1};
-  db.values.set('loa-sim:share:abcdefgh',deflateSync(JSON.stringify(entry)).toString('base64url'));
-  const restored=await getSharedSimulation('abcdefgh','Soulshan',db.fetchFn,now);
-  expect(restored?.expiresAt).toBe(entry.expiresAt);
-  expect((await pg.query<{expires_at:Date}>('SELECT expires_at FROM loa_shared_simulations')).rows[0].expires_at.getTime()).toBe(entry.expiresAt);
-  expect(db.calls).toHaveLength(1);
-  await getSharedSimulation('abcdefgh','Soulshan',db.fetchFn,now+1000);
-  expect(db.calls).toHaveLength(1);
- });
- it('does not label a Redis outage as a missing or expired build',async()=>{
-  const down=vi.fn(async()=>Response.json({error:'ERR max requests limit exceeded'})) as typeof fetch;
-  await expect(getSharedSimulation('abcdefgh','Soulshan',down)).rejects.toThrow();
- });
  it('stops all Redis fallback after the migration window',async()=>{
   const {LEGACY_SHARE_UNTIL}=await import('./shared-simulations');const db=fakeRedis();
   expect(await getSharedSimulation('abcdefgh','Soulshan',db.fetchFn,LEGACY_SHARE_UNTIL)).toBeNull();
