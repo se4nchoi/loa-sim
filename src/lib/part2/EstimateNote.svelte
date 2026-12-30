@@ -1,6 +1,7 @@
 <!-- What the part 2 numbers assume, folded under the estimate label. A card's own rules stay on the card. -->
 <script lang="ts">
 	import { CP_ERROR } from './cp';
+	import Part2Fold from './Part2Fold.svelte';
 	import { SIGIL_ERROR } from './scrolls';
 
 	const ASSUMPTIONS: { part: string; points: string[] }[] = [
@@ -24,9 +25,8 @@
 			'Each refine level gives Ancient gear and Elgic 4 weapons one effect. A transferred item’s are taken as Low Attack Power, as on nearly all KR ones.'
 		] },
 		{ part: 'Raid entry', points: [
-			'KR requirements from December 23, taken as the same for supports.',
-			`Close: within ${CP_ERROR}% of the CP, as near as the estimate can tell.`,
-			'Item level: only the item level is short. KR is dropping that requirement.'
+			'KR requirements as of December 30, taken as the same for supports.',
+			`Close: within ${CP_ERROR}% of the CP, as near as the estimate can tell.`
 		] },
 		{ part: 'Engravings', points: [
 			'Your equipped stone is your best one.',
@@ -60,20 +60,19 @@
 	];
 </script>
 
-<details class="group w-fit max-w-full rounded-xs border border-amber-400/40 bg-surface-900 text-xs text-surface-200 open:w-full">
-	<summary class="flex h-8 cursor-pointer list-none items-center gap-2.5 px-3 transition select-none hover:bg-surface-800 [&::-webkit-details-marker]:hidden">
-		<span class="font-semibold text-amber-300">Estimate</span>
-		<span>KR rules, CP ±{CP_ERROR}%</span>
-		<span class="flex items-center gap-1 text-surface-400 group-hover:text-surface-100">Assumptions <span aria-hidden="true" class="transition-transform group-open:rotate-90">▸</span></span>
-	</summary>
-	<div class="gap-x-8 border-t border-amber-400/20 px-3 pt-3 sm:columns-2 sm:pb-3 lg:columns-3">
-		{#each ASSUMPTIONS as { part, points } (part)}
-			<section class="mb-3 break-inside-avoid">
-				<h3 class="font-semibold text-surface-100">{part}</h3>
-				<ul class="mt-1 list-disc space-y-1 pl-4 leading-relaxed text-surface-300 marker:text-surface-500">
-					{#each points as point (point)}<li>{point}</li>{/each}
-				</ul>
-			</section>
-		{/each}
+<Part2Fold id="estimate" title="Estimate" note>
+	{#snippet aside()}KR rules, CP ±{CP_ERROR}%{/snippet}
+	<!-- Scrolls inside, so the numbers below stay near the top. -->
+	<div class="-mr-2 max-h-56 overflow-y-auto pr-2 text-xs">
+		<div class="gap-x-8 sm:columns-2 lg:columns-3">
+			{#each ASSUMPTIONS as { part, points } (part)}
+				<section class="mb-3 break-inside-avoid">
+					<h3 class="font-semibold text-surface-100">{part}</h3>
+					<ul class="mt-1 list-disc space-y-1 pl-4 leading-relaxed text-surface-300 marker:text-surface-500">
+						{#each points as point (point)}<li>{point}</li>{/each}
+					</ul>
+				</section>
+			{/each}
+		</div>
 	</div>
-</details>
+</Part2Fold>

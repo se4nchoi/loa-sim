@@ -80,8 +80,8 @@
 	</div>
 {/snippet}
 
-{#snippet gives(slot: InfusionSlot, scroll: Infusion)}
-	<div class="text-surface-400">Infusion phase {scroll.phase}</div>
+{#snippet gives(slot: InfusionSlot, title: string, scroll: Infusion)}
+	<div class="flex flex-wrap items-baseline justify-between gap-x-2"><span class="text-sm font-bold">{title}</span><span class="text-surface-300">Phase <b class="text-lg leading-tight text-surface-50">{scroll.phase}</b></span></div>
 	{#each effects(slot, scroll) as e (e.name)}<div class="flex flex-wrap justify-between gap-x-2 text-accent-200"><span>{e.name}</span><span>{e.values}</span></div>{/each}
 {/snippet}
 
@@ -112,10 +112,10 @@
 				<Part2Side stack label={`${s.name} in part 2`} class="flex items-center gap-2.5">
 					<ItemIcon src={s.result.kind === 'scroll' ? scrollIcon(slot, s.result.grade) : undefined} grade={s.result.kind === 'scroll' ? 6 : undefined} size="size-11" />
 					<div class="min-h-17 min-w-0 flex-1 text-xs tabular-nums">
-						<div class="text-sm font-bold">{label(s.result)}</div>
 						{#if s.result.kind === 'scroll'}
-							{@render gives(slot, scrollInfusion(s.result.grade))}
+							{@render gives(slot, label(s.result), scrollInfusion(s.result.grade))}
 						{:else}
+							<div class="text-sm font-bold">{label(s.result)}</div>
 							<div class="text-surface-400">{s.result.kind === 'silver' ? 'Fewer than two graded effects' : 'Not covered by the published rules'}</div>
 						{/if}
 					</div>
@@ -136,8 +136,7 @@
 				</div>
 				<Part2Side stack label="Bracelet in part 2" class="flex flex-col justify-center text-xs tabular-nums">
 					{#if sigil}
-						<div class="flex flex-wrap items-baseline justify-between gap-x-2"><span class="text-sm font-bold">Sigil scroll, ≈ Grade {sigil}</span><span class="text-surface-400">of 21</span></div>
-						{@render gives('sigil', sigilInfusion(sigil))}
+						{@render gives('sigil', `Sigil scroll, ≈ Grade ${sigil} of 21`, sigilInfusion(sigil))}
 					{:else}
 						<div class="text-sm font-bold">Dismantled</div>
 						<div class="text-surface-400">No imbued effects</div>

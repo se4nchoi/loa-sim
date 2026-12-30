@@ -103,10 +103,13 @@
 						<li class="flex min-w-0 gap-2.5 max-sm:gap-2">
 							<ItemIcon src={part2Icon(loadout, s)} grade={s.piece ? GRADES[s.piece.grade].index : undefined} size="size-10 max-sm:size-9" />
 							<div class="min-w-0 flex-1">
-								<div class="truncate text-xs leading-tight text-surface-300">{s.name}</div>
+								<div class="truncate text-xs leading-tight text-surface-300">{s.name}{#if s.piece}<span class="ml-1.5 text-[11px] text-surface-400">{GRADES[s.piece.grade].label}</span>{/if}</div>
 								{#if s.piece}
 									<div class="text-sm leading-tight font-bold tabular-nums"><span style:color={GRADES[s.piece.grade].color}>{s.piece.itemLevel}</span>{#if typeof s.honing === 'number'}<span class="ml-2">+{s.honing}</span>{/if}</div>
-									<div class="truncate text-[11px] leading-tight text-surface-400">{s.elgic ? `Elgic ${s.elgic}` : GRADES[s.piece.grade].label}{s.piece.grade !== 'sidereal' || s.piece.refine ? ` · Refine ${s.piece.refine}` : ''}</div>
+									<div class="flex flex-wrap items-baseline gap-x-2.5 text-xs text-surface-300 tabular-nums">
+										{#if s.elgic}<span>Elgic <b class="text-lg leading-tight text-surface-50">{s.elgic}</b></span>{/if}
+										{#if s.piece.grade !== 'sidereal' || s.piece.refine}<span>Refine <b class="text-lg leading-tight text-surface-50">{s.piece.refine}</b></span>{/if}
+									</div>
 								{:else}
 									<div class="text-xs text-surface-400">Not in the official table</div>
 								{/if}

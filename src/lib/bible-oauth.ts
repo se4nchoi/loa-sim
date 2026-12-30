@@ -22,13 +22,13 @@ function base64url(bytes: Uint8Array): string {
 	return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/** Sends the player to lostark.bible to sign in; they come back to redirectUri(). */
-export async function startSignIn() {
+/** Sends the player to lostark.bible to sign in; they come back to redirectUri(), which sends them on to `back`, a path on this site. */
+export async function startSignIn(back?: string) {
 	const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
 	const state = base64url(crypto.getRandomValues(new Uint8Array(32)));
 	const challenge = base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
 	const redirect = redirectUri();
-	sessionStorage.setItem(PENDING_KEY, JSON.stringify({ state, verifier, redirect, at: Date.now() }));
+	sessionStorage.setItem(PENDING_KEY, JSON.stringify({ state, verifier, redirect, at: Date.now(), back }));
 	const url = new URL('/oauth/authorize', OAUTH_ORIGIN);
 	url.search = new URLSearchParams({
 		client_id: CLIENT_ID,
@@ -44,16 +44,16 @@ export async function startSignIn() {
 
 /**
  * Finishes a sign-in this app started, if the URL is its callback. Returns false when there's nothing to finish
- * (no callback, or one started elsewhere, e.g. the dev OAuth inspector). Throws a player-readable error otherwise.
+ * (no callback, or one started elsewhere, e.g. the dev OAuth inspector), otherwise where to go on to, if anywhere. Throws a player-readable error otherwise.
  */
-export async function completeSignIn(url: URL): Promise<boolean> {
+export async function completeSignIn(url: URL): Promise<false | { back?: string }> {
 	if (!url.searchParams.has('code') && !url.searchParams.has('error')) return false;
 	const raw = sessionStorage.getItem(PENDING_KEY);
 	if (!raw) return false;
 	sessionStorage.removeItem(PENDING_KEY);
 	// Single-use code: take it out of the address bar whatever happens next.
 	history.replaceState(history.state, '', url.pathname);
-	const pending = JSON.parse(raw) as { state: string; verifier: string; redirect: string; at: number };
+	const pending = JSON.parse(raw) as { state: string; verifier: string; redirect: string; at: number; back?: string };
 	if (
 		url.searchParams.get('state') !== pending.state ||
 		Date.now() - pending.at > PENDING_MAX_AGE_MS ||
@@ -81,7 +81,7 @@ export async function completeSignIn(url: URL): Promise<boolean> {
 	} catch {
 		memoryToken = body.access_token;
 	}
-	return true;
+	return { back: pending.back };
 }
 
 

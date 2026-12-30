@@ -13,7 +13,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { parseCharacterInput, type Region } from '../bible-data';
-	import { bibleToken, cachedRoster, fetchRoster, hiddenRosterKeys, ROSTER_TTL_MS } from '../bible-oauth';
+	import { bibleToken, cachedRoster, fetchRoster, hiddenRosterKeys, ROSTER_TTL_MS, startSignIn } from '../bible-oauth';
 	import { ordered, readOrder } from '../character-order';
 	import { loadCharacter } from '../load-character';
 	import { characterKey, listSavedCharacters } from '../saved-character';
@@ -24,7 +24,7 @@
 	import Part2Side from './Part2Side.svelte';
 	import PillStepper from './PillStepper.svelte';
 	import { addGems, characterGems, fuseGems, gemChanges, loadGemEdits, MAX_CURRENT_GEM, noEdits, noGems, rosterId, rosterMates, saveGemEdits, type RosterGemEdits } from './roster-gems';
-	import { gemLook, MAX_GEM } from './sim';
+	import { GEM_ROWS, gemLook, MAX_GEM } from './sim';
 
 	let { character, onreload, best = $bindable() }: { /** Its key, region first. */ character: string; /** This character was loaded again. */ onreload: () => void; /** The levels in the 11 part 2 slots. */ best: number[] } = $props();
 	/** Never changes: the page mounts anew for each character. */
@@ -57,6 +57,12 @@
 			return { key, name: c.name, region: c.region, gems: loadout ? characterGems(loadout) : null };
 		});
 	});
+	/** Null until the page runs in the browser. */
+	let signedIn = $state<boolean | null>(null);
+	/** The roster button loads these one per click: lostark.bible's developer allows one character per player action. */
+	const missing = $derived(members.filter((m) => !m.gems).sort((a, b) => failed.indexOf(a.key) - failed.indexOf(b.key)));
+	/** Didn't load, latest last: the button offers the others first. */
+	let failed = $state<string[]>([]);
 	const loaded = $derived(members.flatMap((m) => (m.gems ? [{ ...m, gems: m.gems }] : [])));
 	const seen = $derived(addGems(loaded.filter((m) => !edits.off.includes(m.key)).map((m) => m.gems)));
 	/** Never below zero, also when a character whose gems were taken off is left out. */
@@ -78,8 +84,9 @@
 
 	// The signed-in roster's names, when the Characters page hasn't fetched them lately. Gear still loads one character per click.
 	onMount(() => {
+		signedIn = !!bibleToken();
 		const cached = cachedRoster();
-		if (bibleToken() && (!cached || Date.now() - cached.at > ROSTER_TTL_MS)) void fetchRoster().then(() => loads++, () => loads++);
+		if (bibleToken() && (!cached || Date.now() - cached.at > ROSTER_TTL_MS)) void fetchRoster().then(() => loads++, () => { loads++; signedIn = !!bibleToken(); });
 	});
 
 	let name = $state('');
@@ -105,6 +112,7 @@
 		}
 	}
 
+	const cta = 'flex h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-xs bg-accent-700 px-3 text-sm font-semibold text-white transition hover:bg-accent-600';
 	const count = (key: string, on: boolean) => { edits.off = on ? edits.off.filter((k) => k !== key) : [...edits.off, key]; };
 	/** One character per click, like every other load. */
 	async function load(m: { key: string; name: string; region: string }) {
@@ -117,12 +125,24 @@
 			markDone(m.key);
 			if (m.key === character) onreload();
 		} catch (e) {
+			failed = [...failed.filter((key) => key !== m.key), m.key];
 			error = e instanceof Error ? e.message : String(e);
 		} finally {
 			loading = null;
 		}
 	}
 </script>
+
+{#snippet line(name: string, list: { level: number; text: string; color?: string }[], empty: string)}
+	<div class="flex min-h-11 items-center justify-between gap-3 py-1.5">
+		<dt class="shrink-0 text-surface-300">{name}</dt>
+		<dd class="flex flex-wrap justify-end gap-x-2.5 gap-y-1 font-semibold tabular-nums">
+			{#each list as g (g.level)}
+				<span class="flex items-center gap-1 {g.color ?? ''}"><ItemIcon src={iconUrl(gemLook(g.level).icon)} grade={gemLook(g.level).grade} size="size-8" badge={g.level} title={gemLook(g.level).name} />{g.text}</span>
+			{:else}<span class="font-normal text-surface-400">{empty}</span>{/each}
+		</dd>
+	</div>
+{/snippet}
 
 <SimCard title="Roster gems" footnote="T4 gems keep their level, T3 gems lose two. Spares fuse 3 to 1, or 2 to 1 for Lv. 12.">
 	{#snippet actions()}
@@ -132,6 +152,15 @@
 	<div class="grid grid-cols-1 gap-x-7 gap-y-7 @lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
 		<section aria-label="Current gems" class="min-w-0">
 			<h3 class="text-sm font-bold text-surface-300">Current</h3>
+			{#if onSignedIn}
+				{@const next = missing[0]}
+				<button type="button" class="{cta} mt-2 disabled:cursor-default disabled:bg-surface-800 disabled:text-surface-300" disabled={!next || loading !== null} onclick={() => next && load(next)}>
+					<span class="min-w-0 truncate">{!next ? 'Roster loaded' : loading === next.key ? `Loading ${next.name}` : `Load roster: ${next.name}`}</span>
+					<span class="shrink-0 tabular-nums">{members.length - missing.length} / {members.length}</span>
+				</button>
+			{:else if signedIn === false}
+				<button type="button" class="{cta} mt-2 justify-center" onclick={() => startSignIn(location.pathname + location.search)}>Sign in to load your roster</button>
+			{/if}
 			<p class="mt-2 text-xs text-surface-400">Tradeable gems seen in snapshots. Adjust to what you own.</p>
 			<div class="mt-3 grid grid-cols-3 gap-x-1.5 gap-y-3 @lg:grid-cols-2">
 				{#each LEVELS as lv (lv)}
@@ -189,31 +218,21 @@
 		</section>
 		<Part2Side stack label="Part 2 gems">
 			<h3 class="text-sm font-bold text-accent-200">Part 2</h3>
-			<ul class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] justify-items-center gap-1.5">
-				{#each part2.best as lv, i (i)}
-					<li><ItemIcon src={lv ? iconUrl(gemLook(lv).icon) : undefined} grade={lv ? gemLook(lv).grade : undefined} size="size-14" badge={lv || undefined} title={lv ? gemLook(lv).name : 'Empty'} /></li>
-				{/each}
-			</ul>
-			<div class="mt-3 flex justify-between gap-2 text-xs">
-				<span class="text-surface-300">Spare</span>
-				<span class="text-right font-semibold tabular-nums">{#each spare as lv (lv)}<span class="block">Lv. {lv} ×{part2.spare[lv]}</span>{:else}None{/each}</span>
-			</div>
-			{#if boundLevels.length}
-				<div class="mt-2 flex justify-between gap-2 text-xs">
-					<span class="text-surface-300">Bound</span>
-					<span class="text-right font-semibold tabular-nums">{#each boundLevels.filter((lv) => part2.used[lv]) as lv (lv)}<span class="block">Lv. {lv} ×{part2.used[lv]}</span>{:else}Replaced{/each}</span>
-				</div>
-			{/if}
-			{#if changes.length}
-				<div class="mt-3 flex min-h-8 items-center justify-between gap-3 border-t border-neutral-950 pt-3 text-xs">
-					<span class="shrink-0 text-surface-300">Current change</span>
-					<span class="flex flex-wrap justify-end gap-x-2.5 gap-y-1 font-semibold tabular-nums">
-						{#each changes as g (g.level)}
-							<span class="flex items-center gap-1 {g.change > 0 ? 'text-green-400' : 'text-red-400'}"><ItemIcon src={iconUrl(gemLook(g.level).icon)} grade={gemLook(g.level).grade} size="size-8" badge={g.level} title={gemLook(g.level).name} />{g.change > 0 ? '+' : '−'}{Math.abs(g.change)}</span>
+			<!-- Laid out like the simulator's gems. -->
+			<div class="mt-3 flex flex-col items-center gap-2.5">
+				{#each GEM_ROWS as [from, to] (from)}
+					<ul class="flex gap-2.5">
+						{#each part2.best.slice(from, to) as lv, j (j)}
+							<li><ItemIcon src={lv ? iconUrl(gemLook(lv).icon) : undefined} grade={lv ? gemLook(lv).grade : undefined} size="size-14" badge={lv || undefined} title={lv ? gemLook(lv).name : 'Empty'} /></li>
 						{/each}
-					</span>
-				</div>
-			{/if}
+					</ul>
+				{/each}
+			</div>
+			<dl class="mt-4 divide-y divide-neutral-950 border-t border-neutral-950 text-xs">
+				{@render line('Spare', spare.map((level) => ({ level, text: `×${part2.spare[level]}` })), 'None')}
+				{#if boundLevels.length}{@render line('Bound', boundLevels.filter((lv) => part2.used[lv]).map((level) => ({ level, text: `×${part2.used[level]}` })), 'Replaced')}{/if}
+				{@render line('Your changes', changes.map((g) => ({ level: g.level, text: `${g.change > 0 ? '+' : '−'}${Math.abs(g.change)}`, color: g.change > 0 ? 'text-green-400' : 'text-red-400' })), 'None')}
+			</dl>
 		</Part2Side>
 	</div>
 	</div>

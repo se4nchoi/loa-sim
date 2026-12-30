@@ -31,7 +31,8 @@
 		redirectUri = `${location.origin}${location.pathname}`;
 		void run(async () => {
 			// In development this is also the app's sign-in callback (the registered dev redirect URI).
-			if (await completeSignIn(new URL(location.href))) return void goto('/');
+			const done = await completeSignIn(new URL(location.href));
+			if (done) return void goto(done.back ?? '/');
 			token = await exchangeCallback(new URL(location.href));
 			if (token) {
 				await request('/api/oauth/user');

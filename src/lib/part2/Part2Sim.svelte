@@ -16,7 +16,7 @@
 	import { emptyInfusion, INFUSION_CHOICES, infusionsOf, infusionValue, KR_AVERAGE, MAX_PHASE, scrollInfusions, type Infusion, type InfusionSlot } from './scrolls';
 	import SetAll from './SetAll.svelte';
 	import {
-		canRefine, gemLook, grownGems, grownSlots, MAX_GEM, MAX_HONING, MAX_REFINE,
+		canRefine, GEM_ROWS, gemLook, grownGems, grownSlots, MAX_GEM, MAX_HONING, MAX_REFINE,
 		NEW_GRADES, newGrades, SPECIAL_BONUSES, startSlots, type NewGrade, type Part2Build
 	} from './sim';
 	import { ACCESSORIES, bumpAll, EQUIPMENT, grow, infuse, maxSection, raiseGrade, resetSection, setGrade, setRefineLines, setSpecial, type Part2Delta, type SectionId } from './steps';
@@ -72,7 +72,6 @@
 		run: () => { for (const id of ACCESSORIES) infuse(build, role, id, (x) => { x.lines = x.lines.map((line) => ({ effect: line?.effect ?? 'power', roll })); }); }
 	}));
 
-	const GEM_ROWS = [[0, 4], [4, 7], [7, 11]] as const;
 	const gemLevels = $derived(grownGems(build, gems));
 	const setGems = (level: (now: number) => number) => { for (const [i, now] of gemLevels.entries()) grow(build.growth.gems, i, Math.min(MAX_GEM, level(now)) - (gems[i] ?? 0)); };
 	const label = 'text-[11px] text-surface-400';

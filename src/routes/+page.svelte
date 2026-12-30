@@ -12,6 +12,7 @@
 	import { className } from '$lib/upgrade-planner/class-names';
 	import { loadCharacter } from '$lib/load-character';
 	import { trackCharacterLoad } from '$lib/stats';
+	import { goto } from '$app/navigation';
 	import { getContext, onMount } from 'svelte';
 	import SiteNews from '$lib/SiteNews.svelte';
 	import SiteNewsStrip from '$lib/SiteNewsStrip.svelte';
@@ -88,7 +89,8 @@
 			/* default */
 		}
 		try {
-			await completeSignIn(new URL(location.href)); // the production callback lands here
+			const done = await completeSignIn(new URL(location.href)); // the production callback lands here
+			if (done && done.back) return void goto(done.back, { replaceState: true });
 		} catch (e) {
 			rosterError = e instanceof Error ? e.message : String(e);
 		}
@@ -366,7 +368,7 @@
 			</div>
 		{:else if !signedIn}
 			<div class="flex flex-row flex-wrap items-center gap-3 px-3 py-3">
-				<button type="button" class={primary} onclick={startSignIn}>Sign in with lostark.bible</button>
+				<button type="button" class={primary} onclick={() => startSignIn()}>Sign in with lostark.bible</button>
 				<span class="text-xs text-surface-400">Lists your characters to load in one click.</span>
 			</div>
 		{:else if roster?.length === 0}

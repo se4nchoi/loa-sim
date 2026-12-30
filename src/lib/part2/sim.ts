@@ -11,6 +11,8 @@ export const MAX_HONING = 25;
 export const MAX_ADVANCED = 40;
 export const MAX_BOOKS = 4;
 export const GEM_SLOTS = 11;
+/** The game's gem window: 4, 3 and 4 in a row. */
+export const GEM_ROWS = [[0, 4], [4, 7], [7, 11]] as const;
 /** 11 and 12 are Radiant. */
 export const MAX_GEM = 12;
 export const MAX_REFINE = 5;

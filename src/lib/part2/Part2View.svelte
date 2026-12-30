@@ -13,7 +13,8 @@
 	import { convertLoadout, convertSlots, roleOf } from './convert';
 	import { part2Cp } from './cp';
 	import EstimateNote from './EstimateNote.svelte';
-	import Part2Cp from './Part2Cp.svelte';
+	import CpSourceButton from './CpSourceButton.svelte';
+	import Part2CpDialog from './Part2CpDialog.svelte';
 	import Part2Engravings from './Part2Engravings.svelte';
 	import Part2Equipment from './Part2Equipment.svelte';
 	import Part2Next from './Part2Next.svelte';
@@ -111,6 +112,7 @@
 	}
 	const resetSim = (section?: SectionId) => { for (const { id } of SECTIONS) if (!section || id === section) resetSection(build, base, id); };
 
+	let sourcesOpen = $state(false);
 	/** Phones: Next Upgrades sits in a drawer under the CP bar. */
 	let drawerOpen = $state(false), drawerTop = $state(0), wide = $state(true);
 	/** Where the cards' headers stick: under the site header and the phone bar. */
@@ -154,7 +156,7 @@
 
 {#snippet summary()}
 	<Part2Summary current={{ itemLevel: now, cp: cpNow ?? null }} converted={{ itemLevel: averageItemLevel(slots), cp: convertedCp }} simulated={{ itemLevel: then, cp: cpThen }}
-		{sections} support={role === 'support'} canUndo={past.length > 0} canRedo={future.length > 0} onundo={undo} onredo={redo} onreset={resetSim} />
+		{sections} support={role === 'support'} canUndo={past.length > 0} canRedo={future.length > 0} onundo={undo} onredo={redo} onreset={resetSim} onsources={() => (sourcesOpen = true)} />
 {/snippet}
 {#snippet jump(pad: string)}
 	{@const icon = 'h-7 w-9 shrink-0 cursor-pointer rounded-xs border border-surface-700 bg-surface-800 text-sm font-semibold text-surface-200 transition hover:bg-surface-700 hover:text-surface-50 disabled:pointer-events-none disabled:opacity-40'}
@@ -170,8 +172,9 @@
 	</div>
 {/snippet}
 
+{#if sourcesOpen && 'cp' in cp}<Part2CpDialog {cp} support={role === 'support'} onclose={() => (sourcesOpen = false)} />{/if}
+
 <EstimateNote />
-<Part2Raids cp={cpThen} itemLevel={then} />
 {#if simulating && 'missing' in cp}<p class="mt-3 text-sm text-yellow-400">No CP estimate: {cp.missing}</p>{/if}
 
 <!-- Stays in view while editing; the cards' own sticky headers stop below it. Its page-colored backing hides what scrolls past. -->
@@ -192,6 +195,7 @@
 			<span aria-hidden="true" class="text-surface-500">→</span>
 			{#if 'cp' in cp}
 				<span class="text-xl font-bold max-sm:text-lg {cpColor}" title="Part 2">≈{Math.round(cp.cp).toLocaleString('en-US')}</span>
+				<CpSourceButton onclick={() => (sourcesOpen = true)} />
 				{#if Math.abs(cpGain) >= 0.5}<span class="ml-auto text-sm font-semibold {cpGain > 0 ? 'text-green-400' : 'text-red-400'}" title="From your changes">{cpGain > 0 ? '+' : ''}{Math.round(cpGain).toLocaleString('en-US')}</span>{/if}
 			{:else}
 				<span class="text-xl font-bold max-sm:text-lg" title={cp.missing}>–</span>
@@ -200,7 +204,7 @@
 	</dl>
 </div>
 
-<div class="mb-4"><Part2Cp {cp} /></div>
+<Part2Raids cp={cpThen} class="mb-4" />
 {/if}
 
 {#if simulating}
@@ -208,11 +212,11 @@
 	<MobileSummaryBar estimate current={convertedCp} simulated={cpThen} support={role === 'support'} nav={jump}>{@render summary()}</MobileSummaryBar>
 	<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
 		<div class="grid min-w-0 grid-cols-1 gap-4">
+			<Part2Raids cp={cpThen} />
 			<Part2Sim {loadout} bind:build {base} {gems} {sections} preview={previewBuild} />
 			{#if cores.length}
 				<section id="part2-arkgrid" aria-label="Ark Grid" class="min-w-0 scroll-mt-(--sim-sticky-top)"><SimArkGrid bind:sim={() => gridSim, () => {}} base={{ ...sim, arkGrid: base.arkGrid }} {cores} {loadout} {preview} delta={sections.arkGrid} score={gridScore} /></section>
 			{/if}
-			<Part2Cp {cp} />
 		</div>
 		<!-- The totals stay in view; the list below them scrolls on short screens. -->
 		<div class="flex flex-col gap-4 max-lg:hidden lg:sticky lg:top-16 lg:h-[calc(100vh-5rem)]">
