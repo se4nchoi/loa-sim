@@ -21,7 +21,7 @@ Usage collection and `/api/stats` use the Cloudflare D1 database bound as `STATS
 
 Apply schema changes with `npx wrangler d1 migrations apply STATS_DB --remote` (files in `migrations/d1`), **before** deploying code that needs them: without `0003_batched_writes.sql`, stats are neither saved nor shown.
 
-The browser sends actions together: five seconds after the first one, or at once when the tab is hidden. Each request costs one read for retries, then one D1 transaction with two rows: the address limiter and `loa_stats_pending`, where one row collects every event of a UTC minute. The first request after 01:00 UTC adds the finished days to the daily counters and character days, then deletes their minutes; it is one transaction, so nothing is counted twice, and if it fails the next request tries again. `/api/stats` reads the counters plus the minutes not added yet, so today is always included. An event is counted once per ID, also when a retry crosses midnight.
+The browser sends actions together: five seconds after the first one, or at once when the tab is hidden. Each request costs one read for retries, then one D1 transaction with two rows: the address limiter and `loa_stats_pending`, where one row collects every event of a UTC minute. The first request after 01:00 UTC adds the finished days to the daily counters and character days, then deletes their minutes; it is one transaction, so nothing is counted twice, and if it fails the next request tries again. `/api/stats` reads the counters plus the minutes not added yet, so today is always included. An event is counted once per ID until its day is added to the counters; a retry after that would count again.
 
 Only bounded counter dimensions, hashed character identifiers and hashed event IDs are stored; raw character names and addresses are not. Event IDs go with the daily total. Limiter buckets go at the same time. Daily counters and character hashes remain for reporting. `loa_stats_events` holds the detailed observations saved before this change; nothing reads them and they expire after 90 days.
 
@@ -31,7 +31,7 @@ D1's free plan allows 100k rows written per day, and every index entry and delet
 
 - `part2:cp:<dealer|support>:<range>`: estimated CP after the transfer, without the player's edits. Once per character per page visit.
 - `part2:raid:<raid>:<difficulty|None>`: the highest difficulty that estimate opens in each raid. "Close" doesn't count as open.
-- `part2:action:<action>`: transfer_edit, roster_gems, cp_sources, sim_edit, next_upgrade, max. Each once per page visit.
+- `part2:action:<action>`: transfer_edit, roster_gems, cp_sources, sim_edit, next_upgrade, max (the Simulator's cards). Each once per page visit.
 
 ### Neon to D1 copy (2026-11-16)
 

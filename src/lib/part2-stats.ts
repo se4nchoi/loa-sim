@@ -9,7 +9,7 @@ export const PART2_CP_BUCKETS = [
 /** Each counted once per page visit. */
 export const PART2_ACTIONS = [
 	['transfer_edit', 'Changed gear on Transfer'], ['roster_gems', 'Loaded roster gems'], ['cp_sources', 'Opened CP by source'],
-	['sim_edit', 'Changed the Simulator'], ['next_upgrade', 'Used Next Upgrades'], ['max', 'Used Max']
+	['sim_edit', 'Changed the Simulator'], ['next_upgrade', 'Used Next Upgrades'], ['max', 'Used Max in the Simulator']
 ] as const;
 export type Part2CpBucket = typeof PART2_CP_BUCKETS[number][0];
 export type Part2Action = typeof PART2_ACTIONS[number][0];

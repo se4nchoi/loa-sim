@@ -24,6 +24,17 @@ describe('stats delivery', () => {
 		expect(send.mock.calls[1][1].body).toBe(first);
 	});
 
+	it('sends everything at once when the tab is left, also while a request is running', async () => {
+		const send = vi.fn(async () => { await new Promise(r => setTimeout(r, 50)); return new Response(null, {status: 204}); });
+		const queue = createStatsQueue(send);
+		for (let i = 0; i < 20; i++) queue.enqueue({event: 'budget_opened'});
+		void queue.flush();
+		for (let i = 0; i < 20; i++) queue.enqueue({event: 'budget_opened'});
+		void queue.flush(true);
+		await vi.advanceTimersByTimeAsync(200);
+		expect(send).toHaveBeenCalledTimes(3);
+	});
+
 	it('drops permanent failures and bounds queued traffic', async () => {
 		const send = vi.fn().mockResolvedValue(new Response(null, {status: 400}));
 		const queue = createStatsQueue(send);
