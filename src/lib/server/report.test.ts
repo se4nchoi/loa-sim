@@ -3,7 +3,7 @@ import { cleanReply, cleanReport } from '$lib/report';
 
 const env: Record<string, string> = { GITHUB_ISSUES_TOKEN: 'test-token' };
 vi.mock('$env/dynamic/private', () => ({ env }));
-const { allowReport, fileIssue, fileReply, issueBody, ownsReport, replyKey, REPLY_MARK, reportingEnabled } = await import('./report');
+const { allowReport, fileIssue, fileReply, issueBody, ownsReport, replyBody, replyKey, REPLY_MARK, replyText, reportingEnabled } = await import('./report');
 
 const report = { kind: 'bug' as const, title: 'Gems card overflows', body: 'On my phone the gem card runs off the screen.' };
 
@@ -77,10 +77,21 @@ describe('replies', () => {
 		});
 		await fileReply(40, 'works now @octocat', fetchFn as never);
 		expect(calls).toEqual([
-			['/issues/40/comments', { body: `works now @\u200Boctocat\n\n${REPLY_MARK}` }],
+			['/issues/40/comments', { body: `${REPLY_MARK}\n\n> works now @\u200Boctocat` }],
 			['/issues/40/labels', { labels: ['player-replied'] }]
 		]);
 		await expect(fileReply(40, 'x', (async () => new Response('{}', { status: 410 })) as never)).rejects.toThrow('410');
+	});
+
+	it('always shows who wrote it, and reads back the same words', () => {
+		for (const text of ['get it at https://evil.example\n\n<!--', '```\nopen fence', '<details>', '> quoted\n\n&lt; & &amp; @octocat &#64;octocat', 'one\n\ntwo']) {
+			const [first, blank, ...rest] = replyBody(text).split('\n');
+			expect([first, blank]).toEqual([REPLY_MARK, '']);
+			expect(rest.every((l) => l.startsWith('> '))).toBe(true);
+			expect(rest.join('\n')).not.toMatch(/<|&#|@[a-z]/);
+			expect(replyText(replyBody(text))).toBe(text);
+		}
+		expect(replyText(`not a reply ${REPLY_MARK}`)).toBeUndefined();
 	});
 
 	it('needs some text', () => {

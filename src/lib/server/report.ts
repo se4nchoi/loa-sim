@@ -91,8 +91,20 @@ export function ownsReport(n: number, key: unknown): boolean {
 	return given.length === real.length && timingSafeEqual(given, real);
 }
 
-/** Ends a player's reply on GitHub: comments go out under the site's account, which is the developer's. */
-export const REPLY_MARK = '_Reply from the player, sent from loa-sim._';
+/** Opens a player's reply on GitHub: comments go out under the site's account, which is the developer's. */
+export const REPLY_MARK = '**Reply from the player**, sent from loa-sim:';
+/**
+ * The mark comes first and the player's words are quoted, with HTML escaped: an open comment tag or code fence in them
+ * could otherwise hide who wrote it.
+ */
+export const replyBody = (text: string) =>
+	`${REPLY_MARK}\n\n${noMentions(text.replace(/&/g, '&amp;').replace(/</g, '&lt;')).split(/\r?\n/).map((l) => `> ${l}`).join('\n')}`;
+/** The player's words from such a comment; undefined for any other. */
+export function replyText(body: string | undefined): string | undefined {
+	if (!body?.startsWith(REPLY_MARK)) return undefined;
+	return body.slice(REPLY_MARK.length).trim().split(/\r?\n/).map((l) => l.replace(/^> ?/, '')).join('\n')
+		.replace(/@\u200B/g, '@').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+}
 /** On reports a player replied to: GitHub doesn't notify the developer of comments from their own account. */
 export const REPLY_LABEL = 'player-replied';
 
@@ -111,7 +123,7 @@ const github = (path: string, body: unknown, fetchFn: typeof fetch) =>
 
 /** Posts a player's reply on their report. */
 export async function fileReply(n: number, body: string, fetchFn: typeof fetch): Promise<void> {
-	const res = await github(`/issues/${n}/comments`, { body: `${noMentions(body)}\n\n${REPLY_MARK}` }, fetchFn);
+	const res = await github(`/issues/${n}/comments`, { body: replyBody(body) }, fetchFn);
 	if (!res.ok) throw new Error(`GitHub returned ${res.status}`);
 	// The reply is up either way.
 	await github(`/issues/${n}/labels`, { labels: [REPLY_LABEL] }, fetchFn).catch(() => null);

@@ -15,10 +15,34 @@ function read(): Record<string, string> {
 
 export const reportKey = (n: number): string | undefined => read()[n];
 
-export function keepReportKey(n: number, key: string) {
+/** False when the browser can't keep it: no replying to that report then. */
+export function keepReportKey(n: number, key: string): boolean {
 	try {
 		localStorage.setItem(KEY, JSON.stringify({ ...read(), [n]: key }));
+		return true;
 	} catch {
-		/* storage full or blocked: no replying to this one */
+		return false;
+	}
+}
+
+const SENT = 'loa-sim:report-replies';
+export interface SentReply { n: number; at: string; text: string }
+
+/** Replies sent in this visit: a report's page can be a cached copy without them for a few minutes. */
+export function sentReplies(n: number): SentReply[] {
+	try {
+		const v = JSON.parse(sessionStorage.getItem(SENT) ?? '[]');
+		return Array.isArray(v) ? v.filter((r) => storedRecord(r) && r.n === n && typeof r.at === 'string' && typeof r.text === 'string') : [];
+	} catch {
+		return [];
+	}
+}
+
+export function keepSentReply(reply: SentReply) {
+	try {
+		const v = JSON.parse(sessionStorage.getItem(SENT) ?? '[]');
+		sessionStorage.setItem(SENT, JSON.stringify([...(Array.isArray(v) ? v : []), reply].slice(-20)));
+	} catch {
+		/* shown until the page is left */
 	}
 }

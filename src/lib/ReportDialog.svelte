@@ -33,6 +33,7 @@
 	let error = $state<string | null>(null);
 	/** Set once sent: the new issue's link. */
 	let sentUrl = $state<string | null>(null);
+	let canReply = $state(false);
 
 	/** Whose snapshots go with the report. */
 	const about = $derived(kind === 'feature' ? undefined : typedCharacter(character, saved));
@@ -61,7 +62,7 @@
 			});
 			const out = await res.json().catch(() => null);
 			if (!res.ok) throw new Error(out?.message ?? `Sending failed (${res.status})`);
-			if (out?.number && out.key) keepReportKey(out.number, out.key);
+			canReply = !!out?.number && !!out.key && keepReportKey(out.number, out.key);
 			sentUrl = out?.url ?? null;
 			if (!sentUrl) sentUrl = '';
 		} catch (err) {
@@ -105,7 +106,7 @@
 		{#if sentUrl !== null}
 			<div class="flex flex-col items-start gap-3 p-4 text-sm">
 				<p class="font-semibold text-green-400">Thanks, it's sent!</p>
-				<p class="text-surface-300">Replies show up on its page, and you can answer them there from this browser.</p>
+				<p class="text-surface-300">Replies show up on its page{canReply ? ', and you can answer them there from this browser' : ''}.</p>
 				<div class="flex flex-row gap-2">
 					{#if sentUrl}<a class={btnAccent} href={sentUrl} onclick={() => dialog.close()}>View it</a>{/if}
 					<button type="button" class={btn} onclick={() => dialog.close()}>Done</button>

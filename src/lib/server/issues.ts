@@ -7,7 +7,7 @@
 
 import { env } from '$env/dynamic/private';
 import { REPORT_KINDS } from '$lib/report';
-import { REPLY_MARK } from './report';
+import { replyText } from './report';
 import { PLAYER_NAME, type ReportDetail, type ReportEvent, type ReportStatus, type ReportSummary } from '$lib/reports';
 
 const TTL_MS = 60 * 1000;
@@ -128,7 +128,7 @@ export function detail(i: GhIssue, events: GhEvent[]): ReportDetail {
 		const by = who(e.actor ?? e.user);
 		const dev = (e.actor ?? e.user)?.login === owner();
 		// Only the site's account can post one, so nobody else can sign as the player.
-		const reply = dev && e.event === 'commented' && e.body?.trimEnd().endsWith(REPLY_MARK) ? e.body.trimEnd().slice(0, -REPLY_MARK.length).trim() : undefined;
+		const reply = dev && e.event === 'commented' ? replyText(e.body) : undefined;
 		if (reply !== undefined) timeline.push({ kind: 'comment', by: PLAYER_NAME, dev: false, at, text: reply });
 		else if (e.event === 'commented') timeline.push({ kind: 'comment', by, dev, at, html: e.body_html ?? '' });
 		else if (e.event === 'assigned') timeline.push({ kind: 'assigned', by, dev, at });
