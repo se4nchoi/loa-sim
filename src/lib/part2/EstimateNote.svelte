@@ -46,7 +46,7 @@
 		{ part: 'Sigil Magick Infusion Scroll', points: [
 			'Your equipped bracelet is your best one.',
 			'KR published which bracelet effects count most, not their points.',
-			`The grade is fitted to bracelets KR players posted, usually within ${SIGIL_ERROR} grades (about 2% CP).`,
+			`The grade is fitted to 43 bracelets KR players posted, usually within ${SIGIL_ERROR} grades (about 2% CP).`,
 			'No scroll fills the new Bracelet and Halidom slots.'
 		] },
 		{ part: 'KR average Magick Infusion', points: [

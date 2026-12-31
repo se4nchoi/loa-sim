@@ -55,7 +55,7 @@ export interface PickOption {
 }
 
 /** lostark.bible's roll colors for accessory lines (high / mid / low), plus grey for lines with no DPS value. */
-export const ROLL_COLORS = { high: '#EA6811', mid: '#DF18E3', low: '#1260EB', none: '#575757' } as const;
+export const ROLL_COLORS = { high: '#EA6811', mid: '#DF18E3', low: '#1260EB', normal: '#2F8F3E', none: '#575757' } as const;
 
 /** Stat-name accents; roll values keep their own grade colors. */
 export const statNameColor = (name: string) => /boss damage|ally\s+(?:atk\.?|attack)\s*(?:enh|power)/i.test(name) ? '#f87171'

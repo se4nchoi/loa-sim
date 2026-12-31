@@ -29,6 +29,13 @@ describe('bracelet lines', () => {
 	it('puts each line in its published tier', () => {
 		expect(rows('dps', [[2, 15, 86], [4, 605100173, 0], [3, 11043, 5], [3, 11061, 5], [2, 76, 680], [2, 11, 12000]]).map((r) => r.tier)).toEqual(['2+', '2', '1', '4', '2', '5']);
 	});
+	it('bands a stat’s roll as the game colors it', () => {
+		const rolls = (index: number, ...values: number[]) => rows('dps', values.map((v) => [2, index, v])).map((r) => r.roll);
+		expect(rolls(18, 61, 84, 85, 86, 102, 103, 119, 120)).toEqual(['normal', 'normal', 'low', 'low', 'low', 'mid', 'mid', 'high']);
+		expect(rolls(11, 10497, 13000, 15999, 16000)).toEqual(['normal', 'low', 'mid', 'high']);
+		const crit = { type: 2, index: 15, value: 86, fixed: true };
+		for (const roll of ['high', 'mid', 'low', 'normal'] as const) expect(braceletRow(withRoll(crit, roll), 'dps').roll).toBe(roll);
+	});
 	it('uses the support list for supports', () => {
 		const list = rows('support', [[3, 11081, 5], [54, 0, 400], [3, 11123, 5], [2, 15, 90]]);
 		expect(list.map((r) => r.tier)).toEqual(['1', '2', '3+', null]);
@@ -64,6 +71,21 @@ describe('Sigil scroll', () => {
 		const low = best.map((s) => withRoll(s, 'low'));
 		expect(low.map((s) => braceletRow(s, 'dps').roll)).toEqual(Array(5).fill('low'));
 		expect(sigilGrade(low, 'dps')).toBeGreaterThan(sigilGrade(best, 'dps')!);
+	});
+	// Screenshots KR players posted after the 2026-12-23 update of a bracelet and its grade. "1h" is a high tier 1 effect, a number a stat.
+	it.each([
+		['dps', 7, 'c108 w117 2m 1m 1h'], ['dps', 4, 's118 w106 1m 1h 1l'], ['dps', 13, 's107 1h 1h 2m'], ['dps', 9, 's113 w92 1h 2h 2h'],
+		['dps', 8, 'w87 s105 1l 1l 1l'], ['dps', 8, 'c92 s115 2l 1h 1h'], ['dps', 9, 'm10497 s95 1m 1h 1m'], ['dps', 7, 'c98 w118 2h 1h 1m'],
+		['dps', 10, 'c67 s110 1h 1h 3h'], ['dps', 11, 's89 c93 1l 2l 1h'], ['dps', 21, 's83 m12928 1h 3m 3m'],
+		['support', 1, 'w74 s68 1h 1h 1h'], ['support', 11, 's75 w83 1h 1h'], ['support', 15, '1l 1m 1h']
+	] as const)('is close to a %s’s grade %i for %s', (role, grade, text) => {
+		const stats = text.split(' ').map((t) => {
+			const stat = { c: 15, s: 16, w: 18, m: 11 }[t[0]];
+			if (stat) return line(2, stat, +t.slice(1), true);
+			const roll = 'hml'.indexOf(t[1]) + 1;
+			return t[0] === '1' ? line(3, (role === 'dps' ? 11010 : 11060) + roll) : t[0] === '2' ? line(4, 605100130 + roll) : line(3, 11110 + roll);
+		});
+		expect(Math.abs(sigilGrade(stats, role)! - grade)).toBeLessThanOrEqual(1);
 	});
 	it('takes a support’s better side', () => {
 		expect(sigilGrade(best, 'support')).toBe(1);
