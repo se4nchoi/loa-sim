@@ -79,6 +79,10 @@ export function fuseGems(gems: GemCounts, bound: GemCounts = noGems()): { best: 
 	return { best: [...best, ...Array<number>(GEM_SLOTS - best.length).fill(0)], spare, used: usedIn(best) };
 }
 
+/** Which of the `best` slots hold one of the character's bound gems: the last ones of their level. */
+export const boundSlots = (best: readonly number[], used: GemCounts): boolean[] =>
+	best.map((level, i) => level > 0 && best.slice(i + 1).filter((x) => x === level).length < used[level]);
+
 /** What changed per level, highest first; empty when nothing did. */
 export const gemChanges = (before: GemCounts, after: GemCounts) =>
 	after.map((n, level) => ({ level, change: n - before[level] })).filter((x) => x.level > 0 && x.change !== 0).reverse();
