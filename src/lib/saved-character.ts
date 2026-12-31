@@ -192,6 +192,16 @@ export function setSnapshot(key: string, id: string): SavedCharacter | null {
 	return entry;
 }
 
+/** Simulates the chosen snapshot scored as the other role (as-role.ts), until another is picked or the character is loaded again. */
+export function setForced(key: string, loadout: Loadout): SavedCharacter | null {
+	const list = read();
+	const entry = list.find((c) => characterKey(c) === key.toLowerCase());
+	if (!entry) return null;
+	entry.loadout = loadout;
+	write(list);
+	return entry;
+}
+
 /** Erases a kept snapshot; if it was being simulated, the character goes back to its chosen bible loadout. */
 export function eraseSnapshot(key: string, id: string): SavedCharacter | null {
 	removeSnapshot(key.toLowerCase(), id);

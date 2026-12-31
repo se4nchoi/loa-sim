@@ -12,7 +12,7 @@
 import { initSimState, optionLevel, simCoreInfo, simCorePoints, type SimCore } from '../upgrade-planner/simulate';
 import { astrogemTotals, coreStates } from '../upgrade-planner/upgrades';
 import type { Loadout } from '../upgrade-planner/types';
-import { roleOf, type AccessoryRole, type Part2SlotId } from './convert';
+import { SUPPORT_ENGRAVINGS, roleOf, type AccessoryRole, type Part2SlotId } from './convert';
 import { refineLines, refineValue } from './refine';
 import { infusionsOf, infusionValue, isArtifact, type Infusion, type InfusionSlot } from './scrolls';
 import { GEM_SLOTS, grownEngravings, grownGems, grownSlots, MAX_BOOKS, MAX_ENGRAVING_SLOT, type Part2Build } from './sim';
@@ -135,6 +135,7 @@ export function part2Cp(l: Loadout, build: Part2Build, gems: readonly number[]):
 	for (const e of grownEngravings(build)) {
 		const books = e.books / MAX_BOOKS, slot = e.slot / MAX_ENGRAVING_SLOT;
 		if (support) {
+			if (!SUPPORT_ENGRAVINGS.has(e.id)) { gaps.push(`Without ${e.name}`); continue; }
 			engravings += SUPPORT_ENGRAVING.none + SUPPORT_ENGRAVING.books * books;
 			stone += SUPPORT_ENGRAVING.slot * slot;
 			continue;

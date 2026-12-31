@@ -8,8 +8,9 @@
 	import { loadCharacter } from '$lib/load-character';
 	import Part2View from '$lib/part2/Part2View.svelte';
 	import SnapshotPicker from '$lib/character/SnapshotPicker.svelte';
-	import { bringsNewGear, characterKey, eraseSnapshot, knownGear, loadSavedCharacter, olderSnapshots, rememberViewed, setLoadoutKind, setSnapshot } from '$lib/saved-character';
+	import { bringsNewGear, characterKey, eraseSnapshot, knownGear, loadSavedCharacter, olderSnapshots, rememberViewed, setForced, setLoadoutKind, setSnapshot } from '$lib/saved-character';
 	import type { Snapshot } from '$lib/snapshot-history';
+	import { asRole } from '$lib/upgrade-planner/as-role';
 	import { track } from '$lib/stats';
 	import { className } from '$lib/upgrade-planner/class-names';
 
@@ -121,7 +122,8 @@
 		</div>
 		{#key characterKey(saved)}
 			<SnapshotPicker loadouts={saved.loadouts} loadoutKind={saved.loadoutKind} snapshotId={saved.snapshotId} {older} {onerase} {onreload}
-				onloadout={(kind) => change((key) => setLoadoutKind(key, kind))} onsnapshot={(id) => change((key) => setSnapshot(key, id))} />
+				onloadout={(kind) => change((key) => setLoadoutKind(key, kind))} onsnapshot={(id) => change((key) => setSnapshot(key, id))}
+				forced={saved.loadout?.forced && saved.loadout} onforce={(support) => change((key) => setForced(key, asRole(saved.loadout!, support)))} />
 		{/key}
 	</div>
 	{#if saved.loadout}

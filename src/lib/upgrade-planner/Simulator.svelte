@@ -222,6 +222,8 @@
 	});
 	const startingScore = $derived(simulationBaseline(loadout, baseline.cp));
 	const current = $derived(startingScore.cp);
+	/** Left out of the site's stats: the score isn't this gear's in-game one. */
+	const unusual = $derived(startingScore.mismatch || !!loadout.forced);
 	// A consistent snapshot keeps its in-game score; inconsistent gear uses its calculated baseline.
 	const simulated = $derived(current * (result.cp / baseline.cp));
 	const plannerCp = $derived(current * (simulate(loadout, plannerState, base).cp / baseline.cp));
@@ -229,8 +231,8 @@
 	$effect(() => {
 		const c=insightCohort(loadout.classId,characterKey,loadout.itemLevel,loadout.battlePoint.isSupport);
 		planStats = { state: calculated, baselineCp: current, targetCp: simulated,
-			targetIlvl: itemLevel(calculated), consistent: !startingScore.mismatch && !arkGridOverWillpower(calculated.arkGrid),
-			exclusion: startingScore.mismatch ? 'baseline-mismatch' : arkGridOverWillpower(calculated.arkGrid) ? 'over-willpower' : undefined,
+			targetIlvl: itemLevel(calculated), consistent: !unusual && !arkGridOverWillpower(calculated.arkGrid),
+			exclusion: unusual ? 'baseline-mismatch' : arkGridOverWillpower(calculated.arkGrid) ? 'over-willpower' : undefined,
 			support: loadout.battlePoint.isSupport,base,startIlvl:loadout.itemLevel,contributions:sections,classId:c?.classId,region:c?.region };
 	});
 
@@ -258,7 +260,7 @@
 	// Dealer or support battle point tables, for the cards (which lines / options / effects score).
 	setContext('loa-sim:role', () => roleOf(loadout));
 	const sampledOpportunities = new WeakMap<Loadout,Set<string>>();
-	const skipReason = ():SkipReason|undefined => startingScore.mismatch ? 'baseline-mismatch'
+	const skipReason = ():SkipReason|undefined => unusual ? 'baseline-mismatch'
 		: arkGridOverWillpower(calculated.arkGrid) ? 'over-willpower'
 		: JSON.stringify(calculated)!==JSON.stringify(snapshot()) ? 'unsettled'
 		: cohortSkipReason(loadout.classId,characterKey,loadout.itemLevel);

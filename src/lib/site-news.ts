@@ -19,7 +19,8 @@ export const UPDATES: SiteUpdate[] = [
 		kind: 'new',
 		title: 'DPS/Support switch',
 		points: [
-			'Support classes can switch between their DPS and support builds beside the snapshot menu',
+			'Support classes can switch between DPS and support beside the snapshot menu',
+			'Without a snapshot for that role, your current gear is scored as it',
 			'The other role’s raid snapshot is kept too, when lostark.bible lists one',
 			'Engravings can be changed on the Part 2 Transfer tab'
 		]

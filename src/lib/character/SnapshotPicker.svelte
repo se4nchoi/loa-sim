@@ -6,7 +6,7 @@
 	import MenuPicker from '$lib/upgrade-planner/sim/MenuPicker.svelte';
 	import type { Loadout } from '$lib/upgrade-planner/types';
 
-	let { loadouts, loadoutKind, onloadout, older, snapshotId, onsnapshot, onerase, onreload, edited = false, pending = $bindable(null) }: {
+	let { loadouts, loadoutKind, onloadout, older, snapshotId, onsnapshot, onerase, onreload, forced, onforce, edited = false, pending = $bindable(null) }: {
 		/** bible's estimated raid loadout and latest raid snapshot, to switch between when both exist. */
 		loadouts?: Partial<Record<LoadoutKind, Loadout>>;
 		loadoutKind?: LoadoutKind;
@@ -20,6 +20,10 @@
 		onerase?: (id: string) => void;
 		/** Reloads the character from lostark.bible; resolves whether that brought a snapshot this browser didn't have. */
 		onreload?: () => Promise<boolean>;
+		/** The loadout on screen when it's the chosen snapshot scored as the other role. */
+		forced?: Loadout;
+		/** Scores the chosen snapshot as this role, for one without a snapshot of its own. */
+		onforce: (support: boolean) => void;
 		/** Simulated changes a reload would discard. */
 		edited?: boolean;
 		/** The choice being switched to, until it's drawn. */
@@ -108,28 +112,30 @@
 	 */
 	function pickMenu(v: string) {
 		pending = v;
-		requestAnimationFrame(() =>
-			setTimeout(() => {
-				pending = null;
-				if (v.startsWith('snap:')) onsnapshot(v.slice(5));
-				else onloadout(v as LoadoutKind);
-			})
-		);
+		afterDraw(() => {
+			if (v.startsWith('snap:')) onsnapshot(v.slice(5));
+			else onloadout(v as LoadoutKind);
+		});
 	}
-	const shownPick = $derived(menu.find((o) => o.value === (pending ?? menuValue)));
+	const afterDraw = (act: () => void) => requestAnimationFrame(() => setTimeout(() => { pending = null; act(); }));
+	/** `pending` while a role is forced. */
+	const FORCING = 'forcing';
+	const shownPick = $derived(menu.find((o) => o.value === (pending === null || pending === FORCING ? menuValue : pending)));
 
 	const ROLES = [{ support: false, label: 'DPS', color: 'text-red-400' }, { support: true, label: 'Support', color: 'text-green-400' }];
 	const switchable = $derived([...Object.values(loadouts ?? {}), ...older.map((s) => s.loadout)].some((l) => canSupport(l.classId)));
 	const forRole = (support: boolean) => choiceForRole(support, loadouts, loadoutKind, older);
+	const shownForced = $derived(pending === null ? forced : undefined);
+	const shownSupport = $derived(shownForced?.battlePoint.isSupport ?? (pending === FORCING ? !shownPick?.support : shownPick?.support));
 	function pickRole(support: boolean) {
-		if (shownPick?.support === support) return;
-		const to = forRole(support);
+		if (shownSupport === support) return;
+		// Back from a forced role: the chosen snapshot as it is.
+		const to = shownPick?.support === support ? menuValue : forRole(support);
 		if (to) return pickMenu(to);
-		clearTimeout(noteTimer);
-		reloadNote = { text: noRole(support), tone: 'info' };
-		noteTimer = setTimeout(() => (reloadNote = null), 12000);
+		pending = FORCING;
+		afterDraw(() => onforce(support));
 	}
-	const noRole = (support: boolean) => `No ${support ? 'support' : 'DPS'} snapshot yet. Enter a raid as ${support ? 'support' : 'DPS'}, then reload here.`;
+	const noRole = (support: boolean) => `No ${support ? 'support' : 'DPS'} snapshot: this gear scored as ${support ? 'support' : 'DPS'}`;
 </script>
 
 <!-- Always shown, so players find saved snapshots before they have any. -->
@@ -138,22 +144,22 @@
 		{#if switchable}
 			<div role="radiogroup" aria-label="Role" class="grid h-8 grid-cols-2 rounded-xs border border-surface-600 bg-surface-800/80 text-xs font-semibold max-lg:h-11 max-sm:col-span-2 max-sm:text-base">
 				{#each ROLES as r (r.label)}
-					{@const on = shownPick?.support === r.support}
-					{@const missing = !forRole(r.support)}
-					<button type="button" role="radio" aria-checked={on} aria-disabled={missing && !on} title={missing && !on ? noRole(r.support) : undefined}
-						class="cursor-pointer px-2.5 transition first:border-r first:border-surface-600 hover:bg-surface-700/80 {on ? `bg-surface-700/60 ${r.color}` : missing ? 'text-surface-500' : 'text-surface-300 hover:text-surface-50'}"
+					{@const on = shownSupport === r.support}
+					<button type="button" role="radio" aria-checked={on} title={forRole(r.support) ? undefined : noRole(r.support)}
+						class="cursor-pointer px-2.5 transition first:border-r first:border-surface-600 hover:bg-surface-700/80 {on ? `bg-surface-700/60 ${r.color}` : 'text-surface-300 hover:text-surface-50'}"
 						onclick={() => pickRole(r.support)}>{r.label}</button>
 				{/each}
 			</div>
 		{/if}
-		<MenuPicker value={pending ?? menuValue} options={menuOptions} onpick={pickMenu} label="Loadout to simulate" full fitMenu mobileDetails>
+		<MenuPicker value={pending === null || pending === FORCING ? menuValue : pending} repick={!!forced} options={menuOptions} onpick={pickMenu} label="Loadout to simulate" full fitMenu mobileDetails>
 			{#snippet trigger()}
 				<!-- Same words for every choice ("Snapshot on 10-11 6620.18"), so picking one never resizes the button; the
 				     menu has the full names. -->
 				<span class="flex min-w-0 flex-row items-baseline gap-1.5 overflow-hidden text-xs max-sm:text-base" title={shownPick?.label}>
 					<span class="shrink-0">Snapshot{shownPick?.note ? ' on' : ''}</span>
 					{#if shownPick?.note}<span class="shrink-0 text-surface-300 tabular-nums">{shownPick.note}</span>{/if}
-					{#if shownPick}<span class="shrink-0 font-semibold tabular-nums" style:color={shownPick.detail.color}>{shownPick.detail.label}</span>{/if}
+					{#if shownForced}<span class="shrink-0 font-semibold tabular-nums {shownForced.battlePoint.isSupport ? 'text-green-400' : 'text-red-400'}">≈{shownForced.combatPower?.score.toFixed(2)}</span>
+					{:else if shownPick}<span class="shrink-0 font-semibold tabular-nums" style:color={shownPick.detail.color}>{shownPick.detail.label}</span>{/if}
 				</span>
 			{/snippet}
 		</MenuPicker>
@@ -170,6 +176,7 @@
 			</button>
 		{/if}
 	</div>
+	{#if shownForced}<p class="text-xs text-amber-300/90">{noRole(shownForced.battlePoint.isSupport)}</p>{/if}
 	{#if reloadNote}
 		<p role="status" class="text-xs {reloadNote.tone === 'ok' ? 'text-green-400' : reloadNote.tone === 'error' ? 'text-red-400' : 'text-amber-300/90'}">{reloadNote.text}</p>
 	{/if}

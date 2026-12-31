@@ -131,6 +131,7 @@
 	$effect(() => { if (transferEdits() !== loadedTransfer) track({ event: 'part2_action', action: 'transfer_edit' }, 'part2:transfer_edit'); });
 	// The character as loaded, once per page visit.
 	$effect(() => untrack(() => {
+		if (loadout.forced) return;
 		const cp = part2Cp(loadout, base, gems), result = 'cp' in cp ? part2Result(cp.cp, role === 'support' ? 'support' : 'dealer') : undefined;
 		if (result) track({ event: 'part2_result', part2: result }, `part2:result:${character}`);
 	}));

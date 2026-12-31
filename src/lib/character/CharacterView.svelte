@@ -27,7 +27,8 @@
 		snapshotId,
 		onsnapshot,
 		onerase,
-		onreload
+		onreload,
+		onforce
 	}: {
 		initialBuild?: import('$lib/upgrade-planner/saved-simulations').SavedSimulation;
 		sharedBuild?: boolean;
@@ -51,6 +52,8 @@
 		onerase?: (id: string) => void;
 		/** Reloads the character from lostark.bible; resolves whether that brought a snapshot this browser didn't have. */
 		onreload?: () => Promise<boolean>;
+		/** Scores the chosen snapshot as this role. */
+		onforce?: (support: boolean) => void;
 	} = $props();
 
 	let edited = $state(false);
@@ -80,7 +83,7 @@
 	<a class="w-fit text-xs text-surface-300 underline hover:text-surface-50" href={`https://lostark.bible/character/${region}/${encodeURIComponent(name)}`} target="_blank" rel="noopener">
 		View on lostark.bible
 	</a>
-	{#if onsnapshot && onloadout}<SnapshotPicker {loadouts} {loadoutKind} {onloadout} {older} {snapshotId} {onsnapshot} {onerase} {onreload} {edited} bind:pending />{/if}
+	{#if onsnapshot && onloadout && onforce}<SnapshotPicker forced={loadout?.forced && loadout} {onforce} {loadouts} {loadoutKind} {onloadout} {older} {snapshotId} {onsnapshot} {onerase} {onreload} {edited} bind:pending />{/if}
 	{#if loadout && simulation}
 		<div class="mt-2 grid w-full max-w-[27.125rem] grid-cols-[minmax(0,1fr)_2rem] max-lg:grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-1.5">
 			<SavedSimulations {planStats} workspaceKey={initialBuild ? `${region}/${name}:build:${initialBuild.id}`.toLowerCase() : undefined} initialId={initialBuild?.id} characterKey={`${region}/${name}`.toLowerCase()} {loadout} state={simulation} onrestore={(state) => simulation = state} />

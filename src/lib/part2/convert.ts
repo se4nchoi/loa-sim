@@ -303,7 +303,7 @@ function convertStone(l: Loadout): Part2Stone | null {
 		.map((e) => ({ id: 1000 + e.id, level: STONE_LEVEL_NODES.findLastIndex((nodes) => e.nodes >= nodes) }))
 		.sort((a, b) => b.level - a.level);
 	const both = (set: Set<number>) => engravings.length === 2 && engravings.every((e) => set.has(e.id));
-	const valid = both(DPS_ENGRAVINGS) || (l.battlePoint.isSupport && both(SUPPORT_ENGRAVINGS));
+	const valid = both(DPS_ENGRAVINGS) || ((l.battlePoint.isSupport || !!l.forced) && both(SUPPORT_ENGRAVINGS));
 	const result = valid ? STONE_SLOTS.find((s) => s.levels[0] === engravings[0].level && s.levels[1] === engravings[1].level) : undefined;
 	return { engravings, valid, result: result ?? null };
 }
