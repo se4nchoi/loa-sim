@@ -104,3 +104,37 @@ export function asRole(l: Loadout, support: boolean): Loadout {
 	to.combatPower = { id: support ? 2 : 1, score: role.score(baselineParts(to)) };
 	return to;
 }
+
+/** Whether bible's role for a loadout isn't the one the game scored it for (score id 2 = support). */
+export const roleContradicted = (l: Loadout) =>
+	!!l.combatPower?.score && l.combatPower.id !== undefined && (l.combatPower.id === 2) !== l.battlePoint.isSupport;
+
+/** The most a card set can add, in battle points (sets seen: 1500 for DPS, 2100 for support), with room for rounding. */
+const MAX_CARDS = 2200;
+
+/**
+ * bible can list a DPS raid as support and the support one as DPS, each with its own gear and score (#40). Such a
+ * loadout gets the role of its score, but only when its gear gives that score in that role: anything else stays as is.
+ * What the card set is worth can't be read from the other role's parts, so it's what the score leaves for it.
+ */
+export function withScoredRole(l: Loadout): Loadout {
+	if (!roleContradicted(l)) return l;
+	try {
+		return rescored(l) ?? l;
+	} catch {
+		// Kept snapshots are read through here: one that can't be scored must not lose the others.
+		return l;
+	}
+}
+
+function rescored(l: Loadout): Loadout | undefined {
+	const { forced: _, ...to } = asRole(l, !l.battlePoint.isSupport);
+	const cards = to.battlePoint.parts.find((p) => p.type === PartType.CardSet);
+	const others = to.battlePoint.parts.filter((p) => p !== cards);
+	const withCards = (value: number) => ({ ...to.battlePoint, parts: [...others, { ...cards, type: PartType.CardSet, value }] });
+	const score = (value: number) => roleOf(to).score(baselineParts({ ...to, battlePoint: withCards(value) }));
+	const none = score(0), value = (1000 * (l.combatPower!.score - none)) / (score(1000) - none);
+	// Slightly under 0 is rounding, with no card set.
+	if (!(value > -100 && value < MAX_CARDS)) return undefined;
+	return { ...to, battlePoint: withCards(Math.max(0, value)), combatPower: l.combatPower };
+}

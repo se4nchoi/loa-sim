@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { initBuild } from '../part2/sim';
 import { part2Cp } from '../part2/cp';
 import { isStoredLoadout } from '../stored-loadout';
-import { asRole } from './as-role';
+import { raidLoadouts } from '../bible-data';
+import { asRole, withScoredRole } from './as-role';
 import { baselineParts, PartType } from './cp';
 import drkuul from './fixtures/ce-drkuuljulian.json';
 import yktra from './fixtures/ce-yktra.json';
@@ -45,8 +46,34 @@ describe.each(Object.entries({ brushann, soulshan, mira, yktra, drkuul }))('%s',
 		expect(gemParts(other)[1].tier).toBe('T4');
 	});
 
+	it('gets its role back when bible lists it as the other one', () => {
+		const mislabelled = { ...asRole(l, !own), forced: undefined, combatPower: l.combatPower };
+		const fixed = withScoredRole(mislabelled), base = initSimState(fixed);
+		expect(fixed.battlePoint.isSupport).toBe(own);
+		expect(fixed.forced).toBeUndefined();
+		expect(fixed.combatPower).toEqual(l.combatPower);
+		expect(Math.abs(roleOf(fixed).score(baselineParts(fixed)) - l.combatPower!.score)).toBeLessThan(1);
+		expect(simulate(fixed, base, base).cp).toBeCloseTo(l.combatPower!.score, 1);
+	});
+
+	it('keeps its role when the gear does not give the score', () => {
+		const off = { ...asRole(l, !own), combatPower: { ...l.combatPower!, score: l.combatPower!.score * 1.5 } };
+		expect(withScoredRole(off)).toBe(off);
+		expect(withScoredRole(l)).toBe(l);
+		const odd = { ...off, items: [{ id: 1, slot: 'neck' }] } as unknown as Loadout;
+		expect(withScoredRole(odd)).toBe(odd);
+	});
+
 	it("reads the same gear, so switching back loses nothing", () => {
 		expect(asRole(asRole(l, !own), own).items).toEqual(l.items);
 		expect(initBuild(asRole(l, !own))).toMatchObject({ gear: initBuild(l).gear, engravings: initBuild(l).engravings });
 	});
+});
+
+it('a DPS and a support raid listed as each other load as what they are', () => {
+	const dps = yktra as unknown as Loadout, support = brushann as unknown as Loadout;
+	const swapped = (l: Loadout) => ({ ...asRole(l, !l.battlePoint.isSupport), forced: undefined, type: 'ark_passive', classification: 'most_recent_raid', combatPower: l.combatPower });
+	const r = raidLoadouts([swapped(dps), swapped(support)]);
+	const both = [r.loadout!, r.otherRole!.current!].map((l) => [l.battlePoint.isSupport, l.combatPower!.score]);
+	expect(both).toEqual([[false, dps.combatPower!.score], [true, support.combatPower!.score]]);
 });

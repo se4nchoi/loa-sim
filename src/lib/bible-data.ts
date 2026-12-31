@@ -2,6 +2,7 @@
 // loader and the browser paste flow; nothing here touches the network.
 
 import type { CpDigest, CpDistribution } from '$lib/upgrade-planner/cp-distribution';
+import { roleContradicted, withScoredRole } from '$lib/upgrade-planner/as-role';
 import type { Loadout } from '$lib/upgrade-planner/types';
 
 export const REGIONS = ['NA', 'CE'] as const;
@@ -155,7 +156,11 @@ function otherRaid(all: Loadout[], current: Loadout | null): Loadout | undefined
 }
 
 /** The latest raid snapshot and bible's estimated raid loadout for the same role; the estimate is simulated by default. */
-export function raidLoadouts(all: Loadout[]): Pick<CharacterData, 'loadout' | 'loadouts' | 'loadoutKind' | 'otherRole'> {
+export function raidLoadouts(listed: Loadout[]): Pick<CharacterData, 'loadout' | 'loadouts' | 'loadoutKind' | 'otherRole'> {
+	// A raid seen as both roles carries one score: the view it's for is listed too, so the other one keeps its role.
+	const all = listed.map((l) => l.type === 'ark_passive' && l.battlePoint && roleContradicted(l) &&
+		!listed.some((o) => o.classification === l.classification && o.battlePoint && o.battlePoint.isSupport !== l.battlePoint.isSupport && scoredForRole(o))
+		? withScoredRole(l) : l);
 	const current = pickLoadout(all);
 	const estimates = all.filter((l) => l.type === 'ark_passive' && l.battlePoint && l.classification === 'raid_merged');
 	const best = (list: Loadout[]) => list.find(scoredForRole) ?? list[0];

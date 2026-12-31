@@ -5,6 +5,7 @@
 import type { CharacterData, LoadoutKind } from '$lib/bible-data';
 import type { Loadout } from '$lib/upgrade-planner/types';
 import { isStoredLoadout, storedRecord } from '$lib/stored-loadout';
+import { withScoredRole } from '$lib/upgrade-planner/as-role';
 
 const KEY = 'loa-sim:snapshots';
 /** Per character, newest kept. A loadout is roughly 15–40 KB, so this stays well inside browser storage. */
@@ -48,7 +49,10 @@ function read(): Store {
   return Object.fromEntries(Object.entries(v).flatMap(([key, list]) => !Array.isArray(list) ? [] : [[key,
    list.filter((s) => storedRecord(s) && typeof s.id === 'string' && ['current', 'estimated'].includes(String(s.kind)) &&
     typeof s.takenAt === 'number' && Number.isFinite(s.takenAt) && (s.gear === undefined || typeof s.gear === 'string') &&
-    isStoredLoadout(s.loadout))
+    isStoredLoadout(s.loadout)).map((s) => {
+     const loadout = withScoredRole(s.loadout as Loadout);
+     return loadout === s.loadout ? s : { ...s, loadout, gear: undefined };
+    })
   ]])) as Store;
 	} catch {
 		return {};
