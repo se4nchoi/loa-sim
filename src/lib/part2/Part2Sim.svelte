@@ -227,8 +227,8 @@
 </section>
 </div>
 
-<section id="part2-accessories" aria-label="Accessories" class="min-w-0 scroll-mt-(--sim-sticky-top) max-xl:order-2">
-<SimCard title="Accessories" delta={sections.accessories}>
+<section id="part2-accessories" aria-label="Magick Infusion" class="min-w-0 scroll-mt-(--sim-sticky-top) max-xl:order-2">
+<SimCard title="Magick Infusion" delta={sections.accessories}>
 	{#snippet actions()}{@render cardActions(() => maxSection(build, role, 'accessories'), 'accessories')}{/snippet}
 	{#snippet toolbar()}
 		<div class="flex min-w-0 flex-col gap-1.5">
