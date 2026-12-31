@@ -5,6 +5,8 @@
 // are refitted here on public KR characters. Each predicted from all the others (2026-12-29):
 //   88 dealers up to 26,563 CP: median error 1.1%, 90% within 3.4%, worst 4.9%
 //   21 supports up to 13,449 CP: median 0.6%, 90% within 2.0%, worst 2.9%
+// Not used in the fit (2026-12-31):
+//   59 of KR's top supports, 19,082–26,128 CP: median 1.0%, 90% within 2.5%, worst 3.5%; Sidereal weapons read 1.7% low
 // KR has a balance patch on 2027-01-06: check the values again after it.
 
 import { initSimState, optionLevel, simCoreInfo, simCorePoints, type SimCore } from '../upgrade-planner/simulate';
