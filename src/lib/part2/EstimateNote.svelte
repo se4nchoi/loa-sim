@@ -33,7 +33,7 @@
 			'Your equipped stone is your best one.',
 			'Its levels fill the slots from the top down.',
 			'You keep the same 5 engravings.',
-			'An engraving changed in the simulator keeps the relic level of the one it replaces.',
+			'A changed engraving keeps the relic level of the one it replaces.',
 			'Every support engraving counts the same.',
 			'The slot menu’s effect values are from Namuwiki. The CP estimate doesn’t use them.'
 		] },

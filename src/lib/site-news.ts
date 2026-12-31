@@ -16,6 +16,16 @@ export interface SiteUpdate {
 export const UPDATES: SiteUpdate[] = [
 	{
 		date: '2026-12-31',
+		kind: 'new',
+		title: 'DPS/Support switch',
+		points: [
+			'Support classes can switch between their DPS and support builds beside the snapshot menu',
+			'The other role’s raid snapshot is kept too, when lostark.bible lists one',
+			'Engravings can be changed on the Part 2 Transfer tab'
+		]
+	},
+	{
+		date: '2026-12-31',
 		kind: 'fix',
 		title: 'Bracelet grades',
 		points: [

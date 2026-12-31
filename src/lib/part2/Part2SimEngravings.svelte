@@ -3,13 +3,12 @@
 <script lang="ts">
 	import { track } from '../stats';
 	import { engravingIcon } from '../upgrade-planner/icons';
-	import { engravingName } from '../upgrade-planner/upgrades';
 	import Glyph from '../upgrade-planner/sim/Glyph.svelte';
 	import MenuPicker from '../upgrade-planner/sim/MenuPicker.svelte';
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import { btn, btnAccent, range, RELIC_COLOR, STONE_COLOR, type MenuOption } from '../upgrade-planner/sim/ui';
-	import { slotLevel, STONE_SLOTS, SUPPORT_ENGRAVINGS, type AccessoryRole } from './convert';
-	import { DEALER_ENGRAVINGS } from './cp';
+	import { slotLevel, STONE_SLOTS, type AccessoryRole } from './convert';
+	import { engravingOptions } from './engraving-options';
 	import { grownEngravings, MAX_BOOKS, MAX_ENGRAVING_SLOT, type GrownEngraving, type Part2Build } from './sim';
 	import { slotEffect, slotEffectName } from './slot-effects';
 	import SlotMedal from './SlotMedal.svelte';
@@ -23,11 +22,9 @@
 	const engravings = $derived(grownEngravings(build));
 	const given = (slot: number) => slotLevel(STONE_SLOTS[build.stone], slot);
 
-	const CHOICES = $derived(role === 'support' ? [...SUPPORT_ENGRAVINGS] : DEALER_ENGRAVINGS);
 	const choices = (e: GrownEngraving): MenuOption<number>[] => {
-		const taken = new Set(engravings.filter((x) => x.row !== e.row).map((x) => x.id));
-		return [...new Set([...CHOICES, build.engravings[e.row].id, e.id])].filter((id) => !taken.has(id))
-			.map((id) => ({ value: id, label: engravingName(id), iconUrl: engravingIcon(id) })).sort((a, b) => a.label.localeCompare(b.label));
+		const taken = engravings.filter((x) => x.row !== e.row).map((x) => x.id);
+		return engravingOptions(role, [build.engravings[e.row].id, e.id], taken);
 	};
 	const books = (e: GrownEngraving): MenuOption<number>[] => range(e.minBooks, MAX_BOOKS).map((lv) => ({ value: lv, label: `Relic Lv. ${lv}`, glyph: 'relic', color: lv ? RELIC_COLOR : undefined, muted: !lv }));
 	const levels = (id: number): MenuOption<number>[] => range(0, MAX_ENGRAVING_SLOT).map((lv) => {

@@ -26,7 +26,7 @@
 	import Part2Summary from './Part2Summary.svelte';
 	import RosterGems from './RosterGems.svelte';
 	import { averageItemLevel, grownSlots, initBuild, loadBuild, noGrowth, saveBuild, type Part2Build } from './sim';
-	import { onlySection, resetSection, sectionChanged, SECTIONS, type Part2Delta, type SectionId } from './steps';
+	import { onlySection, resetSection, sectionChanged, SECTIONS, settleEngravings, type Part2Delta, type SectionId } from './steps';
 
 	/** Mounted anew for each character. */
 	let { view, loadout, character, onreload }: { view: 'conversion' | 'simulate'; loadout: Loadout; character: string; onreload: () => void } = $props();
@@ -83,6 +83,7 @@
 		return (edit: (s: SimState) => void) => { edit(s); return cpOf({ ...b, arkGrid: s.arkGrid }) + simulate(loadout, s, sim).cp * 1e-6; };
 	};
 	const previewBuild = (mutate: (b: Part2Build) => void) => { const b = $state.snapshot(build) as Part2Build; mutate(b); return pct(cpOf(b), cpThen); };
+	const previewTransfer = (mutate: (b: Part2Build) => void) => { const b = $state.snapshot(converted) as Part2Build; mutate(b); return pct(cpOf(b), cpThen); };
 	const cpGain = $derived(cpThen - cpOf(simulating ? converted : base));
 	const convertedCp = $derived(cpOf(converted));
 	/** Each section's changes on their own. */
@@ -114,7 +115,7 @@
 			track({ event: 'part2_action', action: 'sim_edit' }, 'part2:sim_edit');
 		});
 	});
-	function restore(json: string) { last = json; lastAt = 0; Object.assign(build, JSON.parse(json)); }
+	function restore(json: string) { Object.assign(build, JSON.parse(json)); settleEngravings(build); last = edits(); lastAt = 0; }
 	function undo() { const to = past.at(-1); if (to === undefined) return; past = past.slice(0, -1); future = [...future, last]; restore(to); }
 	function redo() { const to = future.at(-1); if (to === undefined) return; future = future.slice(0, -1); past = [...past, last]; restore(to); }
 	function onkeydown(e: KeyboardEvent) {
@@ -170,7 +171,7 @@
 
 	type Part = keyof Part2Build;
 	/** Puts parts of the build back to the loaded character. */
-	const reset = (...parts: Part[]) => { const start = initBuild(loadout); for (const p of parts) Object.assign(build, { [p]: start[p] }); };
+	const reset = (...parts: Part[]) => { const start = initBuild(loadout); for (const p of parts) Object.assign(build, { [p]: start[p] }); settleEngravings(build); };
 	const same = (...parts: Part[]) => parts.every((p) => JSON.stringify(build[p]) === JSON.stringify(base[p]));
 	const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 </script>
@@ -267,7 +268,7 @@
 	<div class="grid min-w-0 grid-cols-1 gap-4">
 		<Part2Equipment {loadout} bind:build {base} {slots} changed={!same('gear', 'sidereal', 'vambraces')} onreset={() => reset('gear', 'sidereal', 'vambraces')} />
 
-		<Part2Engravings {loadout} bind:build {base} stone={out.stone} changed={!same('stone', 'engravings')} onreset={() => reset('stone', 'engravings')} />
+		<Part2Engravings {loadout} bind:build {base} stone={out.stone} changed={!same('stone', 'engravings')} onreset={() => reset('stone', 'engravings')} preview={previewTransfer} />
 	</div>
 
 	<div class="grid min-w-0 grid-cols-1 gap-4">
