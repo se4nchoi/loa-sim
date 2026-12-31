@@ -108,7 +108,7 @@
 		<a href="/" class="ml-4 text-surface-300 underline hover:text-surface-50">Choose a character</a>
 	</div>
 {:else if saved}
-	<CharacterSwitcher current={characterKey(saved)} {path} />
+	<CharacterSwitcher character={saved} {path} />
 	<div class="mb-4 flex flex-col gap-1">
 		<div class="flex flex-row gap-1 text-xs">
 			<span class="rounded-xs bg-surface-900 px-2 py-0.5">{saved.region === 'NA' ? 'North America' : saved.region}</span>

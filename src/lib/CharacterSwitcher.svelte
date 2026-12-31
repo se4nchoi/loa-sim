@@ -7,18 +7,22 @@
 	import { ordered, readOrder } from '$lib/character-order';
 	import { goto } from '$app/navigation';
 	import { cachedRoster, hiddenRosterKeys } from '$lib/bible-oauth';
+	import { characterLoads } from '$lib/character-loads.svelte';
 	import { loadCharacter } from '$lib/load-character';
 	import { characterKey, listSavedCharacters, type SavedCharacter } from '$lib/saved-character';
 	import { classIconUrl } from '$lib/upgrade-planner/class-icons';
 
-	let { current, path = '/sim' }: { /** Key of the character on screen ("na/soulshan"). */ current: string; /** Page a pick opens on. */ path?: string } = $props();
+	let { character, path = '/sim' }: { /** The character on screen, as saved. */ character: SavedCharacter; /** Page a pick opens on. */ path?: string } = $props();
+	const current = $derived(characterKey(character));
 
 	let loading = $state<string | null>(null);
 	let error = $state<string | null>(null);
 
-	// Read from this browser's storage; recomputed when the shown character changes.
+	// Read from this browser's storage; recomputed when the page reads its character again (another one, a reload, another snapshot)
+	// or any other is loaded (Part 2's roster gems).
 	const lists = $derived.by(() => {
-		void current;
+		void character;
+		void characterLoads.count;
 		const saved = ordered(listSavedCharacters(), readOrder('characters'));
 		const byKey = new Map(saved.map((c) => [characterKey(c), c]));
 		const hidden = new Set(hiddenRosterKeys());
