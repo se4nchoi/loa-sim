@@ -6,6 +6,8 @@
 	import type { Snippet } from 'svelte';
 	import { formatCp } from '../format';
 	import Delta from './Delta.svelte';
+	import { roleSwitch } from '$lib/character/role-switch.svelte';
+	import StickyRole from '$lib/character/StickyRole.svelte';
 
 	let {
 		current,
@@ -40,9 +42,10 @@
 		<span class="text-sm text-surface-300 tabular-nums max-[400px]:hidden">{cpText(current)}</span>
 		<span class="text-surface-500 max-[400px]:hidden">→</span>
 		<span class="text-base font-bold tabular-nums {support ? 'text-green-400' : 'text-red-400'}">{cpText(simulated)}</span>
-		<!-- An estimate can be missing. -->
-		{#if current && simulated}<Delta pct={delta} cp={simulated - current} class="text-xs font-semibold" />{/if}
+		<!-- An estimate can be missing. With a role switch beside it, phones give the change its own line. -->
+		{#if current && simulated}<Delta pct={delta} cp={simulated - current} class="text-xs font-semibold {roleSwitch.now ? 'max-sm:w-full' : ''}" />{/if}
 	</button>
+	<StickyRole class="h-7" />
 	{#if onbudget}<button type="button" onclick={onbudget} class="h-7 shrink-0 rounded-xs border border-amber-300/70 bg-amber-500/5 px-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/15" aria-haspopup="dialog">Budget</button>{/if}
 	<button type="button" class="flex h-7 shrink-0 items-center gap-1 rounded-xs border border-surface-600 bg-surface-800 px-2 text-xs font-semibold text-surface-100" aria-expanded={open} aria-controls="mobile-summary" onclick={() => open = !open}>
 			<!-- Both words share one cell, so the button keeps the width of the longer one and nothing shifts. -->

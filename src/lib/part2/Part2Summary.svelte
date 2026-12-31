@@ -3,6 +3,7 @@
 	import Delta from '../upgrade-planner/sim/Delta.svelte';
 	import { btn } from '../upgrade-planner/sim/ui';
 	import CpSourceButton from './CpSourceButton.svelte';
+	import StickyRole from '$lib/character/StickyRole.svelte';
 	import { nextRaid } from './raids';
 	import { SECTIONS, type Part2Delta, type SectionId } from './steps';
 
@@ -33,7 +34,7 @@
 		<button type="button" class="{btn} flex-1" onclick={() => onreset()} aria-label="Reset everything">Reset</button>
 	</div>
 	<table class="mx-3 my-2 text-right tabular-nums">
-		<thead class="text-[11px] text-surface-400"><tr><td></td><th class="font-normal">Item level</th><th class="font-normal"><span class="inline-flex items-center gap-1.5">CP{#if simulated.cp}<CpSourceButton onclick={onsources} />{/if}</span></th></tr></thead>
+		<thead class="text-[11px] text-surface-400"><tr><td></td><th class="font-normal">Item level</th><th class="font-normal"><span class="inline-flex items-center gap-1.5">CP{#if simulated.cp}<CpSourceButton onclick={onsources} />{/if}<StickyRole class="h-6 max-lg:hidden" /></span></th></tr></thead>
 		<tbody>
 			<tr class="text-sm text-surface-300"><th class="py-0.5 text-left text-xs font-normal text-surface-400">Current</th><td>{level(current.itemLevel)}</td><td>{cp(current.cp, false)}</td></tr>
 			<tr class="text-sm text-surface-300"><th class="py-0.5 text-left text-xs font-normal text-surface-400">Transferred</th><td>{level(converted.itemLevel)}</td><td>{cp(converted.cp)}</td></tr>

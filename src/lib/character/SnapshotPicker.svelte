@@ -5,6 +5,7 @@
 	import { canSupport } from '$lib/upgrade-planner/class-names';
 	import MenuPicker from '$lib/upgrade-planner/sim/MenuPicker.svelte';
 	import type { Loadout } from '$lib/upgrade-planner/types';
+	import { roleSwitch } from './role-switch.svelte';
 
 	let { loadouts, loadoutKind, onloadout, older, snapshotId, onsnapshot, onerase, onreload, forced, onforce, edited = false, pending = $bindable(null) }: {
 		/** bible's estimated raid loadout and latest raid snapshot, to switch between when both exist. */
@@ -136,13 +137,28 @@
 		afterDraw(() => onforce(support));
 	}
 	const noRole = (support: boolean) => `No ${support ? 'support' : 'DPS'} snapshot: current snapshot will be scored on ${support ? 'support' : 'DPS'} CP`;
+
+	let roleRow = $state<HTMLElement>();
+	let away = $state(false);
+	$effect(() => {
+		if (!roleRow) return;
+		// Under the site header counts as gone.
+		const seen = new IntersectionObserver(([e]) => (away = !e.isIntersecting), { rootMargin: '-48px 0px 0px' });
+		seen.observe(roleRow);
+		return () => seen.disconnect();
+	});
+	$effect(() => {
+		if (!switchable || !menu.length) return;
+		const mine = (roleSwitch.now = { support: !!shownSupport, pick: pickRole, title: (support) => (forRole(support) ? undefined : noRole(support)), away });
+		return () => { if (roleSwitch.now?.pick === mine.pick) roleSwitch.now = null; };
+	});
 </script>
 
 <!-- Always shown, so players find saved snapshots before they have any. -->
 {#if menu.length}
 	<div class="mt-1 grid w-full {switchable ? 'max-w-[35.75rem] max-sm:max-w-[27.125rem] grid-cols-[auto_minmax(0,1fr)_2rem] max-lg:grid-cols-[auto_minmax(0,1fr)_2.75rem] max-sm:grid-cols-[minmax(0,1fr)_2.75rem]' : 'max-w-[27.125rem] grid-cols-[minmax(0,1fr)_2rem] max-lg:grid-cols-[minmax(0,1fr)_2.75rem]'} items-center gap-1.5">
 		{#if switchable}
-			<div role="radiogroup" aria-label="Role" class="grid h-8 grid-cols-2 rounded-xs border border-surface-600 bg-surface-800/80 text-xs font-semibold max-lg:h-11 max-sm:col-span-2 max-sm:text-base">
+			<div bind:this={roleRow} role="radiogroup" aria-label="Role" class="grid h-8 grid-cols-2 rounded-xs border border-surface-600 bg-surface-800/80 text-xs font-semibold max-lg:h-11 max-sm:col-span-2 max-sm:text-base">
 				{#each ROLES as r (r.label)}
 					{@const on = shownSupport === r.support}
 					<button type="button" role="radio" aria-checked={on} title={forRole(r.support) ? undefined : noRole(r.support)}

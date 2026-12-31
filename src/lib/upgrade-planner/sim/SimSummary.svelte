@@ -7,6 +7,8 @@
 	import Stepper from './Stepper.svelte';
 	import { formatCp, formatPct } from '../format';
 	import Delta from './Delta.svelte';
+	import { roleSwitch } from '$lib/character/role-switch.svelte';
+	import StickyRole from '$lib/character/StickyRole.svelte';
 	import { btn, type SectionDelta, type SimSection } from './ui';
 	import { GOLD_ICON } from '../icons';
 
@@ -95,7 +97,8 @@
 
 <div class="flex flex-col divide-y divide-neutral-950 rounded-xs bg-surface-900 shadow-sm shadow-neutral-800">
 	<div class="flex flex-row items-center bg-black/10 px-3 py-2 font-bold">
-		<span>Combat Power Simulator</span>
+		<span class="mr-auto {roleSwitch.now ? 'lg:text-sm' : ''}">Combat Power Simulator</span>
+		<StickyRole class="h-6 max-lg:hidden" />
 		{#if onbreakdown}
 			<button
 				type="button"
@@ -103,7 +106,7 @@
 				aria-haspopup="dialog"
 				aria-label="How this Combat Power is made up"
 				title="How this Combat Power is made up"
-				class="ml-auto inline-flex size-6 items-center justify-center rounded-full border border-accent-500/70 bg-accent-700/30 text-xs leading-none font-bold text-accent-100 hover:bg-accent-700/60"
+				class="ml-1.5 inline-flex size-6 items-center justify-center rounded-full border border-accent-500/70 bg-accent-700/30 text-xs leading-none font-bold text-accent-100 hover:bg-accent-700/60"
 			>?</button>
 		{/if}
 	</div>

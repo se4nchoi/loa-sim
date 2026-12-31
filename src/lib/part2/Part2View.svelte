@@ -16,6 +16,8 @@
 	import { part2Cp } from './cp';
 	import EstimateNote from './EstimateNote.svelte';
 	import CpSourceButton from './CpSourceButton.svelte';
+	import { roleSwitch } from '$lib/character/role-switch.svelte';
+	import StickyRole from '$lib/character/StickyRole.svelte';
 	import Part2CpDialog from './Part2CpDialog.svelte';
 	import Part2Engravings from './Part2Engravings.svelte';
 	import Part2Equipment from './Part2Equipment.svelte';
@@ -209,21 +211,24 @@
 <div class={simulating ? '' : '[--sim-sticky-top:6.5rem] max-sm:[--sim-sticky-top:8.5rem]'} style:--sim-sticky-top={simulating ? `${stickyTop}px` : undefined}>
 {#if !simulating}
 <div class="sticky top-12 z-30 -mx-1 mb-2 bg-neutral-950 px-1 py-2">
-	<dl class="grid h-10 grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 rounded-xs bg-surface-900 px-4 shadow-sm shadow-neutral-800 max-sm:h-18 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:px-3 max-sm:py-1.5">
-		<dt class="text-sm text-surface-400">Item level</dt>
+	<dl class="grid h-10 grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 rounded-xs bg-surface-900 px-4 shadow-sm shadow-neutral-800 max-sm:h-18 {roleSwitch.now ? 'max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-x-2' : 'max-sm:grid-cols-[auto_minmax(0,1fr)]'} max-sm:px-3 max-sm:py-1.5">
+		<dt class="text-sm text-surface-400">{#if roleSwitch.now}<span class="max-sm:hidden">Item level</span><span class="sm:hidden">ilvl</span>{:else}Item level{/if}</dt>
 		<dd class="flex items-baseline gap-x-2.5 tabular-nums max-sm:gap-x-2">
 			<span class="text-sm text-surface-300" title="Current">{fmt(now)}</span>
 			<span aria-hidden="true" class="text-surface-500">→</span>
 			<span class="text-xl font-bold max-sm:text-lg" title="Part 2">{then === null ? '–' : fmt(then)}</span>
 			{#if Math.abs(gain) > 0.001}<span class="ml-auto text-sm font-semibold {gain > 0 ? 'text-green-400' : 'text-red-400'}" title="From your changes">{gain > 0 ? '+' : ''}{gain.toFixed(2)}</span>{/if}
 		</dd>
+		<!-- Phones: beside both rows, one role above the other. -->
+		{#if roleSwitch.now}<dd class="sm:hidden max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1"><StickyRole class="h-14 grid-cols-1! w-10" /></dd>{/if}
 		<dt class="text-sm text-surface-400 sm:border-l sm:border-surface-700 sm:pl-4">CP</dt>
-		<dd class="flex items-baseline gap-x-2.5 tabular-nums max-sm:gap-x-2">
+		<dd class="flex items-baseline gap-x-2.5 tabular-nums {roleSwitch.now ? 'max-sm:gap-x-1' : 'max-sm:gap-x-2'}">
 			<span class="text-sm {cpColor}" title="Current">{cpNow ? fmt(cpNow) : '–'}</span>
 			<span aria-hidden="true" class="text-surface-500">→</span>
 			{#if 'cp' in cp}
 				<span class="text-xl font-bold max-sm:text-lg {cpColor}" title="Part 2">≈{Math.round(cp.cp).toLocaleString('en-US')}</span>
 				<CpSourceButton onclick={openSources} />
+				<StickyRole class="h-6 max-sm:hidden" />
 				{#if Math.abs(cpGain) >= 0.5}<span class="ml-auto text-sm font-semibold {cpGain > 0 ? 'text-green-400' : 'text-red-400'}" title="From your changes">{cpGain > 0 ? '+' : ''}{Math.round(cpGain).toLocaleString('en-US')}</span>{/if}
 			{:else}
 				<span class="text-xl font-bold max-sm:text-lg" title={cp.missing}>–</span>
