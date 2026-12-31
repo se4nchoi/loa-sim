@@ -117,7 +117,7 @@ The Updates card's **Report it** opens a form that posts to `/api/report`; the s
 with `GITHUB_ISSUES_TOKEN` (fine-grained, this repo only, Issues: read and write), labelled `bug` / `enhancement`
 plus `from-site`, so players don't need a GitHub account. A hidden spam-trap field and a per-address limit (3 per
 10 minutes) keep bots out. When the character given is saved in the player's browser, the role, CP and date of its
-snapshots go with the report (`src/lib/report-snapshots.ts`). The browser that sent a report can reply on its
+snapshots go with the report unless unticked (`src/lib/report-snapshots.ts`). The browser that sent a report can reply on its
 `/reports/<number>` page; the reply is a comment on the issue, which also gets the `player-replied`
 label (GitHub sends no notification, as the comment is from the token's account). Remove the label once answered, so
 the next reply shows. Without the token the form says reporting is off and links to GitHub instead.
