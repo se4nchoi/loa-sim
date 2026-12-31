@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('$env/dynamic/private', () => ({ env: { GITHUB_ISSUES_REPO: 'se4nchoi/loa-sim' } }));
 const { detail, reportStatus } = await import('./issues');
+const { replyBody } = await import('./report');
 
 const issue = (over: Record<string, unknown> = {}) => ({
 	number: 8, title: 'Duplicates', state: 'open' as const, labels: [], comments: 0,
@@ -24,6 +25,9 @@ describe('reports from GitHub issues', () => {
 		]);
 		expect(d).toMatchObject({ author: null, text: 'please add dupes', kind: 'Feature request', character: 'NA/Soulshan' });
 		expect(JSON.stringify(d)).not.toMatch(/me#1234|Firefox/);
+		const replies = detail(issue({ body }), ['se4nchoi', 'octocat'].map((login) => ({ event: 'commented', actor: { login }, body: replyBody('<b>fixed</b>'), body_html: '<p>x</p>' }))).timeline;
+		expect(replies).toMatchObject([{ by: 'Player', dev: false, text: '<b>fixed</b>' }, { by: 'octocat', dev: false, html: '<p>x</p>' }]);
+		expect(replies[1]).not.toHaveProperty('text');
 		expect(d.timeline.map((e) => [e.kind, e.by, e.dev])).toEqual([['comment', 'Soulshan', true], ['done', 'Soulshan', true]]);
 	});
 });
