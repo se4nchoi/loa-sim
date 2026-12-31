@@ -12,6 +12,13 @@ export const CHARACTER_CACHE_SECONDS = 60;
 /** After this long, a reload is sure to ask lostark.bible again. */
 export const RELOAD_MINUTES = (2 * CHARACTER_CACHE_SECONDS) / 60;
 
+/** What a failed lostark.bible answer means to the player. A 429 is its request limit: wait as long as it asks, or a minute. */
+export function bibleErrorMessage(res: Response): string {
+	if (res.status !== 429) return `lostark.bible returned ${res.status}`;
+	const minutes = Math.max(1, Math.ceil(Number(res.headers.get('retry-after')) / 60) || 1);
+	return `lostark.bible is getting too many requests. Try again in ${minutes === 1 ? 'a minute' : `${minutes} minutes`}.`;
+}
+
 export interface CharacterData {
 	name: string;
 	region: string;

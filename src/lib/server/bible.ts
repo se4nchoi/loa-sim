@@ -4,7 +4,7 @@
 // Set BIBLE_SERVER_FETCH=0 to turn it off (players then paste their data instead).
 
 import { env } from '$env/dynamic/private';
-import { CHARACTER_CACHE_SECONDS, decodeCharacterData, bibleDataUrl, type CharacterData } from '$lib/bible-data';
+import { bibleErrorMessage, CHARACTER_CACHE_SECONDS, decodeCharacterData, bibleDataUrl, type CharacterData } from '$lib/bible-data';
 
 const TTL_MS = CHARACTER_CACHE_SECONDS * 1000;
 const TIMEOUT_MS = 15_000;
@@ -24,7 +24,7 @@ async function fetchCharacter(region: string, name: string, fetchFn: typeof fetc
 		throw new Error(e instanceof Error && e.name === 'TimeoutError' ? 'lostark.bible took too long to answer' : "Couldn't reach lostark.bible");
 	}
 	if (res.status === 404) throw new Error(`${name} (${region}) wasn't found on lostark.bible`);
-	if (!res.ok) throw new Error(`lostark.bible returned ${res.status}`);
+	if (!res.ok) throw new Error(bibleErrorMessage(res));
 	let body: unknown;
 	try {
 		body = await res.json();

@@ -32,6 +32,13 @@ describe('server character loader', () => {
 		const ok = vi.fn(async () => new Response(JSON.stringify(body(1))));
 		await expect(loadCharacter('NA', 'Garbage', ok as never)).resolves.toBeTruthy();
 	});
+	it('says how long to wait when lostark.bible limits requests', async () => {
+		const limited = (headers?: HeadersInit) => vi.fn(async () => new Response('', { status: 429, headers })) as never;
+		await expect(loadCharacter('NA', 'Busy', limited())).rejects.toThrow('Try again in a minute.');
+		await expect(loadCharacter('NA', 'Busy', limited({ 'retry-after': '30' }))).rejects.toThrow('Try again in a minute.');
+		await expect(loadCharacter('NA', 'Busy', limited({ 'retry-after': '150' }))).rejects.toThrow('Try again in 3 minutes.');
+		await expect(loadCharacter('NA', 'Busy', vi.fn(async () => new Response('', { status: 500 })) as never)).rejects.toThrow('lostark.bible returned 500');
+	});
 	it('fetches a newer snapshot after a minute instead of extending the cache on repeated loads', async () => {
 		vi.useFakeTimers();
 		try {

@@ -3,7 +3,7 @@
 // (localStorage) and only reads the player's own user/roster data from bible's OAuth API (CORS-enabled).
 
 import { dev } from '$app/environment';
-import { REGIONS, normalizeName, type Region } from './bible-data';
+import { REGIONS, bibleErrorMessage, normalizeName, type Region } from './bible-data';
 
 export const OAUTH_ORIGIN = 'https://lostark.bible';
 const CLIENT_ID = dev ? 'qvijci2n42byjf4eg7vd4yo2s4' : 'uvwecxlovozyjsnmekppj4dr4i';
@@ -208,7 +208,7 @@ export async function fetchRoster(): Promise<RosterCharacter[]> {
 		signOut();
 		throw new Error('signed-out');
 	}
-	if (!res.ok) throw new Error(`lostark.bible returned ${res.status}`);
+	if (!res.ok) throw new Error(bibleErrorMessage(res));
 	const roster = parseRosters(await res.json());
 	try {
 		localStorage.setItem(ROSTER_KEY, JSON.stringify({ at: Date.now(), roster }));

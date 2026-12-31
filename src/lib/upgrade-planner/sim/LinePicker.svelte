@@ -108,7 +108,7 @@
 			{/if}
 			{#if !shown.length}<p class="px-3 py-2 text-sm text-surface-400">No matches.</p>{/if}
 			{#each groups as g (g)}
-				{#if g}<div class="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-surface-400 uppercase">{g}</div>{/if}
+				{#if g}<div class="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-surface-400 uppercase" style:color={shown.find((o) => o.group === g)?.groupColor}>{g}</div>{/if}
 				{#each shown.filter((o) => (o.group ?? '') === g) as o (o.value)}
 					<button
 						type="button"
