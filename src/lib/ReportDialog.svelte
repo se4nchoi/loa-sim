@@ -9,6 +9,7 @@
 	import { REPORT_KINDS, REPORT_LIMITS, REPORT_MIN, type ReportKind } from '$lib/report';
 	import { reportSnapshots, typedCharacter } from '$lib/report-snapshots';
 	import { listSavedCharacters, type SavedCharacter } from '$lib/saved-character';
+	import { keepReportKey } from '$lib/report-keys';
 	import { NEW_ISSUE_URL } from '$lib/site-news';
 
 	let { onclose }: { onclose: () => void } = $props();
@@ -60,6 +61,7 @@
 			});
 			const out = await res.json().catch(() => null);
 			if (!res.ok) throw new Error(out?.message ?? `Sending failed (${res.status})`);
+			if (out?.number && out.key) keepReportKey(out.number, out.key);
 			sentUrl = out?.url ?? null;
 			if (!sentUrl) sentUrl = '';
 		} catch (err) {
@@ -103,7 +105,7 @@
 		{#if sentUrl !== null}
 			<div class="flex flex-col items-start gap-3 p-4 text-sm">
 				<p class="font-semibold text-green-400">Thanks, it's sent!</p>
-				<p class="text-surface-300">It’s on the Reports page now, where replies show up.</p>
+				<p class="text-surface-300">Replies show up on its page, and you can answer them there from this browser.</p>
 				<div class="flex flex-row gap-2">
 					{#if sentUrl}<a class={btnAccent} href={sentUrl} onclick={() => dialog.close()}>View it</a>{/if}
 					<button type="button" class={btn} onclick={() => dialog.close()}>Done</button>

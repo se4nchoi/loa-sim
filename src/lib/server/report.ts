@@ -5,7 +5,7 @@
 
 import { env } from '$env/dynamic/private';
 import { REPORT_KINDS, type ReportInput, type ReportSnapshot } from '$lib/report';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { postgresConfigured, postgresQuery } from './postgres';
 
 const WINDOW_MS = 10 * 60 * 1000;
@@ -79,20 +79,48 @@ export function issueBody(r: ReportInput, userAgent = ''): string {
 	return `${noMentions(r.body)}\n\n---\n${facts.join('\n')}${snapshots}\n\n_Sent from the loa-sim Report dialog._`;
 }
 
+/**
+ * The key to a report, given to the browser that sent it so only that one can reply as the player. Signed with the
+ * GitHub token, so nothing is stored; a new token ends replies to earlier reports.
+ */
+export const replyKey = (n: number) => createHmac('sha256', env.GITHUB_ISSUES_TOKEN ?? '').update(`loa-sim report ${repo()}#${n}`).digest('base64url');
+
+export function ownsReport(n: number, key: unknown): boolean {
+	if (!reportingEnabled() || !Number.isSafeInteger(n) || n < 1 || typeof key !== 'string') return false;
+	const given = Buffer.from(key), real = Buffer.from(replyKey(n));
+	return given.length === real.length && timingSafeEqual(given, real);
+}
+
+/** Ends a player's reply on GitHub: comments go out under the site's account, which is the developer's. */
+export const REPLY_MARK = '_Reply from the player, sent from loa-sim._';
+/** On reports a player replied to: GitHub doesn't notify the developer of comments from their own account. */
+export const REPLY_LABEL = 'player-replied';
+
+const github = (path: string, body: unknown, fetchFn: typeof fetch) =>
+	fetchFn(`https://api.github.com/repos/${repo()}${path}`, {
+		method: 'POST',
+		headers: {
+			authorization: `Bearer ${env.GITHUB_ISSUES_TOKEN}`,
+			accept: 'application/vnd.github+json',
+			'x-github-api-version': '2022-11-28',
+			'user-agent': 'loa-sim report dialog'
+		},
+		body: JSON.stringify(body),
+		signal: AbortSignal.timeout(15_000)
+	});
+
+/** Posts a player's reply on their report. */
+export async function fileReply(n: number, body: string, fetchFn: typeof fetch): Promise<void> {
+	const res = await github(`/issues/${n}/comments`, { body: `${noMentions(body)}\n\n${REPLY_MARK}` }, fetchFn);
+	if (!res.ok) throw new Error(`GitHub returned ${res.status}`);
+	// The reply is up either way.
+	await github(`/issues/${n}/labels`, { labels: [REPLY_LABEL] }, fetchFn).catch(() => null);
+}
+
 /** Creates the issue; returns its URL. Throws a player-readable message on failure. */
 export async function fileIssue(r: ReportInput, userAgent: string, fetchFn: typeof fetch): Promise<string> {
 	const create = (labels: string[]) =>
-		fetchFn(`https://api.github.com/repos/${repo()}/issues`, {
-			method: 'POST',
-			headers: {
-				authorization: `Bearer ${env.GITHUB_ISSUES_TOKEN}`,
-				accept: 'application/vnd.github+json',
-				'x-github-api-version': '2022-11-28',
-				'user-agent': 'loa-sim report dialog'
-			},
-			body: JSON.stringify({ title: noMentions(r.title), body: issueBody(r, userAgent), labels }),
-			signal: AbortSignal.timeout(15_000)
-		});
+		github('/issues', { title: noMentions(r.title), body: issueBody(r, userAgent), labels }, fetchFn);
 	let res = await create([LABELS[r.kind], 'from-site']);
 	// A token that can't set labels (or a label GitHub rejects) still gets the report through.
 	if (res.status === 422) res = await create([]);

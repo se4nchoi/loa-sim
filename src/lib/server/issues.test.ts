@@ -24,6 +24,10 @@ describe('reports from GitHub issues', () => {
 		]);
 		expect(d).toMatchObject({ author: null, text: 'please add dupes', kind: 'Feature request', character: 'NA/Soulshan' });
 		expect(JSON.stringify(d)).not.toMatch(/me#1234|Firefox/);
+		const mark = '\n\n_Reply from the player, sent from loa-sim._';
+		const replies = detail(issue({ body }), ['se4nchoi', 'octocat'].map((login) => ({ event: 'commented', actor: { login }, body: `<b>fixed</b>${mark}`, body_html: '<p>x</p>' }))).timeline;
+		expect(replies).toMatchObject([{ by: 'Player', dev: false, text: '<b>fixed</b>' }, { by: 'octocat', dev: false, html: '<p>x</p>' }]);
+		expect(replies[1]).not.toHaveProperty('text');
 		expect(d.timeline.map((e) => [e.kind, e.by, e.dev])).toEqual([['comment', 'Soulshan', true], ['done', 'Soulshan', true]]);
 	});
 });

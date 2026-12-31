@@ -13,8 +13,12 @@ export interface ReportSummary {
 	updated: string;
 }
 
+/** Whoever sent a report from the site. */
+export const PLAYER_NAME = 'Player';
+
 export type ReportEvent =
-	| { kind: 'comment'; by: string; dev: boolean; at: string; html: string }
+	/** `text`: a player's reply from the site, as plain text; `html`: GitHub's rendered (sanitized) HTML. */
+	| ({ kind: 'comment'; by: string; dev: boolean; at: string } & ({ html: string; text?: undefined } | { text: string }))
 	| { kind: 'assigned' | 'done' | 'closed' | 'reopened'; by: string; dev: boolean; at: string };
 
 export interface ReportDetail extends ReportSummary {
