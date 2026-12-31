@@ -7,6 +7,7 @@
 	import { ordered, readOrder } from '$lib/character-order';
 	import { goto } from '$app/navigation';
 	import { cachedRoster, hiddenRosterKeys } from '$lib/bible-oauth';
+	import { characterLoads } from '$lib/character-loads.svelte';
 	import { loadCharacter } from '$lib/load-character';
 	import { characterKey, listSavedCharacters, type SavedCharacter } from '$lib/saved-character';
 	import { classIconUrl } from '$lib/upgrade-planner/class-icons';
@@ -17,9 +18,11 @@
 	let loading = $state<string | null>(null);
 	let error = $state<string | null>(null);
 
-	// Read from this browser's storage; recomputed when the page reads its character again (another one, a reload, another snapshot).
+	// Read from this browser's storage; recomputed when the page reads its character again (another one, a reload, another snapshot)
+	// or any other is loaded (Part 2's roster gems).
 	const lists = $derived.by(() => {
 		void character;
+		void characterLoads.count;
 		const saved = ordered(listSavedCharacters(), readOrder('characters'));
 		const byKey = new Map(saved.map((c) => [characterKey(c), c]));
 		const hidden = new Set(hiddenRosterKeys());

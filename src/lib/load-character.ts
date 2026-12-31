@@ -2,6 +2,7 @@
 // this browser. One character per player action.
 
 import type { CharacterData } from '$lib/bible-data';
+import { characterLoads } from '$lib/character-loads.svelte';
 import { saveRegion } from '$lib/region-preference';
 import { saveCharacter } from '$lib/saved-character';
 import { track, trackCharacterLoad } from '$lib/stats';
@@ -17,6 +18,7 @@ export async function loadCharacter(region: string, name: string): Promise<Chara
 	if (!body?.loadout) throw new Error(`${name} (${region}) wasn't found on lostark.bible, or has no Ark Passive loadout with Combat Power yet.`);
 	trackCharacterLoad({ ...body, region: body.region ?? region, name: body.name ?? name }, 'remote');
 	saveCharacter(body);
+	characterLoads.count++;
 	saveRegion(region);
 	return body;
 }
