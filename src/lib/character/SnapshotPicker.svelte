@@ -134,7 +134,7 @@
 
 <!-- Always shown, so players find saved snapshots before they have any. -->
 {#if menu.length}
-	<div class="mt-1 grid w-full max-w-[27.125rem] {switchable ? 'grid-cols-[auto_minmax(0,1fr)_2rem] max-lg:grid-cols-[auto_minmax(0,1fr)_2.75rem] max-sm:grid-cols-[minmax(0,1fr)_2.75rem]' : 'grid-cols-[minmax(0,1fr)_2rem] max-lg:grid-cols-[minmax(0,1fr)_2.75rem]'} items-center gap-1.5">
+	<div class="mt-1 grid w-full {switchable ? 'max-w-[35.75rem] max-sm:max-w-[27.125rem] grid-cols-[auto_minmax(0,1fr)_2rem] max-lg:grid-cols-[auto_minmax(0,1fr)_2.75rem] max-sm:grid-cols-[minmax(0,1fr)_2.75rem]' : 'max-w-[27.125rem] grid-cols-[minmax(0,1fr)_2rem] max-lg:grid-cols-[minmax(0,1fr)_2.75rem]'} items-center gap-1.5">
 		{#if switchable}
 			<div role="radiogroup" aria-label="Role" class="grid h-8 grid-cols-2 rounded-xs border border-surface-600 bg-surface-800/80 text-xs font-semibold max-lg:h-11 max-sm:col-span-2 max-sm:text-base">
 				{#each ROLES as r (r.label)}
