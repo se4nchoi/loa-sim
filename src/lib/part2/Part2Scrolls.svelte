@@ -37,14 +37,16 @@
 	const sameLine = (a: RolledLine | undefined, b: RolledLine) => a?.key === b.key && a.tier === b.tier;
 
 	const sameStat = (a: BraceletStat | undefined, b: BraceletStat) => a?.type === b.type && a.index === b.index && a.value === b.value;
+	/** Tiers 1 to 4, best first ("2+" as 2); lower ones stay grey. */
+	const TIER_COLORS = ['#ff8904', '#ed6aff', '#51a2ff', '#05df72'];
 	const choices = $derived(braceletChoices(role));
 	const braceletOptions = (i: number): PickOption[] => {
 		const taken = new Set(build.bracelet!.filter((_, j) => j !== i).map(braceletKey));
 		return choices.filter((c) => !taken.has(c.key)).map((c) => {
 			// The line's own effect at its roll, an equipped one at the roll picking it brings back.
 			const stat = [build.bracelet![i], ...(base.bracelet ?? [])].find((s) => braceletKey(s) === c.key) ?? c.stat;
-			const { text, roll } = braceletRow(stat, role);
-			return { value: c.key, label: text, color: colorOf(roll), group: c.tier ? `Tier ${c.tier}` : 'No tier' };
+			const { text } = braceletRow(stat, role);
+			return { value: c.key, label: text, color: ROLL_COLORS.none, group: c.tier ? `Tier ${c.tier}` : 'No tier', groupColor: c.tier ? TIER_COLORS[parseInt(c.tier) - 1] : undefined };
 		});
 	};
 	function pickBracelet(i: number, key: string) {

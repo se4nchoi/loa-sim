@@ -46,6 +46,8 @@ export interface PickOption {
 	label: string;
 	color: string;
 	group?: string;
+	/** The group heading's color; grey by default. */
+	groupColor?: string;
 	/** Image before the label (e.g. a Paradise orb). */
 	iconUrl?: string;
 	/** Label text color; the left border always uses color. */
