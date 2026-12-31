@@ -61,10 +61,13 @@ export const orbIcon = (orb: number) => PARADISE_ORBS[orb]?.icon;
 /** Paradise power with thousands separators, e.g. 30,014,791. */
 export const formatPower = (v: number) => Math.round(v).toLocaleString('en-US');
 
-/** A typed Paradise power ("30,014,791", "30014791", " 31.5m ", "35000k") as a number, or null if it isn't one. */
+/** More than any character reaches: the best is around 45M. */
+export const MAX_POWER = 60e6;
+
+/** A typed Paradise power ("30,014,791", "30014791", " 31.5m ", "35000k") as a number up to MAX_POWER, or null if it isn't one. */
 export function parsePower(text: string): number | null {
 	const t = text.trim().toLowerCase().replace(/,/g, '');
 	const m = t.match(/^(\d+(?:\.\d+)?)\s*([km])?$/);
 	if (!m) return null;
-	return Math.round(Number(m[1]) * (m[2] === 'm' ? 1e6 : m[2] === 'k' ? 1e3 : 1));
+	return Math.min(MAX_POWER, Math.round(Number(m[1]) * (m[2] === 'm' ? 1e6 : m[2] === 'k' ? 1e3 : 1)));
 }

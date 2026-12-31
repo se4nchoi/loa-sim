@@ -33,7 +33,7 @@
 			'Your equipped stone is your best one.',
 			'Its levels fill the slots from the top down.',
 			'You keep the same 5 engravings.',
-			'An engraving changed in the simulator keeps the relic level of the one it replaces.',
+			'A changed engraving keeps the relic level of the one it replaces.',
 			'Every support engraving counts the same.',
 			'The slot menu’s effect values are from Namuwiki. The CP estimate doesn’t use them.'
 		] },
@@ -46,7 +46,7 @@
 		{ part: 'Sigil Magick Infusion Scroll', points: [
 			'Your equipped bracelet is your best one.',
 			'KR published which bracelet effects count most, not their points.',
-			`The grade is fitted to 43 bracelets KR players posted, usually within ${SIGIL_ERROR} grades (about 2% CP).`,
+			`The grade is fitted to 39 bracelets KR players posted, usually within ${SIGIL_ERROR} grades (about 2% CP).`,
 			'No scroll fills the new Bracelet and Halidom slots.'
 		] },
 		{ part: 'KR average Magick Infusion', points: [

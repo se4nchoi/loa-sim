@@ -97,7 +97,8 @@ export function recordSnapshots(key: string, data: Pick<CharacterData, 'loadouts
 	let changed = list.length !== (store[key]?.length ?? 0);
 	for (const kind of ['current', 'estimated'] as const) {
 		const loadout = data.loadouts?.[kind];
-  if (!isStoredLoadout(loadout)) continue;
+		// An imported simulation can be the gear scored as the other role: no real snapshot.
+		if (!isStoredLoadout(loadout) || loadout.forced) continue;
 		const gear = gearKey(loadout);
 		const takenAt = loadout.lastUpdated ?? now;
 		const same = list.find((s) => gearOf(s) === gear);
@@ -116,6 +117,14 @@ export function recordSnapshots(key: string, data: Pick<CharacterData, 'loadouts
 
 /** A character's kept snapshots, newest first. */
 export const listSnapshots = (key: string): Snapshot[] => read()[key] ?? [];
+
+/** What the snapshot menu switches to for a role: bible's own loadout for it (the chosen kind first), else the newest kept snapshot. */
+export function choiceForRole(support: boolean, loadouts: CharacterData['loadouts'], chosen: LoadoutKind | undefined, older: Snapshot[]): LoadoutKind | `snap:${string}` | undefined {
+	const kinds: LoadoutKind[] = chosen === 'current' ? ['current', 'estimated'] : ['estimated', 'current'];
+	const kind = kinds.find((k) => loadouts?.[k]?.battlePoint.isSupport === support && !loadouts[k]!.forced);
+	const kept = older.filter((s) => s.loadout.battlePoint.isSupport === support).sort((a, b) => b.takenAt - a.takenAt)[0];
+	return kind ?? (kept && `snap:${kept.id}`);
+}
 
 export const findSnapshot = (key: string, id: string) => listSnapshots(key).find((s) => s.id === id) ?? null;
 

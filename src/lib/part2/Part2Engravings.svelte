@@ -3,18 +3,21 @@
 	import { engravingIcon, itemLook } from '../upgrade-planner/icons';
 	import { STONE_LEVEL_NODES } from '../upgrade-planner/stones';
 	import ItemIcon from '../upgrade-planner/sim/ItemIcon.svelte';
+	import MenuPicker from '../upgrade-planner/sim/MenuPicker.svelte';
 	import SimCard from '../upgrade-planner/sim/SimCard.svelte';
 	import { btn } from '../upgrade-planner/sim/ui';
 	import type { Loadout } from '../upgrade-planner/types';
-	import { slotLevel, STONE_SLOTS, type Part2Stone } from './convert';
-	import { setStone } from './steps';
+	import { roleOf, slotLevel, STONE_SLOTS, type Part2Stone } from './convert';
+	import { engravingOptions } from './engraving-options';
+	import { setOwnEngraving, setStone } from './steps';
 	import EngravingWheel from './EngravingWheel.svelte';
 	import { equippedLook } from './looks';
 	import Part2Side from './Part2Side.svelte';
 	import PillStepper from './PillStepper.svelte';
 	import { MAX_BOOKS, type Part2Build } from './sim';
 
-	let { loadout, build = $bindable(), base, stone, changed, onreset }: { loadout: Loadout; build: Part2Build; base: Part2Build; /** The equipped one. */ stone: Part2Stone | null; changed: boolean; onreset: () => void } = $props();
+	let { loadout, build = $bindable(), base, stone, changed, onreset, preview }: { loadout: Loadout; build: Part2Build; base: Part2Build; /** The equipped one. */ stone: Part2Stone | null; changed: boolean; onreset: () => void; preview: (mutate: (b: Part2Build) => void) => number } = $props();
+	const role = $derived(roleOf(loadout));
 
 	const nodes = (level: number) => (level === 0 ? '5' : String(STONE_LEVEL_NODES[level]));
 	const STONES = [
@@ -50,10 +53,15 @@
 				{/each}
 			</div>
 			<ul class="mt-3 divide-y divide-neutral-950 border-t border-neutral-950">
-				{#each build.engravings as e, i (e.id)}
+				{#each build.engravings as e, i (i)}
 					<li class="flex min-w-0 items-center gap-2.5 py-2">
 						<img src={engravingIcon(e.id)} alt="" class="size-8 shrink-0 rounded-full" />
-						<span class="min-w-0 flex-1 truncate text-sm font-semibold" title={e.name}>{e.name}</span>
+						<div class="min-w-0 flex-1">
+							<MenuPicker full value={e.id} options={engravingOptions(role, [base.engravings[i].id, e.id], build.engravings.filter((x) => x !== e).map((x) => x.id))} label="Change {e.name}" changed={e.id !== base.engravings[i].id}
+								onpick={(id) => setOwnEngraving(build, i, id)} preview={role === 'support' ? undefined : (id) => preview((b) => setOwnEngraving(b, i, id))}>
+								{#snippet trigger()}<span class="min-w-0 truncate text-sm font-semibold" title={e.name}>{e.name}</span>{/snippet}
+							</MenuPicker>
+						</div>
 						<span class="text-xs text-[#ff7a3d]">Relic</span><PillStepper class="w-20 shrink-0" bind:value={e.books} min={0} max={MAX_BOOKS} changed={e.books !== base.engravings[i].books} label={`${e.name} relic level`} />
 					</li>
 				{/each}

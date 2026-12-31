@@ -16,10 +16,21 @@ export interface SiteUpdate {
 export const UPDATES: SiteUpdate[] = [
 	{
 		date: '2026-12-31',
+		kind: 'new',
+		title: 'DPS/Support switch',
+		points: [
+			'Support classes can switch between DPS and support beside the snapshot menu',
+			'Without a snapshot for that role, your current gear is scored as it',
+			'The other role’s raid snapshot is kept too, when lostark.bible lists one',
+			'Engravings can be changed on the Part 2 Transfer tab'
+		]
+	},
+	{
+		date: '2026-12-31',
 		kind: 'fix',
 		title: 'Bracelet grades',
 		points: [
-			'Part 2 Sigil scroll grades now follow 43 bracelets KR players posted',
+			'Part 2 Sigil scroll grades now follow 39 bracelets KR players posted',
 			'Crit, Spec and Swiftness rolls have the same four colors as in game'
 		]
 	},

@@ -112,7 +112,7 @@ describe('raidLoadouts', () => {
 		const support = { ...lo(true, 4008.26), classification: 'most_recent_raid', lastUpdated: 2 };
 		const dealerEstimate = { ...lo(false, 4500), classification: 'raid_merged', lastUpdated: 1 };
 		const supportEstimate = { ...lo(true, 4100), classification: 'raid_merged', lastUpdated: 1 };
-		expect(raidLoadouts([support, dealerEstimate])).toEqual({ loadout: support, loadouts: { current: support }, loadoutKind: 'current', otherRole: dealerEstimate });
+		expect(raidLoadouts([support, dealerEstimate])).toEqual({ loadout: support, loadouts: { current: support }, loadoutKind: 'current', otherRole: { estimated: dealerEstimate } });
 		expect(raidLoadouts([support, dealerEstimate, supportEstimate]).loadout).toBe(supportEstimate);
 		expect(raidLoadouts([raid, supportEstimate, merged]).loadout).toBe(merged);
 	});
@@ -126,7 +126,7 @@ describe('raidLoadouts', () => {
 	it('keeps the raid role when the raid snapshot has no score yet', () => {
 		const support = { ...lo(true, null), classification: 'most_recent_raid', lastUpdated: 2 };
 		const dealerEstimate = { ...lo(false, 4500), classification: 'raid_merged' };
-		expect(raidLoadouts([chaos, support, dealerEstimate])).toEqual({ loadout: support, loadouts: { current: support }, loadoutKind: 'current', otherRole: dealerEstimate });
+		expect(raidLoadouts([chaos, support, dealerEstimate])).toEqual({ loadout: support, loadouts: { current: support }, loadoutKind: 'current', otherRole: { estimated: dealerEstimate } });
 		const supportChaos = { ...lo(true, 3000), classification: 'most_recent_chaos_dungeon', lastUpdated: 1 };
 		expect(raidLoadouts([chaos, support, supportChaos, dealerEstimate]).loadout).toBe(support);
 	});
@@ -141,6 +141,21 @@ describe('raidLoadouts', () => {
 		const supportView = { ...lo(true, null), classification: 'most_recent_raid' };
 		const supportEstimate = { ...lo(true, 4100), classification: 'raid_merged' };
 		expect(raidLoadouts([supportView, raid, supportEstimate, merged]).loadout).toBe(merged);
+	});
+
+	it("keeps the other role's raid snapshot when it's a build of its own, not the same raid seen as the other role", () => {
+		const support = { ...lo(true, 4008.26), classification: 'most_recent_raid' };
+		const unscored = { ...lo(false, null), classification: 'most_recent_raid' };
+		const otherGear = { ...unscored, items: [{ id: 1, slot: 'weapon', data: {} }] } as unknown as Loadout;
+		expect(raidLoadouts([support, raid])).toMatchObject({ loadout: support, otherRole: { current: raid } });
+		expect(raidLoadouts([support, otherGear]).otherRole).toEqual({ current: otherGear });
+		expect(raidLoadouts([support, unscored]).otherRole).toBeUndefined();
+	});
+
+	it('keeps both views of a raid when nothing says which role is right', () => {
+		const views = [true, false].map((s) => ({ ...lo(s, null), classification: 'most_recent_raid' }));
+		const r = raidLoadouts(views);
+		expect(r.otherRole?.current?.battlePoint.isSupport).toBe(!r.loadout!.battlePoint.isSupport);
 	});
 
 	it('never takes the merged estimate as the latest snapshot', () => {

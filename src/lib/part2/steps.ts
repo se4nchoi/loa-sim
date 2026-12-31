@@ -4,6 +4,7 @@ import type { AccessoryRole, Part2SlotId } from './convert';
 import { slotLevel, STONE_SLOTS } from './convert';
 import { DEFAULT_REFINE_LINE, isFocusLine, refineLines, type RefineLine } from './refine';
 import type { SectionDelta } from '../upgrade-planner/sim/ui';
+import { engravingName } from '../upgrade-planner/upgrades';
 import { emptyInfusion, INFUSION_LINES, infusionsOf, MAX_PHASE, scrollInfusions, type Infusion, type InfusionSlot } from './scrolls';
 import { canRefine, grownEngravings, grownGems, grownSlots, MAX_BOOKS, MAX_ENGRAVING_SLOT, MAX_GEM, MAX_HONING, MAX_REFINE, NEW_ITEM_LEVEL, newGrades, noGrowth, SPECIAL_BONUSES, startSlots, type Growth, type NewGrade, type Part2Build } from './sim';
 
@@ -113,6 +114,23 @@ export function setEngraving(build: Part2Build, row: number, id: number) {
 	else {
 		delete build.growth.engravingAs[row];
 		if ((build.growth.books[row] ?? 0) < 0) delete build.growth.books[row];
+	}
+}
+/** Changes one of the character's own engravings (the Transfer tab), at the same relic level. */
+export function setOwnEngraving(build: Part2Build, row: number, id: number) {
+	build.engravings[row] = { ...build.engravings[row], id, name: engravingName(id) };
+	settleEngravings(build);
+}
+/** Undoes the simulator's engraving changes that no longer fit the character's own: the same one, or one now in another slot too. */
+export function settleEngravings(build: Part2Build) {
+	for (;;) {
+		const now = grownEngravings(build);
+		const row = Object.keys(build.growth.engravingAs).map(Number).filter((r) => build.engravings[r]).find((r) => {
+			const id = build.growth.engravingAs[r];
+			return id === build.engravings[r].id || now.some((e) => e.row !== r && e.id === id);
+		});
+		if (row === undefined) return;
+		setEngraving(build, row, build.engravings[row].id);
 	}
 }
 /** Every item of a section below this grade. */

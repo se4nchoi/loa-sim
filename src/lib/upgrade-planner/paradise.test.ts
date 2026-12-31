@@ -78,6 +78,8 @@ it('reads typed Paradise power with commas or an M suffix', () => {
 	expect(parsePower('31.5M')).toBe(31.5e6);
 	expect(parsePower('40 m')).toBe(40e6);
 	expect(parsePower('35000k')).toBe(35e6);
+	expect(parsePower('60m')).toBe(60e6);
+	expect(parsePower('9'.repeat(400))).toBe(60e6);
 	expect(parsePower('0')).toBe(0);
 	expect(parsePower('')).toBeNull();
 	expect(parsePower('abc')).toBeNull();

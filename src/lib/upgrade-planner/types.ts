@@ -54,6 +54,8 @@ export interface Loadout {
 	lastUpdated?: number;
 	combatPower?: { id: number; score: number } | null;
 	battlePoint: BattlePoint;
+	/** Scored as the other role than bible did (see as-role.ts). */
+	forced?: true;
 	items?: LoadoutItem[];
 	/** Equipped gems; `effects` carries the skill: type 5 = damage gem, type 27 = cooldown gem (id = skill id). */
 	gems?: { slot: number; id: number; effects?: { type: number; id: number; value: number }[] }[];

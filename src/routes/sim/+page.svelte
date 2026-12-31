@@ -6,8 +6,9 @@
 	import CharacterSkeleton from '$lib/character/CharacterSkeleton.svelte';
 	import CharacterView from '$lib/character/CharacterView.svelte';
 	import { parseCharacterInput, type LoadoutKind } from '$lib/bible-data';
-	import { characterKey, eraseSnapshot, knownGear, loadSavedCharacter, olderSnapshots, rememberViewed, setLoadoutKind, setSnapshot } from '$lib/saved-character';
-	import { gearKey, type Snapshot } from '$lib/snapshot-history';
+	import { bringsNewGear, characterKey, eraseSnapshot, knownGear, loadSavedCharacter, olderSnapshots, rememberViewed, setForced, setLoadoutKind, setSnapshot } from '$lib/saved-character';
+	import type { Snapshot } from '$lib/snapshot-history';
+	import { asRole } from '$lib/upgrade-planner/as-role';
 	import { loadCharacter } from '$lib/load-character';
 	import { track } from '$lib/stats';
 	import { untrack } from 'svelte';
@@ -31,6 +32,9 @@
 	/** An earlier kept snapshot; remembered for the character until it's switched back or loaded again. */
 	const onsnapshot = (id: string) => {
 		if (saved) switched = setSnapshot(characterKey(saved), id) ?? switched;
+	};
+	const onforce = (support: boolean) => {
+		if (saved?.loadout) switched = setForced(characterKey(saved), asRole(saved.loadout, support)) ?? switched;
 	};
 	/** Erases a kept snapshot (the × in the loadout menu). */
 	let erased = $state(0);
@@ -107,7 +111,7 @@
 		const data = await loadCharacter(saved.region, saved.name);
 		switched = loadSavedCharacter(key);
 		erased++; // refresh the snapshot list
-		return [data.loadouts?.current, data.loadouts?.estimated, data.otherRole].some((l) => l && !known.has(gearKey(l)));
+		return bringsNewGear(data, known);
 	}
 
 	const subtitle = $derived(
@@ -136,6 +140,7 @@
 			{older}
 			snapshotId={saved.snapshotId}
 			{onsnapshot}
+			{onforce}
 			{onerase}
 			onreload={build ? undefined : onreload}
 		/>

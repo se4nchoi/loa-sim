@@ -8,8 +8,9 @@
 	import { loadCharacter } from '$lib/load-character';
 	import Part2View from '$lib/part2/Part2View.svelte';
 	import SnapshotPicker from '$lib/character/SnapshotPicker.svelte';
-	import { characterKey, eraseSnapshot, knownGear, loadSavedCharacter, olderSnapshots, rememberViewed, setLoadoutKind, setSnapshot } from '$lib/saved-character';
-	import { gearKey, type Snapshot } from '$lib/snapshot-history';
+	import { bringsNewGear, characterKey, eraseSnapshot, knownGear, loadSavedCharacter, olderSnapshots, rememberViewed, setForced, setLoadoutKind, setSnapshot } from '$lib/saved-character';
+	import type { Snapshot } from '$lib/snapshot-history';
+	import { asRole } from '$lib/upgrade-planner/as-role';
 	import { track } from '$lib/stats';
 	import { className } from '$lib/upgrade-planner/class-names';
 
@@ -42,7 +43,7 @@
 		const known = knownGear(saved);
 		const data = await loadCharacter(saved.region, saved.name);
 		loaded++;
-		return [data.loadouts?.current, data.loadouts?.estimated, data.otherRole].some((l) => l && !known.has(gearKey(l)));
+		return bringsNewGear(data, known);
 	}
 
 	// Each tab once per character per page visit, when visible, like the simulator page.
@@ -121,7 +122,8 @@
 		</div>
 		{#key characterKey(saved)}
 			<SnapshotPicker loadouts={saved.loadouts} loadoutKind={saved.loadoutKind} snapshotId={saved.snapshotId} {older} {onerase} {onreload}
-				onloadout={(kind) => change((key) => setLoadoutKind(key, kind))} onsnapshot={(id) => change((key) => setSnapshot(key, id))} />
+				onloadout={(kind) => change((key) => setLoadoutKind(key, kind))} onsnapshot={(id) => change((key) => setSnapshot(key, id))}
+				forced={saved.loadout?.forced && saved.loadout} onforce={(support) => change((key) => setForced(key, asRole(saved.loadout!, support)))} />
 		{/key}
 	</div>
 	{#if saved.loadout}

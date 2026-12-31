@@ -34,6 +34,10 @@ const NA_NAMES: Record<string, string> = {
 	dimensionmaster: 'Dimensionalist'
 };
 
+/** Classes that can raid as support. */
+const SUPPORT_CLASSES = new Set(['bard', 'holyknight', 'holyknightfemale', 'yinyangshi']);
+export const canSupport = (classId: string) => SUPPORT_CLASSES.has(classId.replaceAll('_', '').toLowerCase());
+
 /** bible class key (no underscores) for an NA class name ("Souleater" → "souleater"), or undefined. */
 export const classKeyFromName = (name: string) =>
 	Object.entries(NA_NAMES).find(([, na]) => na.toLowerCase() === name.replaceAll(' ', '').toLowerCase())?.[0];

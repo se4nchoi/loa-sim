@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { pinSimulation, renameSimulation, autosaveSimulation, loadAutosave, deleteSimulation, latestSimulation, parseSimulation, savedSimulations, saveSimulation } from './saved-simulations';
+import { asRole } from './as-role';
+import { pinSimulation, renameSimulation, autosaveSimulation, clearOtherRole, loadAutosave, deleteSimulation, latestSimulation, parseSimulation, savedSimulations, saveSimulation } from './saved-simulations';
 import { initSimState, simulate } from './simulate';
 import type { Loadout } from './types';
 import soulshan from './fixtures/na-soulshan.json';
@@ -217,4 +218,32 @@ it('keeps stored plans this version cannot read when another plan is changed', (
  const kept = JSON.parse(store.get(key)!);
  expect(kept).toContainEqual(unreadable);
  expect(kept).toHaveLength(2);
+});
+
+it('takes edits along when the same gear is scored as the other role, but not accessory lines', () => {
+ const forced = asRole(loadout, true), key = 'na/soulshan';
+ const state = structuredClone(initSimState(loadout));
+ state.gear.head!.honing++;
+ state.accessories.neck![0] = { key: 'add_dmg', tier: 'low' };
+ autosaveSimulation(key, loadout, state);
+ const there = loadAutosave(key, forced)!;
+ expect(there.gear.head).toEqual(state.gear.head);
+ expect(there.accessories).toEqual(initSimState(forced).accessories);
+ there.gear.head!.honing++;
+ autosaveSimulation(key, forced, there);
+ const back = loadAutosave(key, loadout)!;
+ expect(back.gear.head).toEqual(there.gear.head);
+ expect(back.accessories).toEqual(state.accessories);
+ expect(loadAutosave(key, { ...forced, lastUpdated: 1 })).toBeUndefined();
+ // Reset as Support clears the accessory lines kept for DPS too.
+ autosaveSimulation(key, forced, initSimState(forced));
+ clearOtherRole(key, forced);
+ expect(loadAutosave(key, loadout)).toEqual(initSimState(loadout));
+});
+
+it('brings a Paradise power saved before the limit down to it', () => {
+ const state = structuredClone(initSimState(loadout));
+ for (const season in state.paradise!.powers) state.paradise!.powers[season] = 1e30;
+ autosaveSimulation('na/soulshan', loadout, state);
+ expect(new Set(Object.values(loadAutosave('na/soulshan', loadout)!.paradise!.powers))).toEqual(new Set([60e6]));
 });

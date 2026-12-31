@@ -1,3 +1,4 @@
+import { MAX_POWER } from './paradise';
 import { initSimState, itemLevel, MAX_GEMS, simulate, type SimState } from './simulate';
 import type { Loadout } from './types';
 import { BRACER_LIMITS } from './bracer';
@@ -121,6 +122,9 @@ export function parseSimulation(json: string): SavedSimulation {
   s.state = { ...base, ...s.state };
   if (record(s.state.karma)) s.state.karma = { ...base.karma, ...s.state.karma };
   if (!validState(s.state)) throw new Error();
+  // Saved before the box had a limit.
+  const powers = s.state.paradise?.powers ?? {};
+  for (const season of Object.keys(powers).map(Number)) powers[season] = Math.min(powers[season], Math.max(MAX_POWER, base.paradise?.powers[season] ?? 0));
   restoreBaselineRows(s, base);
   const baseline = simulate(s.loadout, base, base).cp;
 		const result = simulate(s.loadout, s.state, base);
@@ -221,10 +225,26 @@ function drafts(characterKey: string): SavedSimulation[] {
 /** Automatic working copies are separate from the player's named plans. */
 export function loadAutosave(characterKey: string, loadout: Loadout): SimState | undefined {
 	if (!characterKey) return;
-	const saved = drafts(characterKey).find(s => sameBaseline(s.loadout, loadout));
-	if (!saved) return;
-	try { return parseSimulation(JSON.stringify(saved)).state; } catch { return; }
+	const list = drafts(characterKey), own = list.findIndex(s => sameBaseline(s.loadout, loadout)), twin = list.findIndex(s => otherRoleOf(s.loadout, loadout));
+	const state = (s: SavedSimulation | undefined) => { try { return s && parseSimulation(JSON.stringify(s)).state; } catch { return; } };
+	const mine = state(list[own]);
+	// Newest first: edits made last as the other role come along. Accessory lines and the orb score per role, so those stay.
+	const theirs = twin >= 0 && (own < 0 || twin < own) ? state(list[twin]) : undefined;
+	if (!theirs) return mine;
+	const { accessories, paradise } = mine ?? initSimState(loadout);
+	return { ...theirs, accessories, paradise };
 }
+/** Reset covers both roles: drops the working copy kept while this gear was scored as the other role. */
+export function clearOtherRole(characterKey: string, loadout: Loadout): void {
+	const list = drafts(characterKey), kept = list.filter(s => !otherRoleOf(s.loadout, loadout));
+	if (kept.length === list.length) return;
+	try { localStorage.setItem(draftKey(characterKey), JSON.stringify(kept)); } catch { /* storage blocked: nothing was kept */ }
+}
+/** The same snapshot, one of them scored as the other role (as-role.ts). */
+const otherRoleOf = (a: Loadout, b: Loadout) => {
+	const gear = (l: Loadout) => JSON.stringify([l.lastUpdated, l.items, l.gems, l.engravings, l.arkGridCores]);
+	return !!a.forced !== !!b.forced && a.battlePoint.isSupport !== b.battlePoint.isSupport && gear(a) === gear(b);
+};
 
 /** Save synchronously after edits; invalid intermediate input must not replace a valid working copy. */
 export function autosaveSimulation(characterKey: string, loadout: Loadout, state: SimState): void {
