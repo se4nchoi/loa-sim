@@ -135,7 +135,7 @@
 		pending = FORCING;
 		afterDraw(() => onforce(support));
 	}
-	const noRole = (support: boolean) => `No ${support ? 'support' : 'DPS'} snapshot: this gear scored as ${support ? 'support' : 'DPS'}`;
+	const noRole = (support: boolean) => `No ${support ? 'support' : 'DPS'} snapshot: current snapshot will be scored on ${support ? 'support' : 'DPS'} CP`;
 </script>
 
 <!-- Always shown, so players find saved snapshots before they have any. -->
