@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { asRole } from './as-role';
 import { pinSimulation, renameSimulation, autosaveSimulation, loadAutosave, deleteSimulation, latestSimulation, parseSimulation, savedSimulations, saveSimulation } from './saved-simulations';
 import { initSimState, simulate } from './simulate';
 import type { Loadout } from './types';
@@ -217,4 +218,21 @@ it('keeps stored plans this version cannot read when another plan is changed', (
  const kept = JSON.parse(store.get(key)!);
  expect(kept).toContainEqual(unreadable);
  expect(kept).toHaveLength(2);
+});
+
+it('takes edits along when the same gear is scored as the other role, but not accessory lines', () => {
+ const forced = asRole(loadout, true), key = 'na/soulshan';
+ const state = structuredClone(initSimState(loadout));
+ state.gear.head!.honing++;
+ state.accessories.neck![0] = { key: 'add_dmg', tier: 'low' };
+ autosaveSimulation(key, loadout, state);
+ const there = loadAutosave(key, forced)!;
+ expect(there.gear.head).toEqual(state.gear.head);
+ expect(there.accessories).toEqual(initSimState(forced).accessories);
+ there.gear.head!.honing++;
+ autosaveSimulation(key, forced, there);
+ const back = loadAutosave(key, loadout)!;
+ expect(back.gear.head).toEqual(there.gear.head);
+ expect(back.accessories).toEqual(state.accessories);
+ expect(loadAutosave(key, { ...forced, lastUpdated: 1 })).toBeUndefined();
 });

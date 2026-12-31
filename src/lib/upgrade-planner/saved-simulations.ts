@@ -221,10 +221,20 @@ function drafts(characterKey: string): SavedSimulation[] {
 /** Automatic working copies are separate from the player's named plans. */
 export function loadAutosave(characterKey: string, loadout: Loadout): SimState | undefined {
 	if (!characterKey) return;
-	const saved = drafts(characterKey).find(s => sameBaseline(s.loadout, loadout));
-	if (!saved) return;
-	try { return parseSimulation(JSON.stringify(saved)).state; } catch { return; }
+	const list = drafts(characterKey), own = list.findIndex(s => sameBaseline(s.loadout, loadout)), twin = list.findIndex(s => otherRoleOf(s.loadout, loadout));
+	const state = (s: SavedSimulation | undefined) => { try { return s && parseSimulation(JSON.stringify(s)).state; } catch { return; } };
+	const mine = state(list[own]);
+	// Newest first: edits made last as the other role come along. Accessory lines and the orb score per role, so those stay.
+	const theirs = twin >= 0 && (own < 0 || twin < own) ? state(list[twin]) : undefined;
+	if (!theirs) return mine;
+	const { accessories, paradise } = mine ?? initSimState(loadout);
+	return { ...theirs, accessories, paradise };
 }
+/** The same snapshot, one of them scored as the other role (as-role.ts). */
+const otherRoleOf = (a: Loadout, b: Loadout) => {
+	const gear = (l: Loadout) => JSON.stringify([l.lastUpdated, l.items, l.gems, l.engravings, l.arkGridCores]);
+	return !!a.forced !== !!b.forced && a.battlePoint.isSupport !== b.battlePoint.isSupport && gear(a) === gear(b);
+};
 
 /** Save synchronously after edits; invalid intermediate input must not replace a valid working copy. */
 export function autosaveSimulation(characterKey: string, loadout: Loadout, state: SimState): void {
