@@ -33,7 +33,8 @@
 	/** Set once sent: the new issue's link. */
 	let sentUrl = $state<string | null>(null);
 
-	/** Whose snapshots go with the report. */
+	let withSnapshots = $state(true);
+	/** Whose snapshots can go with the report. */
 	const about = $derived(kind === 'feature' ? undefined : typedCharacter(character, saved));
 
 	const ready = $derived(title.trim().length >= REPORT_MIN.title && body.trim().length >= REPORT_MIN.body);
@@ -56,7 +57,7 @@
 			const res = await fetch('/api/report', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ kind, title, body, character, contact, website, page: page.url.pathname, snapshots: about && reportSnapshots(about) })
+				body: JSON.stringify({ kind, title, body, character, contact, website, page: page.url.pathname, snapshots: about && withSnapshots ? reportSnapshots(about) : undefined })
 			});
 			const out = await res.json().catch(() => null);
 			if (!res.ok) throw new Error(out?.message ?? `Sending failed (${res.status})`);
@@ -133,7 +134,15 @@
 				</div>
 				<!-- Spam trap: hidden from people, filled by bots. -->
 				<input bind:value={website} name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] size-px opacity-0" />
-				<p class="text-xs text-surface-500" title={about && 'Role, CP and date of each snapshot, and which one is open'}>Also sent: your page{about ? `, browser name and ${about.name}’s snapshots` : ' and browser name'}. Please don't include personal info.</p>
+				<!-- Keeps its place while there's nothing to include, so nothing moves as the character is typed. -->
+				<label
+					class="flex items-center gap-2 self-start text-xs {about ? 'cursor-pointer text-surface-200 hover:text-surface-50' : 'text-surface-500'} {kind === 'feature' ? 'invisible' : ''}"
+					title={about ? `${about.name}’s snapshots from lostark.bible, with older ones kept in this browser, and which one is open` : 'For a character saved in this browser: type its name above'}
+				>
+					<input type="checkbox" class="size-4 shrink-0 accent-accent-500 {about ? 'cursor-pointer' : ''}" checked={!!about && withSnapshots} disabled={!about} onchange={(e) => (withSnapshots = e.currentTarget.checked)} />
+					Also post snapshots to GitHub (role, CP, date)
+				</label>
+				<p class="text-xs text-surface-500">Also sent: your page and browser name. Please don't include personal info.</p>
 				{#if error}
 					<p class="text-sm text-red-400">
 						{error}
