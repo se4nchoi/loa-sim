@@ -112,12 +112,17 @@ export const SCROLL_RULES: readonly { rolls: string; grade: number; supportEarri
 // --- Bracelet → Sigil scroll --------------------------------------------------------------------
 
 // The game scores a bracelet's lines and turns the sum into a grade, 1–21. Only the tier of each effect is published, not
-// the points. Points: loasplit.co.kr. Grades per point: loadex.pages.dev, fitted to 9 bracelets KR players posted on
-// 2026-12-23; 5 more came out within 1 grade, and most are within 2.
-const TIER_POINTS: Record<string, number> = { '1': 7, '2+': 6, '2': 5, '3+': 4, '3': 3, '4': 2, '5': 1 };
-const ROLL_POINTS: Record<Tier, number> = { high: 1, mid: 0.85, low: 0.7 };
-const BEST_SCORE: Record<AccessoryRole, number> = { dps: 33, support: 31 };
-const GRADES_PER_POINT = 1.45;
+// the points. These are fitted to 43 results KR players posted on Inven after the 2026-12-23 update, 14 of them
+// screenshots of the bracelet and its grade. Predicting each screenshot from all the other results: 11 within 1 grade,
+// 13 within 2, the worst 3 off. A stat's roll barely counts: +74 and +68 with three high tier 1 effects gave grade 1.
+// Left out: a grade 21 for a bracelet that others got grade 9 for, and supports who say they got a wrong scroll.
+/** Grades each line takes off `NO_LINES`. Tier 4 was in none of the results. */
+const TIER_POINTS: Record<string, number> = { '1': 9.3, '2+': 6, '2': 4.9, '3+': 1.8, '3': 1.8, '4': 1, '5': 0.5 };
+/** Crit, Specialization and Swiftness, for supports too. */
+const COMBAT_STAT_POINTS = 6;
+const ROLL_POINTS: Record<BraceletRoll, number> = { high: 1, mid: 0.87, low: 0.74, normal: 0.74 };
+const COMBAT_ROLL_POINTS: Record<BraceletRoll, number> = { high: 1, mid: 1, low: 0.91, normal: 0.82 };
+const NO_LINES: Record<AccessoryRole, number> = { dps: 40.9, support: 39.4 };
 const LAST_GRADE = 21;
 /** The estimate is usually within this many grades. */
 export const SIGIL_ERROR = 2;
@@ -126,8 +131,12 @@ export const SIGIL_ERROR = 2;
 export function sigilGrade(stats: readonly BraceletStat[], role: AccessoryRole): number | null {
 	if (!isImbued(stats)) return null;
 	const grade = (as: AccessoryRole) => {
-		const score = stats.reduce((sum, s) => { const { tier, roll } = braceletRow(s, as); return sum + (tier && roll ? TIER_POINTS[tier] * ROLL_POINTS[roll] : 0); }, 0);
-		return Math.min(LAST_GRADE, Math.max(1, Math.round((BEST_SCORE[as] - score) * GRADES_PER_POINT) + 1));
+		const points = stats.reduce((sum, s) => {
+			const { tier, roll } = braceletRow(s, as);
+			if (!tier || !roll) return sum;
+			return sum + (isCombatStat(s) ? COMBAT_STAT_POINTS * COMBAT_ROLL_POINTS[roll] : TIER_POINTS[tier] * ROLL_POINTS[roll]);
+		}, 0);
+		return Math.min(LAST_GRADE, Math.max(1, Math.round(NO_LINES[as] - points)));
 	};
 	// A bracelet counts by its better role, but damage classes have no support score.
 	return role === 'support' ? Math.min(grade('dps'), grade('support')) : grade('dps');
@@ -160,12 +169,17 @@ const SIGIL_SCROLLS: typeof SCROLLS = {
 };
 export const sigilInfusion = (grade: number) => infusion(SIGIL_SCROLLS[grade]);
 
+/** As the game colors them: orange, purple, blue, green. Only stats that roll any value have the last one. */
+export type BraceletRoll = Tier | 'normal';
+
 export interface BraceletRow {
 	text: string;
 	/** The published performance tier for this role, "1" the best; null when the list doesn't have the effect. */
 	tier: string | null;
 	/** Null for a line the list doesn't have. */
-	roll: Tier | null;
+	roll: BraceletRoll | null;
+	/** Can be a normal roll. */
+	fourRolls: boolean;
 }
 
 /** Special effects by the id without its roll digit. */
@@ -178,20 +192,22 @@ const EFFECT_TIERS: Record<string, readonly [dps: string, support: string | null
 interface StatLine {
 	name: string;
 	/** A low, mid and high roll. */
-	values: readonly [number, number, number];
-	/** Where mid and high start, for stats that roll any value; otherwise at their own value. */
-	from?: readonly [mid: number, high: number];
+	values: readonly [low: number, mid: number, high: number];
+	/** For stats that roll any value: where low, mid and high start, and a normal roll. */
+	range?: { from: readonly [low: number, mid: number, high: number]; normal: number };
 	/** In 1/100 %. */
 	percent?: boolean;
 	dps: string | null;
 	support: string | null;
 }
-const COMBAT_STAT = { values: [80, 100, 120], from: [81, 101] } as const;
-const MAIN_STAT: StatLine = { name: 'Main stat', values: [12000, 15000, 16000], from: [13000, 16000], dps: '5', support: '4' };
+// The game colors a stat by where it sits in its range: low from 40%, mid from 70%, high at the top. Seen in KR tooltips:
+// 83 green, 87 and 102 blue, 105 and 119 purple. For main stat only a green 10,497 was seen; the rest is the same rule.
+const COMBAT_STAT = { values: [95, 110, 120], range: { from: [85, 103, 120], normal: 75 } } as const;
+const MAIN_STAT: StatLine = { name: 'Main stat', values: [13000, 15000, 16000], range: { from: [12160, 14080, 16000], normal: 11000 }, dps: '5', support: '4' };
 /** Lines stored as stats, by "type:index". */
 const STATS: Record<string, StatLine> = {
 	'2:15': { name: 'Crit', ...COMBAT_STAT, dps: '2+', support: null },
-	'2:16': { name: 'Specialization', ...COMBAT_STAT, dps: '2+', support: '2' },
+	'2:16': { name: 'Spec', ...COMBAT_STAT, dps: '2+', support: '2' },
 	'2:18': { name: 'Swiftness', ...COMBAT_STAT, dps: '2+', support: '2' },
 	'2:17': { name: 'Domination', ...COMBAT_STAT, dps: null, support: null },
 	'2:19': { name: 'Endurance', ...COMBAT_STAT, dps: null, support: null },
@@ -206,6 +222,7 @@ const STATS: Record<string, StatLine> = {
 	'59:0': { name: 'Ally Damage Enhancement Effect', values: [600, 750, 900], percent: true, dps: null, support: '2' }
 };
 
+const isCombatStat = (s: ItemStat) => s.type === 2 && [15, 16, 18].includes(s.index);
 const isMainStat = (s: ItemStat) => s.type === 2 && [3, 4, 5, 11].includes(s.index);
 /** The same for every roll of an effect. */
 export const braceletKey = (s: ItemStat) =>
@@ -219,22 +236,22 @@ export function braceletRow(s: ItemStat, role: AccessoryRole): BraceletRow {
 		const text = EFFECTS.find((e) => e.key === `${s.type}:${s.index}`)?.text ?? 'Other effect';
 		const tier = EFFECT_TIERS[key]?.[role === 'dps' ? 0 : 1] ?? null;
 		// The id's last digit is the roll, 1 the best. A 4 is the lowest of a relic bracelet.
-		return { text, tier, roll: tier ? (['high', 'mid', 'low'] as const)[Math.min(3, s.index % 10) - 1] : null };
+		return { text, tier, roll: tier ? (['high', 'mid', 'low'] as const)[Math.min(3, s.index % 10) - 1] : null, fourRolls: false };
 	}
 	const stat = key === 'main' ? MAIN_STAT : STATS[key];
-	if (!stat) return { text: 'Other stat', tier: null, roll: null };
-	const [mid, high] = stat.from ?? [stat.values[1], stat.values[2]];
-	const roll = !stat[role] ? null : s.value >= high ? 'high' : s.value >= mid ? 'mid' : 'low';
-	return { roll, text: `${stat.name} +${stat.percent ? `${Number((s.value / 100).toFixed(2))}%` : s.value.toLocaleString('en-US')}`, tier: stat[role] };
+	if (!stat) return { text: 'Other stat', tier: null, roll: null, fourRolls: false };
+	const [low, mid, high] = stat.range?.from ?? [0, stat.values[1], stat.values[2]];
+	const roll = !stat[role] ? null : s.value >= high ? 'high' : s.value >= mid ? 'mid' : s.value >= low ? 'low' : 'normal';
+	return { roll, fourRolls: !!stat.range, text: `${stat.name} +${stat.percent ? `${Number((s.value / 100).toFixed(2))}%` : s.value.toLocaleString('en-US')}`, tier: stat[role] };
 }
 
 /** The same line at another roll. */
-export function withRoll(s: BraceletStat, roll: Tier): BraceletStat {
-	const i = ['low', 'mid', 'high'].indexOf(roll);
+export function withRoll(s: BraceletStat, roll: BraceletRoll): BraceletStat {
+	const i = Math.max(0, ['low', 'mid', 'high'].indexOf(roll));
 	if (s.type === 3 || s.type === 4) return { ...s, index: Math.floor(s.index / 10) * 10 + 3 - i };
 	const key = braceletKey(s);
 	const stat = key === 'main' ? MAIN_STAT : STATS[key];
-	return stat ? { ...s, value: stat.values[i] } : s;
+	return stat ? { ...s, value: roll === 'normal' && stat.range ? stat.range.normal : stat.values[i] } : s;
 }
 
 /** "2+" sits between tiers 1 and 2; no tier comes last. */

@@ -13,14 +13,15 @@
 	import { equippedLook, scrollIcon, sigilScrollIcon } from './looks';
 	import Part2Level from './Part2Level.svelte';
 	import Part2Side from './Part2Side.svelte';
-	import { braceletChoices, braceletKey, braceletRow, infusionValue, MAX_PHASE, SCROLL_RULES, scrollInfusion, sigilGrade, sigilInfusion, withRoll, type Infusion, type InfusionSlot } from './scrolls';
+	import { braceletChoices, braceletKey, braceletRow, infusionValue, MAX_PHASE, SCROLL_RULES, scrollInfusion, sigilGrade, sigilInfusion, withRoll, type BraceletRoll, type Infusion, type InfusionSlot } from './scrolls';
 
 	let { loadout, build = $bindable(), base, changed, onreset }: { loadout: Loadout; build: CurrentGear; base: CurrentGear; changed: boolean; onreset: () => void } = $props();
 
 	const role = $derived(roleOf(loadout));
 	const slots = $derived(ACCESSORY_SLOTS.filter((s) => build.accessories[s]));
 	const TIER_OPTIONS = TIERS.toReversed().map((t) => ({ value: t, label: { high: 'High', mid: 'Mid', low: 'Low' }[t], color: ROLL_COLORS[t] }));
-	const colorOf = (tier: Tier | null) => (tier ? ROLL_COLORS[tier] : ROLL_COLORS.none);
+	const STAT_OPTIONS = [...TIER_OPTIONS, { value: 'normal' as const, label: 'Normal', color: ROLL_COLORS.normal }];
+	const colorOf = (tier: BraceletRoll | null) => (tier ? ROLL_COLORS[tier] : ROLL_COLORS.none);
 
 	/** An accessory can't have the same line twice. */
 	function options(slot: AccessorySlot, i: number): PickOption[] {
@@ -64,7 +65,7 @@
 	}
 	const sigil = $derived(build.bracelet && sigilGrade(build.bracelet, role));
 	/** Setting a line back to its equipped roll restores the exact value. */
-	function rollBracelet(i: number, tier: Tier) {
+	function rollBracelet(i: number, tier: BraceletRoll) {
 		const stat = build.bracelet![i];
 		const own = base.bracelet?.find((s) => braceletKey(s) === braceletKey(stat));
 		build.bracelet![i] = { ...(own && braceletRow(own, role).roll === tier ? own : withRoll(stat, tier)), fixed: stat.fixed };
@@ -74,8 +75,8 @@
 	const row = 'grid grid-cols-1 gap-x-7 gap-y-6 @max-xl:py-3 @xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]';
 	const side = 'h-8 shrink-0';
 
-	interface Tag { text: string | null; title: string; roll: Tier | null }
-	const rolled = (title: string, roll: Tier | null) => (roll ? `${title}, ${roll} roll` : title);
+	interface Tag { text: string | null; title: string; roll: BraceletRoll | null }
+	const rolled = (title: string, roll: BraceletRoll | null) => (roll ? `${title}, ${roll} roll` : title);
 	const lineTag = ({ counts, main, tier }: { counts: boolean; main: boolean; tier: Tier | null }, result: ScrollResult): Tag =>
 		counts
 			? { text: main ? 'Main' : '3rd', title: rolled(main ? 'Main effect' : 'Third effect', tier), roll: tier }
@@ -149,7 +150,7 @@
 						{@const line = braceletRow(stat, role)}
 						<div class="flex items-center gap-1.5 transition-opacity {line.tier ? '' : 'opacity-50 focus-within:opacity-100 hover:opacity-100'}">
 							<LinePicker value={braceletKey(stat)} display={{ label: line.text, color: colorOf(line.roll) }} options={braceletOptions(i)} label={`Bracelet line ${i + 1}`} changed={!sameStat(base.bracelet?.[i], stat)} onpick={(key) => pickBracelet(i, key)} />
-							<div class="{side} flex justify-end"><Segmented value={line.roll} options={TIER_OPTIONS} disabled={!line.tier} label={`Bracelet line ${i + 1} roll`} onselect={(tier) => rollBracelet(i, tier)} size="h-8 min-w-9 px-1.5 text-xs" /></div>
+							<div class="{side} flex justify-end"><Segmented value={line.roll} options={line.fourRolls ? STAT_OPTIONS : TIER_OPTIONS} disabled={!line.tier} label={`Bracelet line ${i + 1} roll`} onselect={(tier) => rollBracelet(i, tier)} size="h-8 text-xs {line.fourRolls ? 'px-1' : 'min-w-9 px-1.5'}" /></div>
 							{@render tag(tierTag(stat))}
 						</div>
 					{/each}

@@ -15,6 +15,15 @@ export interface SiteUpdate {
 
 export const UPDATES: SiteUpdate[] = [
 	{
+		date: '2026-12-31',
+		kind: 'fix',
+		title: 'Bracelet grades',
+		points: [
+			'Part 2 Sigil scroll grades now follow 43 bracelets KR players posted',
+			'Crit, Spec, Swiftness and main stat rolls have the same four colors as in game'
+		]
+	},
+	{
 		date: '2026-12-30',
 		kind: 'new',
 		title: 'Part 2 Beta',
