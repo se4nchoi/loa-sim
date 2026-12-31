@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { asRole } from './upgrade-planner/as-role';
+import yktra from './upgrade-planner/fixtures/ce-yktra.json';
 import { characterKey, eraseSnapshot, listSavedCharacters, removeSavedCharacter, saveCharacter, setLoadoutKind, setSnapshot } from './saved-character';
 import { choiceForRole, MAX_SNAPSHOTS, listSnapshots, recordSnapshots } from './snapshot-history';
 import type { Loadout } from './upgrade-planner/types';
@@ -201,4 +203,12 @@ it('never takes gear scored as the other role for a real snapshot', () => {
 	recordSnapshots(key, { loadouts: { current } });
 	expect(listSnapshots(key)).toEqual([]);
 	expect(choiceForRole(false, { current }, 'current', [])).toBeUndefined();
+});
+
+it('gives a kept snapshot listed as the wrong role its own role', () => {
+	const mislabelled = { ...asRole(yktra as unknown as Loadout, true), forced: undefined, combatPower: yktra.combatPower };
+	localStorage.setItem('loa-sim:snapshots', JSON.stringify({ 'ce/yktra': [{ id: 'a', kind: 'current', takenAt: 1, gear: 'g3:old', loadout: mislabelled }] }));
+	const [kept] = listSnapshots('ce/yktra');
+	expect(kept).toMatchObject({ id: 'a', loadout: { battlePoint: { isSupport: false }, combatPower: yktra.combatPower } });
+	expect(kept.gear).toBeUndefined();
 });

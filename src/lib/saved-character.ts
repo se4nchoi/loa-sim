@@ -4,6 +4,7 @@
 import { estimateFits, type CharacterData, type LoadoutKind } from '$lib/bible-data';
 import { findSnapshot, forgetSnapshots, gearKey, gearOf, listSnapshots, recordSnapshots, removeSnapshot, type Snapshot } from '$lib/snapshot-history';
 import { isStoredLoadout, storedRecord } from '$lib/stored-loadout';
+import { withScoredRole } from '$lib/upgrade-planner/as-role';
 import type { Loadout } from '$lib/upgrade-planner/types';
 
 const KEY = 'loa-sim:characters';
@@ -31,11 +32,11 @@ function storedCharacters(value: unknown, dropped: { key: string; estimated: Loa
  return value.flatMap((v) => {
   if (!storedRecord(v) || typeof v.name !== 'string' || !v.name || typeof v.region !== 'string' || !v.region) return [];
   const loadouts = storedRecord(v.loadouts) ? Object.fromEntries(Object.entries(v.loadouts)
-   .filter(([kind, l]) => ['current', 'estimated'].includes(kind) && isStoredLoadout(l))) : undefined;
+   .filter(([kind, l]) => ['current', 'estimated'].includes(kind) && isStoredLoadout(l)).map(([kind, l]) => [kind, withScoredRole(l as Loadout)])) : undefined;
   const selectedValid = isStoredLoadout(v.loadout);
   const preferred = v.loadoutKind === 'estimated' ? 'estimated' : 'current';
   const fallbackKind = loadouts?.[preferred] ? preferred : loadouts?.current ? 'current' : loadouts?.estimated ? 'estimated' : undefined;
-  const loadout = selectedValid ? v.loadout : fallbackKind ? loadouts![fallbackKind] : null;
+  const loadout = selectedValid ? withScoredRole(v.loadout as Loadout) : fallbackKind ? loadouts![fallbackKind] : null;
   const entry = { ...v, loadout, ...(v.loadouts !== undefined ? { loadouts } : {}),
    savedAt: typeof v.savedAt === 'number' && Number.isFinite(v.savedAt) ? v.savedAt : 0 } as SavedCharacter;
   if (!selectedValid) {

@@ -15,6 +15,12 @@ export interface SiteUpdate {
 
 export const UPDATES: SiteUpdate[] = [
 	{
+		date: '2027-01-01',
+		kind: 'fix',
+		title: 'DPS/Support roles',
+		points: ['Simulator no longer auto-accepts a snapshot’s role assignment, but scores the gear to its role']
+	},
+	{
 		date: '2026-12-31',
 		kind: 'fix',
 		title: 'Non-Serca Gear Part 2 Transfer',
