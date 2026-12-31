@@ -17,7 +17,7 @@ export const UPDATES: SiteUpdate[] = [
 	{
 		date: '2026-12-31',
 		kind: 'fix',
-		title: 'Aegir in Part 2',
+		title: 'Non-Serca Gear Part 2 Transfer',
 		points: ['Aegir gear gets the same Part 2 honing as Serca gear of its item level, so its estimated CP is lower than before']
 	},
 	{
