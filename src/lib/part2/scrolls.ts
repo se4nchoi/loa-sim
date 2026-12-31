@@ -116,7 +116,7 @@ export const SCROLL_RULES: readonly { rolls: string; grade: number; supportEarri
 // screenshots of the bracelet and its grade. Predicting each screenshot from all the other results: 11 within 1 grade,
 // 13 within 2, the worst 3 off. A stat's roll barely counts: +74 and +68 with three high tier 1 effects gave grade 1.
 // Left out: a grade 21 for a bracelet that others got grade 9 for, and supports who say they got a wrong scroll.
-/** Grades each line takes off `NO_LINES`. Tier 4 was in none of the results. */
+/** Grades each line takes off `NO_LINES`. No result had a tier 4 effect; one support had main stat. */
 const TIER_POINTS: Record<string, number> = { '1': 9.3, '2+': 6, '2': 4.9, '3+': 1.8, '3': 1.8, '4': 1, '5': 0.5 };
 /** Crit, Specialization and Swiftness, for supports too. */
 const COMBAT_STAT_POINTS = 6;
@@ -201,7 +201,7 @@ interface StatLine {
 	support: string | null;
 }
 // The game colors a stat by where it sits in its range: low from 40%, mid from 70%, high at the top. Seen in KR tooltips:
-// 83 green, 87 and 102 blue, 105 and 119 purple. For main stat only a green 10,497 was seen; the rest is the same rule.
+// 83 green, 87 and 102 blue, 105 and 119 purple. For main stat only the color of 10,497 was seen, green; the rest is the same rule.
 const COMBAT_STAT = { values: [95, 110, 120], range: { from: [85, 103, 120], normal: 75 } } as const;
 const MAIN_STAT: StatLine = { name: 'Main stat', values: [13000, 15000, 16000], range: { from: [12160, 14080, 16000], normal: 11000 }, dps: '5', support: '4' };
 /** Lines stored as stats, by "type:index". */

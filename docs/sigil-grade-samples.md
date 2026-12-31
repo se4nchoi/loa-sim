@@ -5,7 +5,7 @@
 
 - Post: number under inven.co.kr/board/lostark/6271; "a", "b" and "c" are a second bracelet or a reply there.
 - Lines: 1, 2, 3+, 3 = effect tier with its roll (h, m, l); s = Crit, Specialization or Swiftness and m = main stat with
-  its color (p purple, b blue, g green, l low); ? = not said.
+  its color (p purple, b blue, g green); ? = not shown or not said.
 
 | Model | Screenshots within 1 grade | Average miss |
 | --- | ---: | ---: |
@@ -27,11 +27,11 @@ got a wrong scroll, grades 18–19).
 | 4407429 | DPS | sp sb 1h 2h 2h | 9 | Screenshot |
 | 4407576 | DPS | sb sp 1l 1l 1l | 8 | Screenshot |
 | 4408741 | DPS | sb sp 2l 1h 1h | 8 | Screenshot |
-| 4411150 | DPS | ml sb 1m 1h 1m | 9 | Screenshot |
+| 4411150 | DPS | mg sb 1m 1h 1m | 9 | Screenshot |
 | 4411251 | DPS | sb sp 2h 1h 1m | 7 | Screenshot |
 | 4444728 | DPS | sg sp 1h 1h 3+h | 10 | Screenshot |
 | 4448110 | DPS | sb sb 1l 2l 1h | 11 | Screenshot |
-| 4407306 | DPS | sg ml 1h 3m 3m | 21 | Screenshot |
+| 4407306 | DPS | sg m? 1h 3m 3m | 21 | Screenshot |
 | 4406380 | DPS | sp sp 1h 1l 1l | 7 | Text |
 | 4429786 | DPS | sb 1l 2h 1m | 15 | Text |
 | 4407620c | DPS | sp sb 1h 1h 2l | 8 | Text |

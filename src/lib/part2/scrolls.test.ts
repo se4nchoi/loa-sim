@@ -72,7 +72,7 @@ describe('Sigil scroll', () => {
 		expect(low.map((s) => braceletRow(s, 'dps').roll)).toEqual(Array(5).fill('low'));
 		expect(sigilGrade(low, 'dps')).toBeGreaterThan(sigilGrade(best, 'dps')!);
 	});
-	// Screenshots KR players posted on 2026-12-23 of a bracelet and its grade. "1h" is a high tier 1 effect, a number a stat.
+	// Screenshots KR players posted after the 2026-12-23 update of a bracelet and its grade. "1h" is a high tier 1 effect, a number a stat.
 	it.each([
 		['dps', 7, 'c108 w117 2m 1m 1h'], ['dps', 4, 's118 w106 1m 1h 1l'], ['dps', 13, 's107 1h 1h 2m'], ['dps', 9, 's113 w92 1h 2h 2h'],
 		['dps', 8, 'w87 s105 1l 1l 1l'], ['dps', 8, 'c92 s115 2l 1h 1h'], ['dps', 9, 'm10497 s95 1m 1h 1m'], ['dps', 7, 'c98 w118 2h 1h 1m'],
