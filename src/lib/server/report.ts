@@ -4,7 +4,7 @@
 // GitHub directly. Each address can send a few reports per window (per server instance: a speed bump, not a wall).
 
 import { env } from '$env/dynamic/private';
-import { REPORT_KINDS, type ReportInput } from '$lib/report';
+import { REPORT_KINDS, type ReportInput, type ReportSnapshot } from '$lib/report';
 import { createHash } from 'node:crypto';
 import { postgresConfigured, postgresQuery } from './postgres';
 
@@ -52,6 +52,19 @@ export const noMentions = (text: string) => text.replace(/@(?=[A-Za-z0-9])/g, '@
 
 const LABELS: Record<ReportInput['kind'], string> = { bug: 'bug', feature: 'enhancement', data: 'bug' };
 
+const roleName = (support: boolean) => (support ? 'support' : 'DPS');
+/** e.g. "- current: DPS, 5694.82 (DPS score), 2026-12-31 21:18 UTC, listed as support, shown" */
+function snapshotLine(s: ReportSnapshot): string {
+	const score = s.cpId === 1 || s.cpId === 2 ? `${roleName(s.cpId === 2)} score` : s.cpId === undefined ? 'no score id' : `score id ${s.cpId}`;
+	return `- ${s.source}: ${[
+		roleName(s.support),
+		s.cp === undefined ? 'no CP' : `${s.cp.toFixed(2)} (${score})`,
+		s.at !== undefined && `${new Date(s.at).toISOString().slice(0, 16).replace('T', ' ')} UTC`,
+		s.corrected && `listed as ${roleName(!s.support)}`,
+		s.shown && 'shown'
+	].filter(Boolean).join(', ')}`;
+}
+
 /** The issue text: the player's words, then what they added, marked as sent from the site. */
 export function issueBody(r: ReportInput, userAgent = ''): string {
 	const kind = REPORT_KINDS.find((k) => k.value === r.kind)?.label ?? r.kind;
@@ -62,7 +75,8 @@ export function issueBody(r: ReportInput, userAgent = ''): string {
 		r.page && `**Page:** ${r.page}`,
 		userAgent && `**Browser:** ${userAgent.slice(0, 200)}`
 	].filter(Boolean);
-	return `${noMentions(r.body)}\n\n---\n${facts.join('\n')}\n\n_Sent from the loa-sim Report dialog._`;
+	const snapshots = r.snapshots?.length ? `\n\n**Snapshots:**\n${r.snapshots.map(snapshotLine).join('\n')}` : '';
+	return `${noMentions(r.body)}\n\n---\n${facts.join('\n')}${snapshots}\n\n_Sent from the loa-sim Report dialog._`;
 }
 
 /** Creates the issue; returns its URL. Throws a player-readable message on failure. */
