@@ -193,3 +193,12 @@ describe('snapshot history', () => {
 		expect(listSnapshots(key).map((s) => s.loadout.combatPower?.score)).toEqual([3, 2]);
 	});
 });
+
+it('never takes gear scored as the other role for a real snapshot', () => {
+	store.clear();
+	limit = Infinity;
+	const current = { ...lo(1500, 1), forced: true as const };
+	recordSnapshots(key, { loadouts: { current } });
+	expect(listSnapshots(key)).toEqual([]);
+	expect(choiceForRole(false, { current }, 'current', [])).toBeUndefined();
+});

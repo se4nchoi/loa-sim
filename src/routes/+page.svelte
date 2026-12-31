@@ -240,7 +240,7 @@
 {/snippet}
 
 <!-- One compact character row: class emblem, name, item level · CP, then its actions. -->
-{#snippet row(c: { region: string; name: string }, classId: string | undefined, ilvl: number | undefined, cp: { score: number; support: boolean } | undefined, note: string | undefined, dismiss: { label: string; icon: 'hide' | 'show' | 'remove'; run: () => void } | null, muted = false)}
+{#snippet row(c: { region: string; name: string }, classId: string | undefined, ilvl: number | undefined, cp: { score: number; support: boolean; forced?: boolean } | undefined, note: string | undefined, dismiss: { label: string; icon: 'hide' | 'show' | 'remove'; run: () => void } | null, muted = false)}
 	{@const key = characterKey(c)}
 	{@const have = savedByKey.get(key)}
  <ReorderRow label={c.name}>
@@ -253,7 +253,7 @@
 		<a href={have ? openUrl(c) : undefined} class="flex min-w-0 flex-1 flex-col {have ? 'hover:text-accent-200' : ''}">
 			<span class="truncate font-semibold">{c.name} {#if c.region !== 'NA'}<span class="text-xs font-normal text-surface-400">{c.region}</span>{/if}</span>
 			<span class="truncate text-xs text-surface-400 tabular-nums">
-				{#if ilvl}{ilvl.toFixed(2).replace(/\.00$/, '')}{/if}{#if cp}{ilvl ? ' · ' : ''}<span class={cp.support ? 'text-green-400' : 'text-red-400'}>{cp.score.toFixed(2)}</span>{/if}{#if note}<span class="text-surface-500"> · {note}</span>{/if}
+				{#if ilvl}{ilvl.toFixed(2).replace(/\.00$/, '')}{/if}{#if cp}{ilvl ? ' · ' : ''}<span class={cp.support ? 'text-green-400' : 'text-red-400'}>{cp.forced ? '≈' : ''}{cp.score.toFixed(2)}</span>{/if}{#if note}<span class="text-surface-500"> · {note}</span>{/if}
 			</span>
 		</a>
 		{#if have}
@@ -381,7 +381,7 @@
 					c,
 					c.classId ?? have?.loadout?.classId,
 					c.ilvl ?? have?.header?.ilvl,
-					c.cp ?? (have?.loadout?.combatPower ? { score: have.loadout.combatPower.score, support: have.loadout.combatPower.id === 2 } : undefined),
+					c.cp ?? (have?.loadout?.combatPower ? { score: have.loadout.combatPower.score, support: have.loadout.combatPower.id === 2, forced: have.loadout.forced } : undefined),
 					isHidden ? 'hidden' : have ? `loaded ${ago(have.savedAt)}` : undefined,
 					isHidden
 						? { label: 'Show', icon: 'show', run: () => setHidden(characterKey(c), false) }
@@ -413,7 +413,7 @@
 					c,
 					c.loadout?.classId,
 					c.header?.ilvl,
-					c.loadout?.combatPower ? { score: c.loadout.combatPower.score, support: c.loadout.combatPower.id === 2 } : undefined,
+					c.loadout?.combatPower ? { score: c.loadout.combatPower.score, support: c.loadout.combatPower.id === 2, forced: c.loadout.forced } : undefined,
 					`loaded ${ago(c.savedAt)}`,
 					{ label: 'Remove', icon: 'remove', run: () => remove(c) }
 				)}

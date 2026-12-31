@@ -3,14 +3,14 @@ import { initBuild } from '../part2/sim';
 import { part2Cp } from '../part2/cp';
 import { isStoredLoadout } from '../stored-loadout';
 import { asRole } from './as-role';
-import { baselineParts } from './cp';
+import { baselineParts, PartType } from './cp';
 import drkuul from './fixtures/ce-drkuuljulian.json';
 import yktra from './fixtures/ce-yktra.json';
 import brushann from './fixtures/na-brushann.json';
 import mira from './fixtures/na-mira.json';
 import soulshan from './fixtures/na-soulshan.json';
 import { roleOf } from './roles';
-import { initSimState, simulate } from './simulate';
+import { gemParts, initSimState, simulate } from './simulate';
 import type { Loadout } from './types';
 
 const GEMS = [10, 10, 10, 9, 9, 9, 9, 8, 8, 8, 7];
@@ -34,6 +34,15 @@ describe.each(Object.entries({ brushann, soulshan, mira, yktra, drkuul }))('%s',
 		expect(simulate(other, base, base).cp).toBeCloseTo(other.combatPower!.score, 6);
 		const part2 = [l, other].map((x) => part2Cp(x, initBuild(x), GEMS));
 		expect('cp' in part2[1] && 'cp' in part2[0] && part2[1].cp < part2[0].cp).toBe(true);
+	});
+
+	it('keeps a T3 gem T3', () => {
+		const old = structuredClone(l), gem = old.battlePoint.parts.find((p) => p.type === PartType.Gem)!;
+		Object.assign(gem, { id: 65022100, value: roleOf(l).gemT3[9] });
+		const other = asRole(old, !own);
+		expect(gemParts(other)[0]).toMatchObject({ tier: 'T3', level: 10 });
+		expect(gemParts(other)[0].part.value).toBe(roleOf(other).gemT3[9]);
+		expect(gemParts(other)[1].tier).toBe('T4');
 	});
 
 	it("reads the same gear, so switching back loses nothing", () => {

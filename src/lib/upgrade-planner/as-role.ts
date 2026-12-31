@@ -5,7 +5,7 @@
 import { baselineParts, PartType } from './cp';
 import { qualityStat, readQuality } from './quality';
 import { roleOf } from './roles';
-import { initSimState, optionLevel } from './simulate';
+import { gemParts, initSimState, optionLevel } from './simulate';
 import { SUPPORT_BP } from './support-data';
 import { supportCoreValue } from './support';
 import { coreValue, karmaRank } from './tables';
@@ -74,10 +74,11 @@ export function asRole(l: Loadout, support: boolean): Loadout {
 	}
 	add(PartType.CombatStats, (l.stats ?? []).reduce((sum, s) => sum + s.value * (role.combatStatBp[s.type] ?? 0), 0));
 
+	const gems = gemParts(l);
 	for (const p of l.battlePoint.parts) {
 		if (p.type !== PartType.Gem) continue;
 		const g = state.gems[parts.filter((x) => x.type === PartType.Gem).length];
-		const table = g?.tier === 'T3' ? role.gemT3 : role.gemT4;
+		const table = gems.find((x) => x.part === p)?.tier === 'T3' ? role.gemT3 : role.gemT4;
 		add(PartType.Gem, g && p.value ? (table[g.level - 1] ?? 0) : 0, { id: p.id });
 	}
 	// What a card set is worth to the other role isn't known: it counts for nothing there.
