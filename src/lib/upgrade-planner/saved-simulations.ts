@@ -230,6 +230,12 @@ export function loadAutosave(characterKey: string, loadout: Loadout): SimState |
 	const { accessories, paradise } = mine ?? initSimState(loadout);
 	return { ...theirs, accessories, paradise };
 }
+/** Reset covers both roles: drops the working copy kept while this gear was scored as the other role. */
+export function clearOtherRole(characterKey: string, loadout: Loadout): void {
+	const list = drafts(characterKey), kept = list.filter(s => !otherRoleOf(s.loadout, loadout));
+	if (kept.length === list.length) return;
+	try { localStorage.setItem(draftKey(characterKey), JSON.stringify(kept)); } catch { /* storage blocked: nothing was kept */ }
+}
 /** The same snapshot, one of them scored as the other role (as-role.ts). */
 const otherRoleOf = (a: Loadout, b: Loadout) => {
 	const gear = (l: Loadout) => JSON.stringify([l.lastUpdated, l.items, l.gems, l.engravings, l.arkGridCores]);

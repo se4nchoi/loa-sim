@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { asRole } from './as-role';
-import { pinSimulation, renameSimulation, autosaveSimulation, loadAutosave, deleteSimulation, latestSimulation, parseSimulation, savedSimulations, saveSimulation } from './saved-simulations';
+import { pinSimulation, renameSimulation, autosaveSimulation, clearOtherRole, loadAutosave, deleteSimulation, latestSimulation, parseSimulation, savedSimulations, saveSimulation } from './saved-simulations';
 import { initSimState, simulate } from './simulate';
 import type { Loadout } from './types';
 import soulshan from './fixtures/na-soulshan.json';
@@ -235,4 +235,9 @@ it('takes edits along when the same gear is scored as the other role, but not ac
  expect(back.gear.head).toEqual(there.gear.head);
  expect(back.accessories).toEqual(state.accessories);
  expect(loadAutosave(key, { ...forced, lastUpdated: 1 })).toBeUndefined();
+ // Reset as Support clears the accessory lines kept for DPS too.
+ autosaveSimulation(key, forced, initSimState(forced));
+ clearOtherRole(key, forced);
+ expect(loadAutosave(key, loadout)).toEqual(initSimState(loadout));
 });
+

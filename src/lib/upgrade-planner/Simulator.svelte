@@ -12,7 +12,7 @@
 	import type { PlanContext } from '$lib/plan-stats';
 	import { insightCohort, cohortSkipReason, unpricedBudgetEdits, type InsightScope } from '$lib/stats-insights';
 	import { samplingAttempt, type SkipReason } from '$lib/stats-sampling';
-	import { autosaveSimulation, loadAutosave } from './saved-simulations';
+	import { autosaveSimulation, clearOtherRole, loadAutosave } from './saved-simulations';
 	import { roleOf, simulationBaseline } from './roles';
 	import { formatCp } from './format';
 	import UpgradePlanner from './UpgradePlanner.svelte';
@@ -321,6 +321,7 @@
 
 	function reset() {
 		sim = initSimState(loadout);
+		clearOtherRole(workspaceKey ?? characterKey ?? '', loadout);
 	}
 
 	// Undo / redo: snapshots of the edit state. Changes within HISTORY_MERGE_MS (a slider drag, quick clicks)
