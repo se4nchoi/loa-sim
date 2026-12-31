@@ -4,6 +4,7 @@ import { reportSnapshots, typedCharacter } from './report-snapshots';
 import { listSavedCharacters, saveCharacter, setForced } from './saved-character';
 import { asRole } from './upgrade-planner/as-role';
 import { raidLoadouts } from './bible-data';
+import { sameBaseline } from './upgrade-planner/saved-simulations';
 import brushann from './upgrade-planner/fixtures/na-brushann.json';
 import yktra from './upgrade-planner/fixtures/ce-yktra.json';
 import type { Loadout } from './upgrade-planner/types';
@@ -24,6 +25,21 @@ describe('snapshots in a report', () => {
 		save([raid(yktra, 1)]);
 		for (const typed of ['CE / Pinnball', 'ce/pinnball', ' Pinnball ', 'CE Pinnball']) expect(typedCharacter(typed)?.name, typed).toBe('Pinnball');
 		for (const typed of ['', 'NA/Pinnball', 'my main', 'Pinn']) expect(typedCharacter(typed), typed).toBeUndefined();
+		saveCharacter({ name: 'Pinnball', region: 'NA', header: null, ...raidLoadouts([raid(yktra, 1)]) });
+		expect(typedCharacter('Pinnball')).toBeUndefined();
+		expect(typedCharacter('NA/Pinnball')?.region).toBe('NA');
+	});
+
+	it('does not list an imported forced build as a snapshot of bible’s', () => {
+		const forced = asRole(yktra as unknown as Loadout, true);
+		saveCharacter({ name: 'Pinnball', region: 'CE', header: null, loadout: forced, loadouts: { current: forced }, loadoutKind: 'current' });
+		expect(reportSnapshots(listSavedCharacters()[0]).map((s) => s.source)).toEqual(['forced']);
+	});
+
+	it('does not change which saved plans belong to a build', () => {
+		const l = yktra as unknown as Loadout;
+		expect(sameBaseline(l, { ...l, roleCorrected: true })).toBe(true);
+		expect(sameBaseline(l, { ...l, itemLevel: 1 })).toBe(false);
 	});
 
 	it('says what each one is, and which had its role corrected', () => {

@@ -133,7 +133,7 @@
 				</div>
 				<!-- Spam trap: hidden from people, filled by bots. -->
 				<input bind:value={website} name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] size-px opacity-0" />
-				<p class="text-xs text-surface-500" title={about && 'Role, CP and date of each snapshot'}>Also sent: your page{about ? `, browser name and ${about.name}’s snapshots` : ' and browser name'}. Please don't include personal info.</p>
+				<p class="text-xs text-surface-500" title={about && 'Role, CP and date of each snapshot, and which one is open'}>Also sent: your page{about ? `, browser name and ${about.name}’s snapshots` : ' and browser name'}. Please don't include personal info.</p>
 				{#if error}
 					<p class="text-sm text-red-400">
 						{error}

@@ -20,8 +20,12 @@ export interface SavedSimulation {
 	state: SimState;
 }
 
-/** Includes the entire baseline: identical editable gear alone does not imply identical CP. */
-export const sameBaseline = (a: Loadout, b: Loadout) => JSON.stringify(a) === JSON.stringify(b);
+/**
+ * Includes the entire baseline: identical editable gear alone does not imply identical CP.
+ * The role correction's mark isn't part of the build: plans saved before it was kept still match.
+ */
+const baseline = (l: Loadout) => JSON.stringify({ ...l, roleCorrected: undefined });
+export const sameBaseline = (a: Loadout, b: Loadout) => baseline(a) === baseline(b);
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const number = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
