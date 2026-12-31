@@ -8,8 +8,8 @@
 	import { loadCharacter } from '$lib/load-character';
 	import Part2View from '$lib/part2/Part2View.svelte';
 	import SnapshotPicker from '$lib/character/SnapshotPicker.svelte';
-	import { characterKey, eraseSnapshot, knownGear, loadSavedCharacter, olderSnapshots, rememberViewed, setLoadoutKind, setSnapshot } from '$lib/saved-character';
-	import { gearKey, type Snapshot } from '$lib/snapshot-history';
+	import { bringsNewGear, characterKey, eraseSnapshot, knownGear, loadSavedCharacter, olderSnapshots, rememberViewed, setLoadoutKind, setSnapshot } from '$lib/saved-character';
+	import type { Snapshot } from '$lib/snapshot-history';
 	import { track } from '$lib/stats';
 	import { className } from '$lib/upgrade-planner/class-names';
 
@@ -42,7 +42,7 @@
 		const known = knownGear(saved);
 		const data = await loadCharacter(saved.region, saved.name);
 		loaded++;
-		return [data.loadouts?.current, data.loadouts?.estimated, data.otherRole].some((l) => l && !known.has(gearKey(l)));
+		return bringsNewGear(data, known);
 	}
 
 	// Each tab once per character per page visit, when visible, like the simulator page.

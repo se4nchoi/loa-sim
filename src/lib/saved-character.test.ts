@@ -85,6 +85,12 @@ describe('saveCharacter shows what bible lists now', () => {
 		expect(kept().sort()).toEqual([3300, 4600]);
 	});
 
+	it("keeps the other role's raid snapshot in the history without loading it", () => {
+		const c = load(view(true, 'most_recent_raid', 3300, 2), view(false, 'most_recent_raid', 4500, 1));
+		expect(c.loadout?.combatPower?.score).toBe(3300);
+		expect(kept().sort()).toEqual([3300, 4500]);
+	});
+
 	it('repairs a character saved with an estimate for the other role, or one bible had dropped', () => {
 		const support = view(true, 'most_recent_raid', 3300), dealer = view(false, 'most_recent_raid', 3300), estimated = view(false, 'raid_merged', 4500);
 		for (const [current, estimatedAt] of [[support, 9], [dealer, 1]] as const) {

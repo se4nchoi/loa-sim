@@ -104,7 +104,7 @@ function write(list: SavedCharacter[]) {
 /**
  * Saves a load. What bible lists now is always what's shown, also when it scores lower than before (gear can go down
  * too, e.g. gems swapped to another character). A load only adds to what this browser keeps: the snapshots already here
- * go into the history first, so nothing is lost, and bible's estimate for the character's other role joins them. A
+ * go into the history first, so nothing is lost, and bible's loadouts for the character's other role join them. A
  * snapshot picked from the history afterwards stays picked on later visits, until the next load.
  */
 export function saveCharacter({ otherRole, ...data }: CharacterData) {
@@ -113,7 +113,7 @@ export function saveCharacter({ otherRole, ...data }: CharacterData) {
 	const key = characterKey(data);
 	const prev = read().find((c) => characterKey(c) === key);
 	if (prev) recordSnapshots(key, prev, prev.savedAt);
-	if (otherRole) recordSnapshots(key, { loadouts: { estimated: otherRole } }, now);
+	if (otherRole) recordSnapshots(key, { loadouts: otherRole }, now);
 	recordSnapshots(key, entry, now);
 	write([entry, ...read().filter((c) => characterKey(c) !== key)]);
 }
@@ -222,3 +222,5 @@ export function olderSnapshots(c: SavedCharacter): Snapshot[] | null {
 
 /** The gear this browser has of a character, to tell whether a reload brought something new. */
 export const knownGear = (c: SavedCharacter) => new Set([...listSnapshots(characterKey(c)).map(gearOf), ...bibleGear(c)]);
+export const bringsNewGear = (data: CharacterData, known: Set<string>) =>
+	[data.loadouts, data.otherRole].some((of) => Object.values(of ?? {}).some((l) => !known.has(gearKey(l))));

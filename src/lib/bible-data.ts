@@ -25,8 +25,8 @@ export interface CharacterData {
 	 */
 	loadouts?: Partial<Record<LoadoutKind, Loadout>>;
 	loadoutKind?: LoadoutKind;
-	/** bible's estimate for the role the character doesn't raid as now: never loaded, only kept with the earlier snapshots. */
-	otherRole?: Loadout;
+	/** bible's loadouts for the role the character doesn't raid as now: never loaded, only kept with the earlier snapshots. */
+	otherRole?: Partial<Record<LoadoutKind, Loadout>>;
 	/** The class's Combat Power distribution, for "top X%" (missing on characters saved before it was kept). */
 	cpDistribution?: CpDistribution | null;
 }
@@ -136,18 +136,32 @@ export function estimateFits(estimated: Loadout, snapshots: Loadout[]): boolean 
 	return support === undefined || estimated.battlePoint.isSupport === support;
 }
 
+/**
+ * The raid snapshot for the other role than `current`. Often it's the same raid seen as the other role, not a build:
+ * kept only when scored for its role, with other gear, or when nothing says which of the two roles is right.
+ */
+function otherRaid(all: Loadout[], current: Loadout | null): Loadout | undefined {
+	if (!current) return undefined;
+	const others = all.filter((l) => isSnapshot(l) && l.classification === 'most_recent_raid' && l.battlePoint.isSupport !== current.battlePoint.isSupport);
+	const gear = JSON.stringify(current.items);
+	return others.find(scoredForRole) ?? others.find((l) => raidsAsSupport(all) === undefined || JSON.stringify(l.items) !== gear);
+}
+
 /** The latest raid snapshot and bible's estimated raid loadout for the same role; the estimate is simulated by default. */
 export function raidLoadouts(all: Loadout[]): Pick<CharacterData, 'loadout' | 'loadouts' | 'loadoutKind' | 'otherRole'> {
 	const current = pickLoadout(all);
 	const estimates = all.filter((l) => l.type === 'ark_passive' && l.battlePoint && l.classification === 'raid_merged');
 	const best = (list: Loadout[]) => list.find(scoredForRole) ?? list[0];
 	const estimated = best(estimates.filter((l) => estimateFits(l, all)));
-	const otherRole = best(estimates.filter((l) => !estimateFits(l, all)));
+	const otherRole: Partial<Record<LoadoutKind, Loadout>> = {};
+	const otherCurrent = otherRaid(all, current), otherEstimated = best(estimates.filter((l) => !estimateFits(l, all)));
+	if (otherCurrent) otherRole.current = otherCurrent;
+	if (otherEstimated) otherRole.estimated = otherEstimated;
 	const loadouts: Partial<Record<LoadoutKind, Loadout>> = {};
 	if (current) loadouts.current = current;
 	if (estimated) loadouts.estimated = estimated;
 	const loadoutKind: LoadoutKind = estimated ? 'estimated' : 'current';
-	return { loadout: loadouts[loadoutKind] ?? null, loadouts, loadoutKind, ...(otherRole ? { otherRole } : {}) };
+	return { loadout: loadouts[loadoutKind] ?? null, loadouts, loadoutKind, ...(otherCurrent || otherEstimated ? { otherRole } : {}) };
 }
 
 /**
