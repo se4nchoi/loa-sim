@@ -60,6 +60,8 @@ describe.each(Object.entries({ brushann, soulshan, mira, yktra, drkuul }))('%s',
 		const off = { ...asRole(l, !own), combatPower: { ...l.combatPower!, score: l.combatPower!.score * 1.5 } };
 		expect(withScoredRole(off)).toBe(off);
 		expect(withScoredRole(l)).toBe(l);
+		const wrongId = { ...l, combatPower: { id: own ? 1 : 2, score: roleOf(l).score(baselineParts(l)) } };
+		expect(withScoredRole(wrongId)).toBe(wrongId);
 		const odd = { ...off, items: [{ id: 1, slot: 'neck' }] } as unknown as Loadout;
 		expect(withScoredRole(odd)).toBe(odd);
 	});
@@ -76,4 +78,18 @@ it('a DPS and a support raid listed as each other load as what they are', () => 
 	const r = raidLoadouts([swapped(dps), swapped(support)]);
 	const both = [r.loadout!, r.otherRole!.current!].map((l) => [l.battlePoint.isSupport, l.combatPower!.score]);
 	expect(both).toEqual([[false, dps.combatPower!.score], [true, support.combatPower!.score]]);
+});
+
+it('one raid seen as both roles is one build; a mislabelled raid beside a right one is its own', () => {
+	const support = { ...(brushann as unknown as Loadout), type: 'ark_passive' }, dps = { ...(yktra as unknown as Loadout), type: 'ark_passive' };
+	const as = (l: Loadout, classification: string) => ({ ...l, classification });
+	const swapped = (l: Loadout) => ({ ...asRole(l, !l.battlePoint.isSupport), forced: undefined, combatPower: l.combatPower });
+	const views = raidLoadouts([as(support, 'most_recent_raid'), as(swapped(support), 'raid_merged'), as(support, 'raid_merged')]);
+	expect(views.loadouts!.estimated!.battlePoint.isSupport).toBe(true);
+	expect(views.otherRole).toBeUndefined();
+	const beside = raidLoadouts([as(dps, 'most_recent_raid'), as(swapped(support), 'most_recent_raid')]);
+	const shown = [beside.loadout!, beside.otherRole?.current].map((l) => l && [l.battlePoint.isSupport, l.combatPower!.score]);
+	expect(shown[0]).toEqual([false, dps.combatPower!.score]);
+	expect(beside.loadouts!.current).toMatchObject({ classId: dps.classId });
+	expect(shown[1]).toEqual([true, support.combatPower!.score]);
 });

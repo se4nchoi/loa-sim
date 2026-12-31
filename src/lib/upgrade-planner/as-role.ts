@@ -128,6 +128,8 @@ export function withScoredRole(l: Loadout): Loadout {
 }
 
 function rescored(l: Loadout): Loadout | undefined {
+	// The score already follows from the role it's listed as: only the score's id is off.
+	if (Math.abs(roleOf(l).score(baselineParts(l)) - l.combatPower!.score) < 0.05) return undefined;
 	const { forced: _, ...to } = asRole(l, !l.battlePoint.isSupport);
 	const cards = to.battlePoint.parts.find((p) => p.type === PartType.CardSet);
 	const others = to.battlePoint.parts.filter((p) => p !== cards);
