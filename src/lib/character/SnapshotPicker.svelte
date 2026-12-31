@@ -143,7 +143,7 @@
 	$effect(() => {
 		if (!roleRow) return;
 		// Under the site header counts as gone.
-		const seen = new IntersectionObserver(([e]) => (away = !e.isIntersecting), { rootMargin: '-48px 0px 0px' });
+		const seen = new IntersectionObserver((seenNow) => (away = !seenNow.at(-1)!.isIntersecting), { rootMargin: '-48px 0px 0px' });
 		seen.observe(roleRow);
 		return () => seen.disconnect();
 	});
