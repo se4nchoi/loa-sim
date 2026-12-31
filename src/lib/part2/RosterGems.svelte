@@ -24,7 +24,7 @@
 	import { track } from '../stats';
 	import Part2Side from './Part2Side.svelte';
 	import PillStepper from './PillStepper.svelte';
-	import { addGems, characterGems, fuseGems, gemChanges, loadGemEdits, MAX_CURRENT_GEM, noEdits, noGems, rosterId, rosterMates, saveGemEdits, signedInMates, type RosterGemEdits } from './roster-gems';
+	import { addGems, boundSlots, characterGems, fuseGems, gemChanges, loadGemEdits, MAX_CURRENT_GEM, noEdits, noGems, rosterId, rosterMates, saveGemEdits, signedInMates, type RosterGemEdits } from './roster-gems';
 	import { GEM_ROWS, gemLook, MAX_GEM } from './sim';
 
 	let { character, onreload, best = $bindable() }: { /** Its key, region first. */ character: string; /** This character was loaded again. */ onreload: () => void; /** The levels in the 11 part 2 slots. */ best: number[] } = $props();
@@ -77,6 +77,7 @@
 	});
 	const boundLevels = $derived(LEVELS.filter((lv) => bound[lv]));
 	const part2 = $derived(fuseGems(gems, bound));
+	const isBound = $derived(boundSlots(part2.best, part2.used));
 	$effect.pre(() => { best = part2.best; });
 	/** Added or removed, against the loaded gems of the counted characters. */
 	const changes = $derived(gemChanges(seen, gems));
@@ -225,7 +226,11 @@
 				{#each GEM_ROWS as [from, to] (from)}
 					<ul class="flex gap-2.5">
 						{#each part2.best.slice(from, to) as lv, j (j)}
-							<li><ItemIcon src={lv ? iconUrl(gemLook(lv).icon) : undefined} grade={lv ? gemLook(lv).grade : undefined} size="size-14" badge={lv || undefined} title={lv ? gemLook(lv).name : 'Empty'} /></li>
+							{@const own = isBound[from + j]}
+							<li class="relative">
+								<ItemIcon src={lv ? iconUrl(gemLook(lv).icon) : undefined} grade={lv ? gemLook(lv).grade : undefined} size="size-14" badge={lv || undefined} title={lv ? `${gemLook(lv).name}${own ? ' (Bound)' : ''}` : 'Empty'} />
+								{#if own}<svg data-bound class="pointer-events-none absolute top-0 left-0 size-4 rounded-br-xs bg-black/75 p-0.5 text-surface-50" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5" width="8" height="6" rx="1" fill="currentColor" /><path d="M4 5V3.5a2 2 0 0 1 4 0V5" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>{/if}
+							</li>
 						{/each}
 					</ul>
 				{/each}

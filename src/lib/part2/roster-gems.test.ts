@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import type { Loadout } from '../upgrade-planner/types';
-import { addGems, characterGems, countGems, fuseGems, gemChanges, noGems, rosterId, rosterMates, signedInMates } from './roster-gems';
+import { addGems, boundSlots, characterGems, countGems, fuseGems, gemChanges, noGems, rosterId, rosterMates, signedInMates } from './roster-gems';
 
 const l = soulshan as unknown as Loadout;
 /** The fixture with its first gem swapped for another item id. */
@@ -17,10 +17,13 @@ describe('characterGems', () => {
 		expect(countGems(characterGems(l))).toBe(11);
 		for (const id of [65041082, 65091050]) expect(countGems(characterGems(withGem(id)))).toBe(10);
 	});
-	it('gives bound gems on their own, without event ones', () => {
+	it('gives bound gems on their own, with event ones', () => {
 		expect(countGems(characterGems(l, true))).toBe(0);
 		expect(characterGems(withGem(65041082), true)[8]).toBe(1);
-		expect(countGems(characterGems(withGem(65091050), true))).toBe(0);
+		expect(countGems(characterGems(withGem(65091050), true))).toBe(1);
+		// A Lv. 8 with its own id, seen on Blessingblade (NA).
+		expect(characterGems(withGem(65093021), true)[8]).toBe(1);
+		expect(countGems(characterGems(withGem(65093021)))).toBe(10);
 	});
 	it('counts a T4 gem at its own level', () => {
 		expect(characterGems(withGem(65041100))[10]).toBeGreaterThan(0);
@@ -65,6 +68,13 @@ describe('fuseGems', () => {
 		expect(fuseGems(of({ 7: 3 }), bound)).toMatchObject({ best: [8, 8, 8, ...Array(8).fill(7)], used: of({ 8: 2, 7: 8 }), spare: noGems() });
 		expect(fuseGems(of({ 9: 11 }), bound)).toMatchObject({ best: Array(11).fill(9), used: noGems() });
 		expect(fuseGems(of({ 5: 2 }), bound).spare).toEqual(of({ 5: 2 }));
+	});
+	it('marks as many slots bound as hold bound gems', () => {
+		const { best, used } = fuseGems(of({ 9: 2, 8: 5 }), of({ 8: 4 }));
+		expect(best).toEqual([9, 9, ...Array(9).fill(8)]);
+		expect(boundSlots(best, used)).toEqual([...Array(7).fill(false), ...Array(4).fill(true)]);
+		// An empty slot is never bound.
+		expect(boundSlots([8, 0, 0], of({ 8: 1 }))).toEqual([true, false, false]);
 	});
 	it('uses every gem: nothing is lost or made up', () => {
 		const worth = (level: number) => (level === 0 ? 0 : level === 12 ? 2 * 3 ** 10 : 3 ** (level - 1));
