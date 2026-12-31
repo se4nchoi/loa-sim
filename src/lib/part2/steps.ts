@@ -13,7 +13,7 @@ export const EQUIPMENT: readonly Part2SlotId[] = ['head', 'shoulder', 'upper_bod
 export const ACCESSORIES: readonly InfusionSlot[] = ['neck', 'ear1', 'ear2', 'finger1', 'finger2', 'bracelet', 'sigil', 'halidom'];
 
 export const SECTIONS = [
-	{ id: 'equipment', name: 'Equipment' }, { id: 'accessories', name: 'Accessories' }, { id: 'engravings', name: 'Engravings' },
+	{ id: 'equipment', name: 'Equipment' }, { id: 'accessories', name: 'Magick Infusion' }, { id: 'engravings', name: 'Engravings' },
 	{ id: 'gems', name: 'Gems' }, { id: 'arkGrid', name: 'Ark Grid' }
 ] as const;
 export type SectionId = (typeof SECTIONS)[number]['id'];
