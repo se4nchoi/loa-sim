@@ -241,3 +241,9 @@ it('takes edits along when the same gear is scored as the other role, but not ac
  expect(loadAutosave(key, loadout)).toEqual(initSimState(loadout));
 });
 
+it('brings a Paradise power saved before the limit down to it', () => {
+ const state = structuredClone(initSimState(loadout));
+ for (const season in state.paradise!.powers) state.paradise!.powers[season] = 1e30;
+ autosaveSimulation('na/soulshan', loadout, state);
+ expect(new Set(Object.values(loadAutosave('na/soulshan', loadout)!.paradise!.powers))).toEqual(new Set([60e6]));
+});

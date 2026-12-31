@@ -1,3 +1,4 @@
+import { MAX_POWER } from './paradise';
 import { initSimState, itemLevel, MAX_GEMS, simulate, type SimState } from './simulate';
 import type { Loadout } from './types';
 import { BRACER_LIMITS } from './bracer';
@@ -121,6 +122,9 @@ export function parseSimulation(json: string): SavedSimulation {
   s.state = { ...base, ...s.state };
   if (record(s.state.karma)) s.state.karma = { ...base.karma, ...s.state.karma };
   if (!validState(s.state)) throw new Error();
+  // Saved before the box had a limit.
+  const powers = s.state.paradise?.powers ?? {};
+  for (const season of Object.keys(powers).map(Number)) powers[season] = Math.min(powers[season], Math.max(MAX_POWER, base.paradise?.powers[season] ?? 0));
   restoreBaselineRows(s, base);
   const baseline = simulate(s.loadout, base, base).cp;
 		const result = simulate(s.loadout, s.state, base);
