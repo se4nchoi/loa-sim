@@ -5,7 +5,7 @@ import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import { SIDEREAL_STAGES } from '../upgrade-planner/sidereal-data';
 import { gemParts } from '../upgrade-planner/simulate';
 import type { Loadout } from '../upgrade-planner/types';
-import { convertAccessory, convertGems, convertItemLevel, convertLoadout, scrollFor, STONE_SLOTS, type Part2SlotId, type RolledLine } from './convert';
+import { convertAccessory, convertGems, convertItemLevel, convertLoadout, convertSlots, readCurrent, scrollFor, STONE_SLOTS, type Part2SlotId, type RolledLine } from './convert';
 
 const dealer = soulshan as unknown as Loadout;
 const slot = (l: Loadout, id: Part2SlotId) => convertLoadout(l).slots.find((s) => s.id === id)!;
@@ -46,6 +46,17 @@ describe('a real dealer', () => {
 		expect(slot(dealer, 'head').honing).toBe(21);
 		expect(slot(dealer, 'belt').honing).toBe(0);
 		expect(slot(dealer, 'neck').honing).toBeUndefined();
+	});
+	it.each([
+		// Honing, advanced → item level, slot honing. 1730 is what +11 Serca gear has.
+		[20, 40, 1730, 11], [25, 40, 1755, 16], [14, 40, 1700, 5], [18, 0, 1680, 1], [10, 33, 1675, 0], [18, 13, 1695, 4], [2, 0, 1600, 0]
+	])('gives Aegir +%i with advanced %i Serca’s honing', (honing, advanced, itemLevel, slotHoning) => {
+		const current = readCurrent(dealer);
+		current.gear.head = { set: 'aegir', honing, advanced };
+		current.gear.weapon = { set: 'aegir', honing, advanced };
+		const slots = convertSlots({ ...current, vambraces: 7 }), at = (id: Part2SlotId) => slots.find((s) => s.id === id)!;
+		for (const id of ['head', 'weapon'] as const) expect(at(id)).toMatchObject({ honing: slotHoning, piece: { itemLevel } });
+		expect([at('vambraces').honing, at('belt').honing]).toEqual([7, 0]);
 	});
 	it('keeps the Vambraces’ own honing', () => {
 		const l = structuredClone(dealer);

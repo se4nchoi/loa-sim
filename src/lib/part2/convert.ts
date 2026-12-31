@@ -346,6 +346,12 @@ export interface Part2Loadout {
 	stone: Part2Stone | null;
 }
 
+/** Slot honing from T4 Aegir gear: what Serca gear has at the new item level. The notice only says growth is fitted to
+ *  part 2; of 871 pieces at 1680–1770 on 181 KR characters (2026-12-29) none had an Aegir level (+19 or more at 1725),
+ *  and Serca's was the most common. Levels between two steps go up with the item level (assumed). */
+const AEGIR_HONING_FROM = 1675;
+const aegirHoning = (piece: Part2Piece | null) => (piece ? Math.max(0, (piece.itemLevel - AEGIR_HONING_FROM) / 5) : null);
+
 /** The 16 slots the current gear turns into. */
 export function convertSlots(current: Pick<CurrentGear, 'gear' | 'sidereal' | 'vambraces'>): Part2Slot[] {
 	const { gear } = current;
@@ -357,7 +363,7 @@ export function convertSlots(current: Pick<CurrentGear, 'gear' | 'sidereal' | 'v
 		const piece = level === null ? null : convertItemLevel(level);
 		if (s.group === 'accessory') return { ...s, piece };
 		// The belt starts from scratch; Vambraces keep their own honing, not the weapon's.
-		const honing = s.id === 'belt' ? 0 : s.id === 'vambraces' ? current.vambraces : (g?.honing ?? null);
+		const honing = s.id === 'belt' ? 0 : s.id === 'vambraces' ? current.vambraces : g?.set === 'aegir' ? aegirHoning(piece) : (g?.honing ?? null);
 		return { ...s, piece, honing };
 	});
 }

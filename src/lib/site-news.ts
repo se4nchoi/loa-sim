@@ -16,6 +16,12 @@ export interface SiteUpdate {
 export const UPDATES: SiteUpdate[] = [
 	{
 		date: '2026-12-31',
+		kind: 'fix',
+		title: 'Aegir in Part 2',
+		points: ['Aegir gear gets the same Part 2 honing as Serca gear of its item level, so its estimated CP is lower than before']
+	},
+	{
+		date: '2026-12-31',
 		kind: 'new',
 		title: 'DPS/Support switch',
 		points: [

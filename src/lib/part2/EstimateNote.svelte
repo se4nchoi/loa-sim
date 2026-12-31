@@ -20,6 +20,7 @@
 		{ part: 'Equipment', points: [
 			'Your equipped gear is the best you own. The game takes the highest item level per slot.',
 			'Where the NA and KR rules differ, KR’s are used.',
+			'Aegir gear gets the honing of Serca gear at the same item level, as on KR characters: +20 with advanced 40 becomes +11.',
 			'Refining adds 5 item level per level.',
 			'A Relic item can’t be upgraded to Ancient. A new Ancient one replaces it at refine 0; honing and Magick Infusion stay on the slot.',
 			'A special item’s +3, +6 or +10% raises its base stats. Max uses +10%. It’s a rare drop, so Next Upgrades leaves it out.',
