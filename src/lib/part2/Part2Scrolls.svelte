@@ -40,7 +40,12 @@
 	const choices = $derived(braceletChoices(role));
 	const braceletOptions = (i: number): PickOption[] => {
 		const taken = new Set(build.bracelet!.filter((_, j) => j !== i).map(braceletKey));
-		return choices.filter((c) => !taken.has(c.key)).map((c) => ({ value: c.key, label: c.text, color: ROLL_COLORS.none, group: c.tier ? `Tier ${c.tier}` : 'No tier' }));
+		return choices.filter((c) => !taken.has(c.key)).map((c) => {
+			// The line's own effect at its roll, an equipped one at the roll picking it brings back.
+			const stat = [build.bracelet![i], ...(base.bracelet ?? [])].find((s) => braceletKey(s) === c.key) ?? c.stat;
+			const { text, roll } = braceletRow(stat, role);
+			return { value: c.key, label: text, color: colorOf(roll), group: c.tier ? `Tier ${c.tier}` : 'No tier' };
+		});
 	};
 	function pickBracelet(i: number, key: string) {
 		// Picking back the equipped effect brings back its roll.
