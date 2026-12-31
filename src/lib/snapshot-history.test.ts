@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { characterKey, eraseSnapshot, listSavedCharacters, removeSavedCharacter, saveCharacter, setLoadoutKind, setSnapshot } from './saved-character';
-import { MAX_SNAPSHOTS, listSnapshots, recordSnapshots } from './snapshot-history';
+import { choiceForRole, MAX_SNAPSHOTS, listSnapshots, recordSnapshots } from './snapshot-history';
 import type { Loadout } from './upgrade-planner/types';
 
 // A small in-memory localStorage for the node test environment, with an optional size limit.
@@ -26,6 +26,23 @@ const lo = (score: number, lastUpdated: number, gear: number = score) =>
 	}) as unknown as Loadout;
 const base = { name: 'Soulshan', region: 'NA', header: null };
 const key = characterKey(base);
+
+describe('choiceForRole', () => {
+	const as = (support: boolean, score: number, at: number) => { const l = lo(score, at); return { ...l, battlePoint: { ...l.battlePoint, isSupport: support } }; };
+	const kept = (l: Loadout) => ({ id: String(l.combatPower!.score), kind: 'current' as const, takenAt: l.lastUpdated!, loadout: l });
+
+	it("takes bible's own loadout for the role, the chosen kind first", () => {
+		const loadouts = { current: as(true, 1, 5), estimated: as(true, 2, 5) };
+		expect(choiceForRole(true, loadouts, 'estimated', [kept(as(true, 3, 9))])).toBe('estimated');
+		expect(choiceForRole(true, loadouts, 'current', [])).toBe('current');
+	});
+
+	it('takes the newest kept snapshot otherwise, and nothing without one', () => {
+		const loadouts = { current: as(true, 1, 5) }, older = [kept(as(true, 4, 9)), kept(as(false, 5, 2)), kept(as(false, 6, 4))];
+		expect(choiceForRole(false, loadouts, 'current', older)).toBe('snap:6');
+		expect(choiceForRole(false, loadouts, 'current', [])).toBeUndefined();
+	});
+});
 
 describe('snapshot history', () => {
 	beforeEach(() => {

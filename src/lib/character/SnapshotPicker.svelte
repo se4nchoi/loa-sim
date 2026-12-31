@@ -1,7 +1,8 @@
 <!-- Which of a character's lostark.bible snapshots is on screen, with a button that loads the latest one. -->
 <script lang="ts">
 	import { RELOAD_MINUTES, type LoadoutKind } from '$lib/bible-data';
-	import type { Snapshot } from '$lib/snapshot-history';
+	import { choiceForRole, type Snapshot } from '$lib/snapshot-history';
+	import { canSupport } from '$lib/upgrade-planner/class-names';
 	import MenuPicker from '$lib/upgrade-planner/sim/MenuPicker.svelte';
 	import type { Loadout } from '$lib/upgrade-planner/types';
 
@@ -63,7 +64,7 @@
 				.filter((k) => loadouts?.[k])
 				.map((k) => {
 					const l = loadouts![k]!;
-					return { value: k as string, id: undefined as string | undefined, name: LOADOUT_LABELS[k].label, at: l.lastUpdated, score: l.combatPower?.score, support: l.combatPower?.id === 2, title: LOADOUT_LABELS[k].title };
+					return { value: k as string, id: undefined as string | undefined, name: LOADOUT_LABELS[k].label, at: l.lastUpdated, score: l.combatPower?.score, support: l.battlePoint.isSupport, title: LOADOUT_LABELS[k].title };
 				}),
 			...older.map((s) => ({
 				value: `snap:${s.id}`,
@@ -71,7 +72,7 @@
 				name: s.kind === 'estimated' ? 'Saved best gear seen' : 'Saved raid snapshot',
 				at: s.takenAt as number | undefined,
 				score: s.loadout.combatPower?.score,
-				support: s.loadout.combatPower?.id === 2,
+				support: s.loadout.battlePoint.isSupport,
 				title: `${s.kind === 'estimated' ? 'A lostark.bible estimate' : 'An earlier raid snapshot'}, kept in this browser from a past load.`
 			}))
 		];
@@ -83,6 +84,7 @@
 		return ordered.map((r, i) => ({
 			value: r.value,
 			label: r.name,
+			support: r.support,
 			note: r.at ? shortDay(r.at) : '',
 			detail: { label: r.score?.toFixed(2) ?? '?', color: r.support ? 'var(--color-green-400)' : 'var(--color-red-400)' },
 			marker: i === 0 && top >= 0 ? 'var(--color-accent-400)' : '',
@@ -115,11 +117,35 @@
 		);
 	}
 	const shownPick = $derived(menu.find((o) => o.value === (pending ?? menuValue)));
+
+	const ROLES = [{ support: false, label: 'DPS', color: 'text-red-400' }, { support: true, label: 'Support', color: 'text-green-400' }];
+	const switchable = $derived([...Object.values(loadouts ?? {}), ...older.map((s) => s.loadout)].some((l) => canSupport(l.classId)));
+	const forRole = (support: boolean) => choiceForRole(support, loadouts, loadoutKind, older);
+	function pickRole(support: boolean) {
+		if (shownPick?.support === support) return;
+		const to = forRole(support);
+		if (to) return pickMenu(to);
+		clearTimeout(noteTimer);
+		reloadNote = { text: noRole(support), tone: 'info' };
+		noteTimer = setTimeout(() => (reloadNote = null), 12000);
+	}
+	const noRole = (support: boolean) => `No ${support ? 'support' : 'DPS'} snapshot yet. Enter a raid as ${support ? 'support' : 'DPS'}, then reload here.`;
 </script>
 
 <!-- Always shown, so players find saved snapshots before they have any. -->
 {#if menu.length}
-	<div class="mt-1 grid w-full max-w-[27.125rem] grid-cols-[minmax(0,1fr)_2rem] max-lg:grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-1.5">
+	<div class="mt-1 grid w-full max-w-[27.125rem] {switchable ? 'grid-cols-[auto_minmax(0,1fr)_2rem] max-lg:grid-cols-[auto_minmax(0,1fr)_2.75rem] max-sm:grid-cols-[minmax(0,1fr)_2.75rem]' : 'grid-cols-[minmax(0,1fr)_2rem] max-lg:grid-cols-[minmax(0,1fr)_2.75rem]'} items-center gap-1.5">
+		{#if switchable}
+			<div role="radiogroup" aria-label="Role" class="grid h-8 grid-cols-2 rounded-xs border border-surface-600 bg-surface-800/80 text-xs font-semibold max-lg:h-11 max-sm:col-span-2 max-sm:text-base">
+				{#each ROLES as r (r.label)}
+					{@const on = shownPick?.support === r.support}
+					{@const missing = !forRole(r.support)}
+					<button type="button" role="radio" aria-checked={on} aria-disabled={missing && !on} title={missing && !on ? noRole(r.support) : undefined}
+						class="cursor-pointer px-2.5 transition first:border-r first:border-surface-600 hover:bg-surface-700/80 {on ? `bg-surface-700/60 ${r.color}` : missing ? 'text-surface-500' : 'text-surface-300 hover:text-surface-50'}"
+						onclick={() => pickRole(r.support)}>{r.label}</button>
+				{/each}
+			</div>
+		{/if}
 		<MenuPicker value={pending ?? menuValue} options={menuOptions} onpick={pickMenu} label="Loadout to simulate" full fitMenu mobileDetails>
 			{#snippet trigger()}
 				<!-- Same words for every choice ("Snapshot on 10-11 6620.18"), so picking one never resizes the button; the
