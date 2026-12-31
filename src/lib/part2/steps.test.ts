@@ -4,7 +4,7 @@ import soulshan from '../upgrade-planner/fixtures/na-soulshan.json';
 import type { Loadout } from '../upgrade-planner/types';
 import { roleOf } from './convert';
 import { part2Cp } from './cp';
-import { grownEngravings, grownGems, grownSlots, initBuild, MAX_GEM, MAX_HONING, MAX_REFINE, noGrowth, type Part2Build } from './sim';
+import { grownEngravings, grownGems, grownSlots, initBuild, MAX_GEM, MAX_HONING, MAX_REFINE, noGrowth, rebase, type Part2Build } from './sim';
 import { bumpAll, maxSection, nextSteps, onlySection, raiseGrade, resetSection, sectionChanged, setBooks, setEngraving, setGrade, setOwnEngraving, settleEngravings, setSlotLevel, setSpecial, setStone, swapEngravings, SECTIONS } from './steps';
 
 const GEMS = [10, 10, 10, 9, 9, 9, 9, 8, 8, 8, 7];
@@ -174,4 +174,17 @@ describe("the character's own engravings", () => {
 		setOwnEngraving(b, 0, x);
 		expect(ids(b).slice(0, 2)).toEqual([x, y]);
 	});
+});
+
+it('settles an engraving that newer gear brings back while another slot holds it', () => {
+	const l = soulshan as unknown as Loadout, plan = initBuild(l), now = initBuild(l), [a] = plan.engravings.map((e) => e.id);
+	const free = [1118, 1109, 1141, 1249, 1299, 1247].find((id) => !plan.engravings.some((e) => e.id === id))!;
+	setOwnEngraving(plan, 0, free);
+	setEngraving(plan, 1, a);
+	now.gear.head!.honing += 1;
+	const moved = rebase(plan, initBuild(l), now);
+	settleEngravings(moved);
+	const ids = grownEngravings(moved).map((e) => e.id);
+	expect(new Set(ids).size).toBe(ids.length);
+	expect(ids).toContain(a);
 });

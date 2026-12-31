@@ -36,7 +36,10 @@
 	function savedBuild(): Part2Build | null {
 		const saved = loadBuild(character, base);
 		try {
-			if (saved) part2Cp(loadout, saved, []);
+			if (!saved) return null;
+			// Newer gear can bring back an engraving that the simulator had moved to another slot.
+			settleEngravings(saved);
+			part2Cp(loadout, saved, []);
 			return saved;
 		} catch {
 			return null;
