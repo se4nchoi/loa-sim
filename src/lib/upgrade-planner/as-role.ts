@@ -138,5 +138,5 @@ function rescored(l: Loadout): Loadout | undefined {
 	const none = score(0), value = (1000 * (l.combatPower!.score - none)) / (score(1000) - none);
 	// Slightly under 0 is rounding, with no card set.
 	if (!(value > -100 && value < MAX_CARDS)) return undefined;
-	return { ...to, battlePoint: withCards(Math.max(0, value)), combatPower: l.combatPower };
+	return { ...to, battlePoint: withCards(Math.max(0, value)), combatPower: l.combatPower, roleCorrected: true };
 }

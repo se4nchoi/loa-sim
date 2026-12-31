@@ -12,6 +12,44 @@ export const REPORT_LIMITS = { title: 120, body: 4000, character: 60, contact: 1
 /** Shortest title and details a report can have (enough to rule out an empty or one-letter send). */
 export const REPORT_MIN = { title: 3, body: 5 } as const;
 
+/** One of the browser's snapshots of the reported character. */
+export interface ReportSnapshot {
+	source: (typeof SNAPSHOT_SOURCES)[number];
+	/** The role it's shown as. */
+	support: boolean;
+	cp?: number;
+	/** The game's score id: 1 DPS, 2 support. */
+	cpId?: number;
+	at?: number;
+	/** The one being simulated. */
+	shown?: boolean;
+	/** lostark.bible listed it as the other role (withScoredRole). */
+	corrected?: boolean;
+}
+export const SNAPSHOT_SOURCES = ['current', 'estimated', 'saved current', 'saved estimated', 'forced'] as const;
+/** bible's two, a forced one and the kept ones (MAX_SNAPSHOTS). */
+export const MAX_REPORT_SNAPSHOTS = 12;
+
+function cleanSnapshots(raw: unknown): ReportSnapshot[] | undefined {
+	if (!Array.isArray(raw)) return undefined;
+	const number = (v: unknown, max: number) => (typeof v === 'number' && v >= 0 && v <= max ? v : undefined);
+	const rows = raw.slice(0, MAX_REPORT_SNAPSHOTS).flatMap((v): ReportSnapshot[] => {
+		const s = (v ?? {}) as Record<string, unknown>;
+		const source = SNAPSHOT_SOURCES.find((x) => x === s.source);
+		if (!source || typeof s.support !== 'boolean') return [];
+		return [{
+			source,
+			support: s.support,
+			cp: number(s.cp, 1e6),
+			cpId: number(s.cpId, 99),
+			at: number(s.at, 8.64e15),
+			shown: s.shown === true || undefined,
+			corrected: s.corrected === true || undefined
+		}];
+	});
+	return rows.length ? rows : undefined;
+}
+
 export interface ReportInput {
 	kind: ReportKind;
 	title: string;
@@ -22,6 +60,8 @@ export interface ReportInput {
 	contact?: string;
 	/** The page the report was sent from (path only). */
 	page?: string;
+	/** What this browser has of that character. */
+	snapshots?: ReportSnapshot[];
 	/** Spam trap: a field people never see. Anything in it means a bot. */
 	website?: string;
 }
@@ -45,6 +85,7 @@ export function cleanReport(raw: unknown): { report: ReportInput } | { error: st
 			character: text(r.character, REPORT_LIMITS.character) || undefined,
 			contact: text(r.contact, REPORT_LIMITS.contact) || undefined,
 			page: page.startsWith('/') ? page : undefined,
+			snapshots: cleanSnapshots(r.snapshots),
 			website: text(r.website, 200) || undefined
 		}
 	};

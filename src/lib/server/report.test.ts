@@ -10,7 +10,7 @@ const report = { kind: 'bug' as const, title: 'Gems card overflows', body: 'On m
 describe('report dialog server', () => {
 	it('cleans input and rejects thin reports', () => {
 		expect(cleanReport({ ...report, title: '  Gems card overflows  ', page: 'https://evil.example' })).toEqual({
-			report: { ...report, character: undefined, contact: undefined, page: undefined, website: undefined }
+			report: { ...report, character: undefined, contact: undefined, page: undefined, snapshots: undefined, website: undefined }
 		});
 		expect(cleanReport({ ...report, kind: 'spam' })).toEqual({ error: 'Pick what kind of report this is.' });
 		expect(cleanReport({ ...report, body: 'bad' })).toHaveProperty('error');
@@ -38,6 +38,14 @@ describe('report dialog server', () => {
 		expect(calls.map((c) => c.labels)).toEqual([['bug', 'from-site'], []]);
 		expect(calls[1].body).toContain('**Character:** NA/Soulshan');
 		expect(fetchFn.mock.calls[0][0]).toBe('https://api.github.com/repos/se4nchoi/loa-sim/issues');
+	});
+
+	it('lists the snapshots after the facts', () => {
+		const body = issueBody({ ...report, character: 'CE/Pinnball', snapshots: [
+			{ source: 'current', support: false, cp: 5694.82, cpId: 1, at: Date.UTC(2026, 11, 31, 21, 18), corrected: true, shown: true },
+			{ source: 'saved current', support: true }
+		] });
+		expect(body).toContain('**Character:** CE/Pinnball\n\n**Snapshots:**\n- current: DPS, 5694.82 (DPS score), 2026-12-31 21:18 UTC, listed as support, shown\n- saved current: support, no CP\n\n_Sent');
 	});
 
 	it('puts the player’s words first', () => {

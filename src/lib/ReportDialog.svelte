@@ -7,13 +7,17 @@
 	import { btn, btnAccent } from '$lib/upgrade-planner/sim/ui';
 	import Segmented from '$lib/upgrade-planner/sim/Segmented.svelte';
 	import { REPORT_KINDS, REPORT_LIMITS, REPORT_MIN, type ReportKind } from '$lib/report';
+	import { reportSnapshots, typedCharacter } from '$lib/report-snapshots';
+	import { listSavedCharacters, type SavedCharacter } from '$lib/saved-character';
 	import { NEW_ISSUE_URL } from '$lib/site-news';
 
 	let { onclose }: { onclose: () => void } = $props();
 
 	let dialog: HTMLDialogElement;
 	let card = $state<HTMLDivElement>();
+	let saved = $state.raw<SavedCharacter[]>([]);
 	onMount(() => {
+		saved = listSavedCharacters();
 		dialog.showModal();
 		dialog.focus();
 	});
@@ -28,6 +32,10 @@
 	let error = $state<string | null>(null);
 	/** Set once sent: the new issue's link. */
 	let sentUrl = $state<string | null>(null);
+
+	let withSnapshots = $state(true);
+	/** Whose snapshots can go with the report. */
+	const about = $derived(kind === 'feature' ? undefined : typedCharacter(character, saved));
 
 	const ready = $derived(title.trim().length >= REPORT_MIN.title && body.trim().length >= REPORT_MIN.body);
 	/** Why Send is off, once something has been typed. */
@@ -49,7 +57,7 @@
 			const res = await fetch('/api/report', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ kind, title, body, character, contact, website, page: page.url.pathname })
+				body: JSON.stringify({ kind, title, body, character, contact, website, page: page.url.pathname, snapshots: about && withSnapshots ? reportSnapshots(about) : undefined })
 			});
 			const out = await res.json().catch(() => null);
 			if (!res.ok) throw new Error(out?.message ?? `Sending failed (${res.status})`);
@@ -116,7 +124,8 @@
 				<div class="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
 					<label class={label}>
 						<span>Character <span class="text-surface-500">(optional)</span></span>
-						<input bind:value={character} maxlength={REPORT_LIMITS.character} placeholder="NA / Soulshan" class={field} autocomplete="off" />
+						<input bind:value={character} maxlength={REPORT_LIMITS.character} placeholder="NA / Soulshan" class={field} autocomplete="off" list="report-characters" />
+						<datalist id="report-characters">{#each saved as c (`${c.region}/${c.name}`)}<option value="{c.region} / {c.name}"></option>{/each}</datalist>
 					</label>
 					<label class={label}>
 						<span>Contact <span class="text-surface-500">(optional, shown publicly)</span></span>
@@ -125,7 +134,15 @@
 				</div>
 				<!-- Spam trap: hidden from people, filled by bots. -->
 				<input bind:value={website} name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] size-px opacity-0" />
-				<p class="text-xs text-surface-500">Your page and browser name are added so the bug can be reproduced. Please don't include personal info.</p>
+				<!-- Keeps its place while there's nothing to include, so nothing moves as the character is typed. -->
+				<label
+					class="flex items-center gap-2 self-start text-xs {about ? 'cursor-pointer text-surface-200 hover:text-surface-50' : 'text-surface-500'} {kind === 'feature' ? 'invisible' : ''}"
+					title={about ? `${about.name}’s snapshots from lostark.bible, with older ones kept in this browser, and which one is open` : 'For a character saved in this browser: type its name above'}
+				>
+					<input type="checkbox" class="size-4 shrink-0 accent-accent-500 {about ? 'cursor-pointer' : ''}" checked={!!about && withSnapshots} disabled={!about} onchange={(e) => (withSnapshots = e.currentTarget.checked)} />
+					Also post snapshots to GitHub (role, CP, date)
+				</label>
+				<p class="text-xs text-surface-500">Also sent: your page and browser name. Please don't include personal info.</p>
 				{#if error}
 					<p class="text-sm text-red-400">
 						{error}
