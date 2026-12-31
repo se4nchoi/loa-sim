@@ -7,8 +7,8 @@
 	const ASSUMPTIONS: { part: string; points: string[] }[] = [
 		{ part: 'CP', points: [
 			'The game doesn’t publish its formula. This is a community one.',
-			'Checked on 109 KR characters: 9 in 10 within 3.4%, the worst 5% off.',
-			'Not checked above 26,000 CP for dealers or 13,000 for supports.',
+			'Checked on 168 KR characters: 9 in 10 within 3.4%, the worst 5% off.',
+			'Not checked above 26,000 CP.',
 			'Based on KR before its January 6 balance patch.',
 			'Item stats are the base. The other parts multiply it and share what they add together.',
 			'Damage engravings too rare to measure count as a typical one.',
