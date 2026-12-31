@@ -30,7 +30,7 @@ export const UPDATES: SiteUpdate[] = [
 		kind: 'fix',
 		title: 'Bracelet grades',
 		points: [
-			'Part 2 Sigil scroll grades now follow 43 bracelets KR players posted',
+			'Part 2 Sigil scroll grades now follow 39 bracelets KR players posted',
 			'Crit, Spec and Swiftness rolls have the same four colors as in game'
 		]
 	},

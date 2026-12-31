@@ -112,17 +112,17 @@ export const SCROLL_RULES: readonly { rolls: string; grade: number; supportEarri
 // --- Bracelet → Sigil scroll --------------------------------------------------------------------
 
 // The game scores a bracelet's lines and turns the sum into a grade, 1–21. Only the tier of each effect is published, not
-// the points. These are fitted to 43 results KR players posted on Inven after the 2026-12-23 update, 14 of them
-// screenshots of the bracelet and its grade. Predicting each screenshot from all the other results: 11 within 1 grade,
-// 13 within 2, the worst 3 off. A stat's roll barely counts: +74 and +68 with three high tier 1 effects gave grade 1.
+// the points. These are fitted to 39 results KR players posted on Inven after the 2026-12-23 update (docs/sigil-grade-samples.md),
+// 14 of them with screenshots. Predicting each screenshot from all the other results: 12 within 1 grade, 13 within 2, the
+// worst 3 off. A stat's roll barely counts: +74 and +68 with three high tier 1 effects gave grade 1.
 // Left out: a grade 21 for a bracelet that others got grade 9 for, and supports who say they got a wrong scroll.
 /** Grades each line takes off `NO_LINES`. No result had a tier 4 effect; one support had main stat. */
-const TIER_POINTS: Record<string, number> = { '1': 9.3, '2+': 6, '2': 4.9, '3+': 1.8, '3': 1.8, '4': 1, '5': 0.5 };
+const TIER_POINTS: Record<string, number> = { '1': 10.27, '2+': 6.35, '2': 5.64, '3+': 2.5, '3': 2.5, '4': 1, '5': 0.86 };
 /** Crit, Specialization and Swiftness, for supports too. */
-const COMBAT_STAT_POINTS = 6;
-const ROLL_POINTS: Record<BraceletRoll, number> = { high: 1, mid: 0.87, low: 0.74, normal: 0.74 };
+const COMBAT_STAT_POINTS = 6.35;
+const ROLL_POINTS: Record<BraceletRoll, number> = { high: 1, mid: 0.88, low: 0.76, normal: 0.76 };
 const COMBAT_ROLL_POINTS: Record<BraceletRoll, number> = { high: 1, mid: 1, low: 0.91, normal: 0.82 };
-const NO_LINES: Record<AccessoryRole, number> = { dps: 40.9, support: 39.4 };
+const NO_LINES: Record<AccessoryRole, number> = { dps: 44.2, support: 42.35 };
 const LAST_GRADE = 21;
 /** The estimate is usually within this many grades. */
 export const SIGIL_ERROR = 2;

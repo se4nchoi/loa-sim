@@ -4,7 +4,7 @@ import mira from '../upgrade-planner/fixtures/na-mira.json';
 import yktra from '../upgrade-planner/fixtures/ce-yktra.json';
 import type { Loadout } from '../upgrade-planner/types';
 import { part2Cp, slotStat, type Part2Cp } from './cp';
-import { KR_AVERAGE } from './scrolls';
+import { KR_AVERAGE, sigilInfusion } from './scrolls';
 import { initBuild, type Part2Build } from './sim';
 
 const dealer = yktra as unknown as Loadout, support = brushann as unknown as Loadout, sidereal = mira as unknown as Loadout;
@@ -61,8 +61,12 @@ describe('part 2 CP', () => {
 		}
 	});
 	it('counts the KR average as what KR characters got from it', () => {
-		const own = ok(run(dealer)).cp;
-		const gain = (slot: 'bracelet' | 'halidom') => (ok(run(dealer, (b) => { b.growth.infusion[slot] = KR_AVERAGE[slot]; })).cp / own - 1) * 100;
+		// Averaged over the Sigil grades those characters had, as the lines add up with the Sigil's.
+		const grades = Array.from({ length: 12 }, (_, i) => 8 + i);
+		const gain = (slot: 'bracelet' | 'halidom') => grades.reduce((sum, g) => {
+			const cp = (edit?: (b: Part2Build) => void) => ok(run(dealer, (b) => { b.growth.infusion.sigil = sigilInfusion(g); edit?.(b); })).cp;
+			return sum + (cp((b) => { b.growth.infusion[slot] = KR_AVERAGE[slot]; }) / cp() - 1) * 100;
+		}, 0) / grades.length;
 		expect(Math.abs(gain('halidom') - 2.02)).toBeLessThan(0.15);
 		expect(Math.abs(gain('bracelet') - 0.75)).toBeLessThan(0.1);
 	});
