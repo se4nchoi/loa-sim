@@ -17,10 +17,13 @@ describe('characterGems', () => {
 		expect(countGems(characterGems(l))).toBe(11);
 		for (const id of [65041082, 65091050]) expect(countGems(characterGems(withGem(id)))).toBe(10);
 	});
-	it('gives bound gems on their own, without event ones', () => {
+	it('gives bound gems on their own, with event ones', () => {
 		expect(countGems(characterGems(l, true))).toBe(0);
 		expect(characterGems(withGem(65041082), true)[8]).toBe(1);
-		expect(countGems(characterGems(withGem(65091050), true))).toBe(0);
+		expect(countGems(characterGems(withGem(65091050), true))).toBe(1);
+		// A Lv. 8 with its own id, seen on Blessingblade (NA).
+		expect(characterGems(withGem(65093021), true)[8]).toBe(1);
+		expect(countGems(characterGems(withGem(65093021)))).toBe(10);
 	});
 	it('counts a T4 gem at its own level', () => {
 		expect(characterGems(withGem(65041100))[10]).toBeGreaterThan(0);

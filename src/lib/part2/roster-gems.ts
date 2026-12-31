@@ -1,6 +1,8 @@
 // The tradeable gems a roster has after part 2: they go to a storage all its characters share, where one gem works on
 // several at once. Only equipped gems are known; the player corrects the counts. Bound gems stay with their character
-// (Western notice, 2026-12-04), so they only fill its own slots. Event gems aren't counted: no rule names them.
+// (Western notice, 2026-12-04), so they only fill its own slots. Event gems (6509xxxx) count as bound: all are named so
+// but 65093021, a Lv. 8 with its own id. The notice offers special Lv. 8 gems (Paradise, growth packages) as an untradable
+// Lv. 8 or a tradeable Lv. 7; which of those it is isn't confirmed, and an untradable Lv. 8 is what it does today.
 
 import type { CharacterData } from '../bible-data';
 import { characterKey } from '../saved-character';
@@ -16,12 +18,12 @@ export const noGems = (): GemCounts => Array<number>(MAX_GEM + 1).fill(0);
 
 const isEvent = (g: Pick<GemPart, 'id' | 'regular'>) => g.id !== g.regular;
 /** Bound gems have their own item ids. */
-const isBound = (g: Pick<GemPart, 'id'>) => !!ITEMS[g.id]?.[1].endsWith('(Bound)');
+const isBound = (g: Pick<GemPart, 'id' | 'regular'>) => isEvent(g) || !!ITEMS[g.id]?.[1].endsWith('(Bound)');
 
 /** The tradeable gems a character has equipped, or its bound ones, as they come out of the update. */
 export function characterGems(l: Loadout, bound = false): GemCounts {
 	const out = noGems();
-	for (const g of convertGems(gemParts(l).filter((x) => !isEvent(x) && isBound(x) === bound)).brilliant) out[g.level] += g.count;
+	for (const g of convertGems(gemParts(l).filter((x) => isBound(x) === bound)).brilliant) out[g.level] += g.count;
 	return out;
 }
 

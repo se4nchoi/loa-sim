@@ -57,7 +57,7 @@
 			'Only tradeable gems seen in snapshots are loaded.',
 			'This character uses the roster’s best 11.',
 			'Its own bound gems fill slots until higher roster gems replace them. They aren’t fused.',
-			'Event gems aren’t counted.',
+			'Event gems count as bound.',
 			'Spares are fused into the lowest slots.'
 		] }
 	];
