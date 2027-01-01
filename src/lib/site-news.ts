@@ -285,5 +285,7 @@ export const ISSUES: SiteIssue[] = [
 ];
 
 export const NEW_ISSUE_URL = 'https://github.com/se4nchoi/loa-sim/issues/new';
+/** The loa-sim server; lands in #reports. */
+export const DISCORD_URL = 'https://discord.gg/Bvdkxv49dv';
 /** The footer's support button. */
 export const KOFI_URL = 'https://ko-fi.com/shanzki';

@@ -10,7 +10,7 @@
 	import { reportSnapshots, typedCharacter } from '$lib/report-snapshots';
 	import { listSavedCharacters, type SavedCharacter } from '$lib/saved-character';
 	import { keepReportKey } from '$lib/report-keys';
-	import { NEW_ISSUE_URL } from '$lib/site-news';
+	import { DISCORD_URL, NEW_ISSUE_URL } from '$lib/site-news';
 
 	let { onclose }: { onclose: () => void } = $props();
 
@@ -34,6 +34,7 @@
 	/** Set once sent: the new issue's link. */
 	let sentUrl = $state<string | null>(null);
 	let canReply = $state(false);
+	let onDiscord = $state(false);
 
 	let withSnapshots = $state(true);
 	/** Whose snapshots can go with the report. */
@@ -64,6 +65,7 @@
 			const out = await res.json().catch(() => null);
 			if (!res.ok) throw new Error(out?.message ?? `Sending failed (${res.status})`);
 			canReply = !!out?.number && !!out.key && keepReportKey(out.number, out.key);
+			onDiscord = !!out?.discord;
 			sentUrl = out?.url ?? null;
 			if (!sentUrl) sentUrl = '';
 		} catch (err) {
@@ -99,7 +101,7 @@
 			<span class="flex basis-full justify-center pb-1 sm:hidden"><span class="h-1.5 w-12 rounded-full bg-surface-500"></span></span>
 			<div class="min-w-0 flex-1">
 				<h2 class="font-semibold">Report a bug or request a feature</h2>
-				<p class="mt-0.5 text-xs text-surface-400">No account needed. It's posted as a public GitHub issue.</p>
+				<p class="mt-0.5 text-xs text-surface-400">No account needed. It's posted publicly on GitHub and Discord.</p>
 			</div>
 			<button type="button" class={btn} onclick={() => dialog.close()} aria-label="Close report">Close</button>
 		</div>
@@ -108,8 +110,9 @@
 			<div class="flex flex-col items-start gap-3 p-4 text-sm">
 				<p class="font-semibold text-green-400">Thanks, it's sent!</p>
 				<p class="text-surface-300">Replies show up on its page{canReply ? ', and you can answer them there from this browser' : ''}.</p>
-				<div class="flex flex-row gap-2">
+				<div class="flex flex-row flex-wrap gap-2">
 					{#if sentUrl}<a class={btnAccent} href={sentUrl} onclick={() => dialog.close()}>View it</a>{/if}
+					{#if onDiscord}<a class={btn} href={DISCORD_URL} target="_blank" rel="noopener">Discuss on Discord ↗</a>{/if}
 					<button type="button" class={btn} onclick={() => dialog.close()}>Done</button>
 				</div>
 			</div>
@@ -143,7 +146,7 @@
 					title={about ? `${about.name}’s snapshots from lostark.bible, with older ones kept in this browser, and which one is open` : 'For a character saved in this browser: type its name above'}
 				>
 					<input type="checkbox" class="size-4 shrink-0 accent-accent-500 {about ? 'cursor-pointer' : ''}" checked={!!about && withSnapshots} disabled={!about} onchange={(e) => (withSnapshots = e.currentTarget.checked)} />
-					Also post snapshots to GitHub (role, CP, date)
+					Also post snapshots (role, CP, date)
 				</label>
 				<p class="text-xs text-surface-500">Also sent: your page and browser name. Please don't include personal info.</p>
 				{#if error}

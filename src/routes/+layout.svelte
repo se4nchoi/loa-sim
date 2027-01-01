@@ -5,7 +5,7 @@
 	import { installTouchTips } from '$lib/touch-tips';
 	import { loadSavedCharacter } from '$lib/saved-character';
 	import MovedNotice from '$lib/MovedNotice.svelte';
-	import { KOFI_URL } from '$lib/site-news';
+	import { DISCORD_URL, KOFI_URL } from '$lib/site-news';
 	import '../app.css';
 	// The Latin Geist file the stylesheet uses: preloaded so text isn't held back until the CSS has been parsed.
 	import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
@@ -83,7 +83,7 @@
 				<span class="text-sm">
 					Made with <span class="text-red-400">♥</span> by <b class="text-surface-100">Soulshan@Inanna</b>.<br />
 					Come find me at the
-					<a class="text-[#7289da] hover:underline" href="https://lostark.bible/discord" target="_blank" rel="noopener">ramen shop Discord</a>.
+					<a class="text-[#7289da] hover:underline" href={DISCORD_URL} target="_blank" rel="noopener">loa-sim Discord</a>.
 				</span>
 				<span>
 					<a class="underline hover:text-surface-100" href="/reports">Reports</a> ·
