@@ -54,7 +54,7 @@ const LABELS: Record<ReportInput['kind'], string> = { bug: 'bug', feature: 'enha
 
 const roleName = (support: boolean) => (support ? 'support' : 'DPS');
 /** e.g. "- current: DPS, 5694.82 (DPS score), 2026-12-31 21:18 UTC, listed as support, shown" */
-function snapshotLine(s: ReportSnapshot): string {
+export function snapshotLine(s: ReportSnapshot): string {
 	const score = s.cpId === 1 || s.cpId === 2 ? `${roleName(s.cpId === 2)} score` : s.cpId === undefined ? 'no score id' : `score id ${s.cpId}`;
 	return `- ${s.source}: ${[
 		roleName(s.support),

@@ -4,7 +4,7 @@
 
 **Combat Power simulator for Lost Ark (NA / CE)**
 
-**[loa-sim.pages.dev](https://loa-sim.pages.dev)** · [ramen shop Discord](https://lostark.bible/discord) · character data from [lostark.bible](https://lostark.bible)
+**[loa-sim.pages.dev](https://loa-sim.pages.dev)** · [loa-sim Discord](https://discord.gg/Bvdkxv49dv) · character data from [lostark.bible](https://lostark.bible)
 
 <img src="docs/screenshots/next-upgrades.png" alt="Simulator: equipment honing, gems, and Next Upgrades ranked by gold per 1% CP" width="900" />
 
@@ -56,7 +56,7 @@ Some parts of the CP formula aren't public. Rows marked `≈` are estimates. Bra
 Their gold efficiency can't be reliably calculated, so they're ranked by CP only.
 
 **Feedback or a bug?**
-Join the [ramen shop Discord](https://lostark.bible/discord).
+Join the [loa-sim Discord](https://discord.gg/Bvdkxv49dv).
 
 ## Disclaimer
 
@@ -120,7 +120,8 @@ plus `from-site`, so players don't need a GitHub account. A hidden spam-trap fie
 snapshots go with the report unless unticked (`src/lib/report-snapshots.ts`). The browser that sent a report can reply on its
 `/reports/<number>` page; the reply is a comment on the issue, which also gets the `player-replied`
 label (GitHub sends no notification, as the comment is from the token's account). Remove the label once answered, so
-the next reply shows. Without the token the form says reporting is off and links to GitHub instead.
+the next reply shows. With `DISCORD_REPORTS_WEBHOOK` set (the webhook URL of a Discord forum channel; keep it secret),
+each report also opens a post there (`src/lib/server/discord.ts`). Without the token the form says reporting is off and links to GitHub instead.
 
 The selected region is remembered in localStorage; an explicit region in a reload link takes precedence.
 
