@@ -11,7 +11,8 @@ const MAX_BODY = 3900;
 
 /** Player text as they typed it: no link with a text of its own, and no pings or Discord tags. */
 const plain = (text: string) => text.replace(/[\\[<]/g, '\\$&').replace(/@/g, '@\u200B');
-const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+/** Never through the middle of an emoji. */
+const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '')}…` : text);
 
 export function discordPost(r: ReportInput, issueUrl: string) {
 	const n = /\/issues\/(\d+)$/.exec(issueUrl)?.[1];
@@ -37,7 +38,7 @@ export async function postToDiscord(r: ReportInput, issueUrl: string, fetchFn: t
 	try {
 		const res = await fetchFn(`${webhook}?wait=true`, {
 			method: 'POST',
-			headers: { 'content-type': 'application/json' },
+			headers: { 'content-type': 'application/json', 'user-agent': 'loa-sim report dialog' },
 			body: JSON.stringify(discordPost(r, issueUrl)),
 			signal: AbortSignal.timeout(5_000)
 		});

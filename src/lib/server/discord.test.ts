@@ -45,6 +45,11 @@ describe('reports on Discord', () => {
 		expect(texts.join('').length).toBeLessThanOrEqual(6000);
 	});
 
+	it('doesn’t cut an emoji in half', () => {
+		// After "#44 ", the 99th character is the first half of the emoji.
+		expect(discordPost({ ...report, title: `${'t'.repeat(94)}😀 and more` }, ISSUE).thread_name).toBe(`#44 ${'t'.repeat(94)}…`);
+	});
+
 	it('never fails the report: off, refused or unreachable', async () => {
 		expect(await postToDiscord(report, ISSUE, (async () => new Response('', { status: 404 })) as never)).toBe(false);
 		expect(await postToDiscord(report, ISSUE, (async () => { throw new Error(HOOK); }) as never)).toBe(false);
