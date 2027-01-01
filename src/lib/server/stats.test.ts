@@ -234,10 +234,30 @@ describe('D1 batch atomicity and retention', () => {
  it('does not charge retries against the limiter, and rejects oversized bursts as a batch', async () => {
   const {recordBatch} = await import('./stats');
   const events=Array.from({length:16},()=>({event:'sim_open',id:crypto.randomUUID()} as const));
-  for(let i=0;i<10;i++) expect(await recordBatch(events,d1,day1,'a')).toBe('accepted');
+  for(let i=0;i<10;i++) expect(await recordBatch(events,d1,day1,'retry')).toBe('accepted');
   expect((await readStats(7,d1,day1)).totals.sim_open).toBe(16);
-  for(let i=0;i<104;i++) await record({event:'sim_open'},d1,day1,'a');
-  expect(await record({event:'sim_open'},d1,day1,'a')).toBe('limited');
+  for(let i=0;i<104;i++) await record({event:'sim_open'},d1,day1,'retry');
+  expect(await record({event:'sim_open'},d1,day1,'retry')).toBe('limited');
+ });
+ it('keeps the limiter out of D1, per address and minute', async () => {
+  const {recordBatch} = await import('./stats');
+  const burst=(address:string,at:number)=>recordBatch(Array.from({length:16},()=>({event:'sim_open',id:crypto.randomUUID()} as const)),d1,at,address);
+  const at=day1+10*60_000;
+  for(let i=0;i<7;i++) expect(await burst('c',at)).toBe('accepted');
+  expect(await burst('c',at)).toBe('limited');
+  expect(await burst('d',at)).toBe('accepted');
+  expect(await burst('c',at+60_000)).toBe('accepted');
+  expect(rows('rates')).toBe(0);
+  expect((await readStats(7,d1,day1)).totals.sim_open).toBe(9*16);
+ });
+ it('does not charge the address for a batch D1 refused', async () => {
+  const {recordBatch} = await import('./stats');
+  const events=Array.from({length:16},()=>({event:'sim_open',id:crypto.randomUUID()} as const));
+  const at=day1+20*60_000;
+  let calls=0;
+  const full={prepare:(q:string)=>d1.prepare(q),batch:(list:Parameters<D1Database['batch']>[0])=>++calls%2?d1.batch(list):Promise.reject(new Error('limit'))} as D1Database;
+  for(let i=0;i<10;i++) await expect(recordBatch(events,full,at,'e')).rejects.toThrow('limit');
+  expect(await recordBatch(events,d1,at,'e')).toBe('accepted');
  });
  it('retains aggregate history after detailed events expire', async () => {
   await record({event:'lookup',region:'NA',name:'Private',id:crypto.randomUUID()},d1,day1);

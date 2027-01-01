@@ -151,6 +151,18 @@ export function observation(e: CountEvent, at: number) {
 }
 
 const RATE_LIMIT = 120;
+/**
+ * Events per address in the current minute, in this server instance's memory: in D1 it was half of the rows written.
+ * Each instance counts on its own, so an address that reaches several can send more.
+ */
+const recent = { minute: '', hits: new Map<string, number>() };
+/** Adds `n` events to the address's minute and returns its new total. */
+function charge(address: string, minute: string, n: number) {
+	if (recent.minute !== minute) { recent.minute = minute; recent.hits.clear(); }
+	const hits = (recent.hits.get(address) ?? 0) + n;
+	recent.hits.set(address, hits);
+	return hits;
+}
 const RETAIN_EVENTS_MS = 90 * 86_400_000;
 const HOUR_MS = 3_600_000;
 /** How far back a retried event is looked for. The browser gives up after three tries, well within this. */
@@ -162,8 +174,8 @@ const pendingEvents = (where: string) => `pending AS MATERIALIZED (
 	FROM loa_stats_pending p, json_each('[' || p.events || ']') e WHERE ${where} GROUP BY e.value ->> '$.i')`;
 
 /**
- * Stores a batch in D1: one read for retries, then one transaction for the limiter and the row that collects this
- * minute's events. rollUp() turns finished days into counters. No Postgres or Redis fallback.
+ * Stores a batch in D1: one read for retries, then one write to the row that collects this minute's events.
+ * rollUp() turns finished days into counters. No Postgres or Redis fallback.
  */
 export async function recordBatch(events: CountEvent[], db: D1Database | undefined, at: number, address?: string): Promise<'accepted' | 'limited'> {
 	if (!db) throw new Error('Stats storage is unavailable.');
@@ -181,16 +193,16 @@ export async function recordBatch(events: CountEvent[], db: D1Database | undefin
 	const pending = unique.filter(o => !known.has(o.id));
 	// Duplicate retries consume no allowance.
 	if (!pending.length) return 'accepted';
-	const rate = address ? createHash('sha256').update(address).digest('hex') : '';
-	const statements = [];
-	if (rate) statements.push(db.prepare(`INSERT INTO loa_stats_rates (subject_hash, bucket, hits) VALUES (?1, ?2, ?3)
-		ON CONFLICT (subject_hash, bucket) DO UPDATE SET hits = min(${RATE_LIMIT + 1}, hits + excluded.hits) RETURNING hits`)
-		.bind(rate, minute, pending.length));
-	statements.push(db.prepare(`INSERT INTO loa_stats_pending (minute, events) SELECT ?1, ?2
-		WHERE NOT EXISTS (SELECT 1 FROM loa_stats_rates WHERE subject_hash = ?3 AND bucket = ?1 AND hits > ${RATE_LIMIT})
-		ON CONFLICT (minute) DO UPDATE SET events = events || ',' || excluded.events`).bind(minute,
-		pending.map(o => JSON.stringify({i: o.id, f: o.fields, ...(o.character ? {c: o.character} : {}), ...(o.exploration ? {x: 1} : {})})).join(','), rate));
-	const results = await db.batch<{hits: number}>(statements);
+	if (address && charge(address, minute, pending.length) > RATE_LIMIT) return 'limited';
+	try {
+		await db.batch([db.prepare(`INSERT INTO loa_stats_pending (minute, events) VALUES (?1, ?2)
+			ON CONFLICT (minute) DO UPDATE SET events = events || ',' || excluded.events`).bind(minute,
+			pending.map(o => JSON.stringify({i: o.id, f: o.fields, ...(o.character ? {c: o.character} : {}), ...(o.exploration ? {x: 1} : {})})).join(','))]);
+	} catch (e) {
+		// Nothing was saved, so the browser's retry isn't counted against the address twice.
+		if (address && recent.minute === minute) charge(address, minute, -pending.length);
+		throw e;
+	}
 	// An hour late, so a retry sent around midnight still finds its first try.
 	const today = dayOf(at - HOUR_MS);
 	if ((cleanup?.results[0]?.value ?? '') < today) {
@@ -198,12 +210,12 @@ export async function recordBatch(events: CountEvent[], db: D1Database | undefin
 		try { await rollUp(db, today, at); }
 		catch (e) { console.error('Stats roll-up failed', e); }
 	}
-	return rate && Number(results[0]?.results[0]?.hits) > RATE_LIMIT ? 'limited' : 'accepted';
+	return 'accepted';
 }
 
 /**
  * Adds the days before `today` to the daily counters, then deletes their collected events, old detailed observations
- * and limiter buckets. One transaction: a second run finds nothing left to add.
+ * and the limiter buckets saved before the limiter left D1. One transaction: a second run finds nothing left to add.
  */
 async function rollUp(db: D1Database, today: string, at: number) {
 	const days = `WITH ${pendingEvents('p.minute < ?1')}`;
