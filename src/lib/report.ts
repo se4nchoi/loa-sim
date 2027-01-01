@@ -10,7 +10,7 @@ export type ReportKind = (typeof REPORT_KINDS)[number]['value'];
 
 export const REPORT_LIMITS = { title: 120, body: 4000, character: 60, contact: 100 } as const;
 /** Shortest title and details a report can have (enough to rule out an empty or one-letter send). */
-export const REPORT_MIN = { title: 3, body: 5, reply: 2 } as const;
+export const REPORT_MIN = { title: 3, body: 5 } as const;
 
 /** One of the browser's snapshots of the reported character. */
 export interface ReportSnapshot {
@@ -64,13 +64,6 @@ export interface ReportInput {
 	snapshots?: ReportSnapshot[];
 	/** Spam trap: a field people never see. Anything in it means a bot. */
 	website?: string;
-}
-
-/** Trims and checks a reply; returns its text or a player-readable error. */
-export function cleanReply(raw: unknown): { body: string } | { error: string } {
-	const v = (raw as { body?: unknown } | null)?.body;
-	const body = typeof v === 'string' ? v.trim().slice(0, REPORT_LIMITS.body) : '';
-	return body.length < REPORT_MIN.reply ? { error: 'Write a reply first.' } : { body };
 }
 
 /** Trims and checks a report; returns the clean report or a player-readable error. */

@@ -1,9 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { REPORT_LIMITS, REPORT_MIN } from '$lib/report';
-	import { keepSentReply, reportKey, sentReplies, type SentReply } from '$lib/report-keys';
-	import { day, PLAYER_NAME, STATUS_TONE, type ReportEvent } from '$lib/reports';
-	import { btnAccent } from '$lib/upgrade-planner/sim/ui';
+	import { day, STATUS_TONE, type ReportEvent } from '$lib/reports';
 
 	let { data } = $props();
 	const r = $derived(data.report);
@@ -13,44 +9,6 @@
 		closed: 'closed it',
 		reopened: 'reopened it'
 	};
-
-	/** Only the browser that sent the report has its key. */
-	let key = $state<string>();
-	let reply = $state('');
-	let sending = $state(false);
-	let error = $state<string | null>(null);
-	let sent = $state<SentReply[]>([]);
-	onMount(() => {
-		key = reportKey(r.number);
-		sent = sentReplies(r.number);
-	});
-	/** The clocks here and on GitHub can differ a little. */
-	const listed = (s: SentReply) => r.timeline.some((e) => e.kind === 'comment' && e.text === s.text && Date.parse(e.at) > Date.parse(s.at) - 120_000);
-	const timeline = $derived<ReportEvent[]>([...r.timeline, ...sent.filter((s) => !listed(s)).map((s) => ({ kind: 'comment' as const, by: PLAYER_NAME, dev: false, at: s.at, text: s.text }))]);
-
-	async function send(e: SubmitEvent) {
-		e.preventDefault();
-		const text = reply.trim();
-		if (sending || text.length < REPORT_MIN.reply) return;
-		sending = true;
-		error = null;
-		try {
-			const res = await fetch(`/api/report/${r.number}`, {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ key, body: text })
-			});
-			if (!res.ok) throw new Error((await res.json().catch(() => null))?.message ?? `Sending failed (${res.status})`);
-			const mine = { n: r.number, at: new Date().toISOString(), text };
-			keepSentReply(mine);
-			sent.push(mine);
-			reply = '';
-		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
-		} finally {
-			sending = false;
-		}
-	}
 </script>
 
 <svelte:head>
@@ -75,7 +33,7 @@
 
 	<ol class="flex flex-col gap-3">
 		<li class="rounded-xs bg-surface-900 shadow-sm shadow-neutral-800">
-			<div class="bg-black/10 px-4 py-2 text-xs">{@render name(r.author ?? PLAYER_NAME, r.author === null ? false : r.author === data.dev)}</div>
+			<div class="bg-black/10 px-4 py-2 text-xs">{@render name(r.author ?? 'Player', r.author === null ? false : r.author === data.dev)}</div>
 			{#if r.text !== undefined}
 				<p class="px-4 py-3 text-sm whitespace-pre-wrap text-surface-200">{r.text}</p>
 			{:else}
@@ -83,18 +41,14 @@
 				<div class="gh-body px-4 py-3 text-sm text-surface-200">{@html r.html}</div>
 			{/if}
 		</li>
-		{#each timeline as e, i (i)}
+		{#each r.timeline as e, i (i)}
 			{#if e.kind === 'comment'}
 				<li class="rounded-xs bg-surface-900 shadow-sm shadow-neutral-800 {e.dev ? 'border-l-2 border-accent-500/70' : ''}">
 					<div class="flex flex-row items-center bg-black/10 px-4 py-2 text-xs">
 						{@render name(e.by, e.dev)}
 						<span class="ml-auto text-surface-500 tabular-nums">{day(e.at)}</span>
 					</div>
-					{#if e.text !== undefined}
-						<p class="px-4 py-3 text-sm whitespace-pre-wrap text-surface-200 [overflow-wrap:anywhere]">{e.text}</p>
-					{:else}
-						<div class="gh-body px-4 py-3 text-sm text-surface-200">{@html e.html}</div>
-					{/if}
+					<div class="gh-body px-4 py-3 text-sm text-surface-200">{@html e.html}</div>
 				</li>
 			{:else}
 				<li class="flex flex-row items-center gap-2 px-4 text-xs text-surface-400">
@@ -105,19 +59,6 @@
 			{/if}
 		{/each}
 	</ol>
-	{#if key}
-		<form class="flex flex-col gap-2 rounded-xs bg-surface-900 p-4 shadow-sm shadow-neutral-800" onsubmit={send}>
-			<label class="flex flex-col gap-1 text-xs text-surface-400">
-				<span>Reply <span class="text-surface-500">(shown publicly)</span></span>
-				<textarea bind:value={reply} maxlength={REPORT_LIMITS.body} rows="3" required
-					class="w-full resize-y rounded-xs border border-surface-600 bg-surface-800 px-3 py-2 text-sm text-surface-100 hover:border-surface-400 focus:border-accent-500 focus:outline-none"></textarea>
-			</label>
-			<div class="flex flex-row items-center justify-end gap-3">
-				{#if error}<p role="alert" class="mr-auto text-xs text-red-400">{error}</p>{/if}
-				<button type="submit" class="{btnAccent} shrink-0 disabled:opacity-50" disabled={sending || reply.trim().length < REPORT_MIN.reply}>{sending ? 'Sending…' : 'Send reply'}</button>
-			</div>
-		</form>
-	{/if}
 </article>
 
 <style>

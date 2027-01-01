@@ -16,6 +16,15 @@ export interface SiteUpdate {
 export const UPDATES: SiteUpdate[] = [
 	{
 		date: '2027-01-01',
+		kind: 'improved',
+		title: 'Report system',
+		points: [
+			'Reports also open a post in the new loa-sim Discord, where you can discuss them',
+			'Reports can include your character’s snapshots (role, CP, date); untick to leave them out'
+		]
+	},
+	{
+		date: '2027-01-01',
 		kind: 'fix',
 		title: 'DPS/Support roles',
 		points: ['Simulator no longer auto-accepts a snapshot’s role assignment, but scores the gear to its role']
