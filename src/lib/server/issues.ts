@@ -7,8 +7,7 @@
 
 import { env } from '$env/dynamic/private';
 import { REPORT_KINDS } from '$lib/report';
-import { replyText } from './report';
-import { PLAYER_NAME, type ReportDetail, type ReportEvent, type ReportStatus, type ReportSummary } from '$lib/reports';
+import type { ReportDetail, ReportEvent, ReportStatus, ReportSummary } from '$lib/reports';
 
 const TTL_MS = 60 * 1000;
 const SITE_MARK = '_Sent from the loa-sim Report dialog._';
@@ -40,7 +39,6 @@ interface GhEvent {
 	actor?: GhUser;
 	user?: GhUser;
 	created_at?: string;
-	body?: string;
 	body_html?: string;
 	state_reason?: string | null;
 }
@@ -51,8 +49,6 @@ const missing = new Map<number, number>();
 const MAX_ENTRIES = 500;
 /** Drops the cached list (a report was just filed). */
 export const forgetReports = () => cache.delete('list');
-/** Drops a report's cached page too (a reply was just posted). */
-export const forgetReport = (n: number) => { cache.delete(`#${n}`); forgetReports(); };
 
 async function cached<T>(key: string, load: () => Promise<T>, now = Date.now()): Promise<T> {
 	const hit = cache.get(key);
@@ -127,10 +123,7 @@ export function detail(i: GhIssue, events: GhEvent[]): ReportDetail {
 		const at = e.created_at ?? '';
 		const by = who(e.actor ?? e.user);
 		const dev = (e.actor ?? e.user)?.login === owner();
-		// Only the site's account can post one, so nobody else can sign as the player.
-		const reply = dev && e.event === 'commented' ? replyText(e.body) : undefined;
-		if (reply !== undefined) timeline.push({ kind: 'comment', by: PLAYER_NAME, dev: false, at, text: reply });
-		else if (e.event === 'commented') timeline.push({ kind: 'comment', by, dev, at, html: e.body_html ?? '' });
+		if (e.event === 'commented') timeline.push({ kind: 'comment', by, dev, at, html: e.body_html ?? '' });
 		else if (e.event === 'assigned') timeline.push({ kind: 'assigned', by, dev, at });
 		else if (e.event === 'closed') timeline.push({ kind: e.state_reason === 'not_planned' ? 'closed' : 'done', by, dev, at });
 		else if (e.event === 'reopened') timeline.push({ kind: 'reopened', by, dev, at });
